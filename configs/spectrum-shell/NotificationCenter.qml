@@ -9,25 +9,40 @@ PanelWindow {
     WlrLayershell.namespace: "spectrum-widget-notificationcenter"
     id: center
     required property var theme
+    readonly property rect panelGeometry: Qt.rect(frame.x, frame.y, frame.width, frame.height)
     required property var notificationModel
     property var history: []
     required property bool doNotDisturb
+    property bool soundsEnabled: true
     property bool expanded: false
     property int topInset: 34
+    signal actionRequested(int notificationId, string action)
     signal closeRequested()
     signal clearHistory()
     signal dismissHistory(var item)
     signal toggleDoNotDisturb()
+    signal toggleSounds()
     signal questlineDrinkRequested(var notification)
     signal updatesRequested(var notification)
 
     readonly property var visibleItems: {
-        const active = Array.from(notificationModel.values).filter(item => item.appName !== "Spectrum Volume");
-        return active.concat(history.filter(item => item.appName !== "Spectrum Volume" && !active.includes(item.notification)));
+        const active = Array.from(notificationModel.values).filter(item => item.appName !== "Spectrum Volume")
+            .map(item => NotificationStyle.snapshot(item));
+        const ids = new Set(active.map(item => item.notificationId));
+        return active.concat(history.filter(item => item.appName !== "Spectrum Volume" && !ids.has(item.notificationId)));
+    }
+
+    function dismissItem(id): void {
+        const item = Array.from(notificationModel.values).find(item => item.id === id);
+        center.dismissHistory({notificationId: id});
+        if (item) item.dismiss();
+    }
+
+    function isActive(id): bool {
+        return Array.from(notificationModel.values).some(item => item.id === id);
     }
 
     anchors { top: true; bottom: true; left: true; right: true }
-    margins.bottom: 8
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     visible: motion.active
@@ -40,7 +55,10 @@ PanelWindow {
         onClicked: center.closeRequested()
     }
 
-    ShellSurface {
+    DockedSurface {
+        fullHeightSide: "right"
+        dockTheme: center.theme
+        dockMonitor: center.screen ? center.screen.name : ""
         id: frame
         transform: ShellMotion {
             id: motion
@@ -48,19 +66,12 @@ PanelWindow {
             animationsEnabled: center.theme.animationsEnabled !== false
             bounceEnabled: center.theme.widgetBounceEnabled !== false
             expanded: center.expanded
-            edge: "right"
+            edge: "top"
             viewportWidth: center.screen.width
             viewportHeight: center.screen.height
         }
-        topAttachmentHeight: center.theme.barStyle === "islands" && center.theme.barPosition === "top"
-            ? Math.max(0, y - 8) : 0
-        attachTop: true
-        attachBottom: true
-        attachRight: true
-        width: Math.min(380, parent.width)
-        height: parent.height - center.topInset
-        x: center.width - width
-        y: center.topInset
+        undockedWidth: 380
+        undockedHeight: availableHeight
 
         color: center.theme.colors.surface
         radius: 32
@@ -113,6 +124,18 @@ PanelWindow {
                     }
                 }
             }
+            ShellButton {
+                objectName: "notification-center-sounds"
+                Layout.fillWidth: true
+                label: center.soundsEnabled ? qsTranslate("Spectrum", "Sounds: on") : qsTranslate("Spectrum", "Sounds: off")
+                fontFamily: center.theme.fontFamily
+                fontSize: center.theme.fontSize - 1
+                backgroundColor: center.soundsEnabled ? center.theme.colors.accent : center.theme.colors.surface_alt
+                foregroundColor: center.soundsEnabled ? center.theme.colors.background : center.theme.colors.foreground
+                Accessible.checkable: true
+                Accessible.checked: center.soundsEnabled
+                onClicked: center.toggleSounds()
+            }
             ListView {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -156,8 +179,7 @@ PanelWindow {
                                 backgroundColor: noticeEntry.palette.alternate
                                 foregroundColor: noticeEntry.palette.foreground
                                 onClicked: {
-                                    center.dismissHistory(modelData);
-                                    if (modelData.dismiss) modelData.dismiss();
+                                    center.dismissItem(modelData.notificationId);
                                 }
                             }
                         }
@@ -179,7 +201,7 @@ PanelWindow {
                         }
                         ShellButton {
                             objectName:"notification-center-drink"
-                            visible:noticeEntry.palette.kind==="hydration" && !!modelData.dismiss
+                            visible:noticeEntry.palette.kind==="hydration" && center.isActive(modelData.notificationId)
                             label:qsTranslate("Spectrum", "Drink")
                             fontFamily:center.theme.fontFamily
                             fontSize:center.theme.fontSize
@@ -201,7 +223,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             spacing: 5
                             Repeater {
-                                model: modelData.actions || []
+                                model: JSON.parse(noticeEntry.modelData.actionsJson || "[]")
                                 ShellButton {
                                     required property var modelData
                                     label: ["spectrum-open-updates", "questline-drink"].includes(modelData.identifier) ? qsTranslate("Spectrum", modelData.text) : modelData.text
@@ -209,7 +231,7 @@ PanelWindow {
                                     fontSize: center.theme.fontSize - 2
                                     backgroundColor: noticeEntry.palette.accent
                                     foregroundColor: noticeEntry.palette.background
-                                    onClicked: modelData.invoke()
+                                    onClicked: center.actionRequested(noticeEntry.modelData.notificationId, modelData.identifier)
                                 }
                             }
                         }

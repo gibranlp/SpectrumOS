@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import signal
+import re
 import subprocess
 import sys
 import time
@@ -122,47 +123,14 @@ class GamingSession:
 
 
 
-def launcher_game_active(pid):
-    try:
-        arguments = (PROC / str(pid) / "cmdline").read_bytes().lower()
-    except OSError:
-        return True
-    if b"battle.net launcher.exe" not in arguments:
-        return True
-
-    # El contenedor de Battle.net vive más que el juego; seguimos sus ventanas y procesos reales.
-    descendants = {pid}
-    processes = {}
-    for process in PROC.iterdir():
-        if not process.name.isdigit():
-            continue
-        try:
-            if process.stat().st_uid != os.getuid():
-                continue
-            stat = process.joinpath("stat").read_text().rpartition(")")[2].split()
-            processes[int(process.name)] = (int(stat[1]), process.joinpath("comm").read_text().strip().lower())
-        except (OSError, ValueError, IndexError):
-            continue
-    while True:
-        children = {child for child, (parent, name) in processes.items() if parent in descendants}
-        if children <= descendants:
-            break
-        descendants.update(children)
-    if any(name in {"wow.exe", "wowclassic.exe", "wowclassic_t.exe", "wowb.exe"}
-           for child, (parent, name) in processes.items() if child in descendants):
-        return True
-    result = run("hyprctl", "-j", "clients")
-    if result.returncode:
-        raise RuntimeError("Could not inspect Battle.net game windows.")
-    ignored = {"battle.net", "battle.net.exe", "agent.exe", "wowvoiceproxy.exe", "explorer.exe"}
-    return any(client.get("pid") in descendants and
-               str(client.get("class", "")).lower() not in ignored and
-               client.get("mapped", True) and client.get("title")
-               for client in json.loads(result.stdout))
+_gamemode_library = None
 
 
 def game_active():
-    library = ctypes.CDLL("libgamemode.so.0")
+    global _gamemode_library
+    if _gamemode_library is None:
+        _gamemode_library = ctypes.CDLL("libgamemode.so.0")
+    library = _gamemode_library
     query = library.real_gamemode_query_status
     query.argtypes = []
     query.restype = ctypes.c_int
@@ -175,26 +143,44 @@ def game_active():
                  "/com/feralinteractive/GameMode", "com.feralinteractive.GameMode", "ListGames")
     if result.returncode:
         raise RuntimeError("Could not query external GameMode clients.")
-    return any(pid != os.getpid() and launcher_game_active(pid)
+    # Los clientes externos conservan su solicitud aunque sean lanzadores o contenedores.
+    return any(pid != os.getpid()
                for pid, path in json.loads(result.stdout)["data"][0])
 
 
+_steam_candidate = None
+_STEAM_ID = re.compile(rb"(?:^|\x00)(?:SteamAppId|SteamGameId)=([0-9]+)(?=\x00|$)")
+
+
+def steam_environment_active(process):
+    try:
+        if process.stat().st_uid != os.getuid():
+            return False
+        environment = process.joinpath("environ").read_bytes()
+        return any(int(match.group(1)) > 0 for match in _STEAM_ID.finditer(environment))
+    except (OSError, ValueError):
+        return False
+
+
 def steam_game_active():
+    global _steam_candidate
+    if _steam_candidate is not None and steam_environment_active(_steam_candidate):
+        return True
+    _steam_candidate = None
     for process in PROC.iterdir():
-        if not process.name.isdigit():
-            continue
-        try:
-            if process.stat().st_uid != os.getuid():
-                continue
-            # Steam asigna estos IDs a los procesos del juego, incluidos Proton y sus hijos.
-            environment = process.joinpath("environ").read_bytes().split(b"\0")
-            for entry in environment:
-                key, separator, value = entry.partition(b"=")
-                if key in (b"SteamAppId", b"SteamGameId") and value.isdigit() and int(value) > 0:
-                    return True
-        except (OSError, ValueError):
-            continue
+        if process.name.isdigit() and steam_environment_active(process):
+            _steam_candidate = process
+            return True
     return False
+
+
+def power_request_state_matches(requests):
+    root = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "spectrumos/performance-mode"
+    expected = {"gamemode", "session"} if requests == 2 else {"gamemode"} if requests == 1 else set()
+    try:
+        return json.loads((root / "game-requests.json").read_text()) == sorted(expected) and int((root / "game-count").read_text()) == len(expected)
+    except (OSError, ValueError, TypeError):
+        return False
 
 
 def publish_status(status):
@@ -283,8 +269,9 @@ class GamingController:
                 status["automatic"] = self.automatic is not None
             requests = 2 if self.manual is not None or self.automatic is not None and self.steam_owned else int(detected)
             if requests != self.power_requests or time.monotonic() >= self.reconcile_at:
-                if run(str(BACKEND / "performance-mode"), "--game-reconcile", str(requests)).returncode:
-                    raise RuntimeError("Could not synchronize the gaming power profile.")
+                if requests != self.power_requests or not power_request_state_matches(requests):
+                    if run(str(BACKEND / "performance-mode"), "--game-reconcile", str(requests)).returncode:
+                        raise RuntimeError("Could not synchronize the gaming power profile.")
                 self.power_requests = requests
                 self.reconcile_at = time.monotonic() + 5
         except (OSError, RuntimeError, ValueError, AttributeError) as error:

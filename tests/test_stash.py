@@ -2,6 +2,7 @@ from pathlib import Path
 import json
 import io
 import os
+import re
 import subprocess
 import tempfile
 import tarfile
@@ -24,6 +25,53 @@ class StashIntegrationTests(unittest.TestCase):
             subprocess.run(["bash", str(ROOT / "scripts/stash-open"), track], env=environment, check=True)
             self.assertEqual(json.loads(output.read_text()), ["--class=com.spectrumos.stash", "-e", "/usr/bin/true", track])
 
+    def test_launcher_reuses_the_existing_stash_player(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            binary = root / "stash"
+            binary.write_text("#!/bin/sh\nexit 0\n")
+            binary.chmod(0o755)
+            launcher = root / "stash-open"
+            launcher.write_text((ROOT / "scripts/stash-open").read_text().replace("/usr/bin/stash", str(binary)))
+            for name, body in (
+                ("playerctl", "exit 0"),
+                ("hyprctl", 'if [ "$1" = "-j" ]; then printf \'[{"class":"com.spectrumos.stash"}]\'; else printf "%s\\n" "$@" > "$STASH_TEST_FOCUS"; fi'),
+                ("ghostty", 'touch "$STASH_TEST_DUPLICATE"'),
+            ):
+                command = root / name
+                command.write_text("#!/bin/sh\n" + body + "\n")
+                command.chmod(0o755)
+            env = {**os.environ, "PATH": str(root) + ":" + os.environ["PATH"],
+                   "STASH_TEST_FOCUS": str(root / "focus"),
+                   "STASH_TEST_DUPLICATE": str(root / "duplicate")}
+            env.pop("STASH_BINARY", None)
+            subprocess.run(["bash", str(launcher)], env=env, check=True)
+            self.assertIn("com.spectrumos.stash", (root / "focus").read_text())
+            self.assertFalse((root / "duplicate").exists())
+
+    def test_launcher_opens_a_frontend_for_a_background_engine(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            binary = root / "stash"
+            binary.write_text("#!/bin/sh\nexit 0\n")
+            binary.chmod(0o755)
+            launcher = root / "stash-open"
+            launcher.write_text((ROOT / "scripts/stash-open").read_text().replace("/usr/bin/stash", str(binary)))
+            for name, body in (
+                ("playerctl", "exit 0"),
+                ("hyprctl", "printf '[]'"),
+                ("ghostty", 'printf "%s\\n" "$@" > "$STASH_TEST_ARGUMENTS"'),
+            ):
+                command = root / name
+                command.write_text("#!/bin/sh\n" + body + "\n")
+                command.chmod(0o755)
+            env = {**os.environ, "PATH": str(root) + ":" + os.environ["PATH"],
+                   "STASH_TEST_ARGUMENTS": str(root / "arguments")}
+            env.pop("STASH_BINARY", None)
+            subprocess.run(["bash", str(launcher)], env=env, check=True)
+            self.assertEqual((root / "arguments").read_text().splitlines(),
+                ["--class=com.spectrumos.stash", "-e", str(binary), "--client"])
+
     def test_missing_binary_fails_before_starting_terminal(self):
         result = subprocess.run(["bash", str(ROOT / "scripts/stash-open")],
                                 env={**os.environ, "STASH_BINARY": "/nonexistent/stash"},
@@ -33,6 +81,20 @@ class StashIntegrationTests(unittest.TestCase):
 
     def test_launcher_entry_is_valid(self):
         subprocess.run(["desktop-file-validate", str(ROOT / "integrations/stash/stash.desktop")], check=True)
+
+    def test_desktop_package_does_not_restore_the_obsolete_stash_release(self):
+        recipe_path = ROOT / "packages/spectrum-desktop/PKGBUILD"
+        if not recipe_path.exists():
+            recipe_path = Path("/startdir/PKGBUILD")
+        recipe = recipe_path.read_text()
+        version = re.search(r"^_stash_version=(\d+\.\d+\.\d+)$", recipe, re.MULTILINE).group(1)
+        self.assertGreaterEqual(tuple(map(int, version.split("."))), (1, 0, 0))
+        if version == "1.0.0":
+            self.assertIn("986d0ad332d75df50d44cf6df5ee75eafe1b15cb4765f1e0c3f8b191f8ab05fc", recipe)
+        metadata_path = recipe_path.with_name(".SRCINFO")
+        if metadata_path.exists():
+            metadata = metadata_path.read_text()
+            self.assertIn(f"stash-{version}-linux-x86_64::https://github.com/gibranlp/stash/releases/download/v{version}/stash-linux-x86_64", metadata)
 
     def test_iso_target_gets_stash_from_signed_desktop_package(self):
         recipe_path = ROOT / "packages/spectrum-desktop/PKGBUILD"

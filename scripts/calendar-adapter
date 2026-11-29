@@ -1,0 +1,313 @@
+#!/usr/bin/env python3
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, time, timedelta, timezone
+import colorsys
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+from urllib.parse import urlencode
+from zoneinfo import ZoneInfo
+
+MAX_CALENDARS = 64
+MAX_EVENTS = 2000
+
+
+def local_zone():
+    candidate = os.environ.get("TZ", "").lstrip(":")
+    if candidate:
+        try:
+            return ZoneInfo(candidate)
+        except (ValueError, KeyError):
+            pass
+    path = Path("/etc/localtime")
+    resolved = str(path.resolve())
+    if "/zoneinfo/" in resolved:
+        try:
+            return ZoneInfo(resolved.split("/zoneinfo/", 1)[1])
+        except (ValueError, KeyError):
+            pass
+    try:
+        with path.open("rb") as stream:
+            return ZoneInfo.from_file(stream)
+    except OSError:
+        return timezone.utc
+
+
+def month_range(value):
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}", value):
+        raise ValueError("invalid_month")
+    year, month = map(int, value.split("-"))
+    if not 1970 <= year <= 2200:
+        raise ValueError("invalid_month")
+    first = date(year, month, 1)
+    last = date(year + (month == 12), 1 if month == 12 else month + 1, 1)
+    return first, last
+
+
+def settings_path():
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "spectrumos/calendar.json"
+
+
+def read_settings():
+    try:
+        data = json.loads(settings_path().read_text())
+    except FileNotFoundError:
+        return {}
+    choices = data.get("selections") if isinstance(data, dict) else None
+    if not isinstance(choices, dict) or len(choices) > 256 or any(not valid_id(k) or type(v) is not bool for k, v in choices.items()):
+        raise ValueError("invalid_settings")
+    return choices
+
+
+def valid_id(value):
+    return isinstance(value, str) and 0 < len(value) <= 2048 and not any(ord(c) < 32 for c in value)
+
+
+def select_source(uid, selected, known):
+    if not valid_id(uid) or type(selected) is not bool or uid not in {item["uid"] for item in known}:
+        raise ValueError("invalid_calendar")
+    path = settings_path()
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with (path.parent / ".calendar.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        choices = read_settings()
+        choices[uid] = selected
+        if len(choices) > 256:
+            choices = {key: value for key, value in choices.items() if key in {item["uid"] for item in known}}
+        fd, temporary = tempfile.mkstemp(prefix=".calendar-", dir=path.parent)
+        try:
+            with os.fdopen(fd, "w") as stream:
+                json.dump(dict(selections=choices), stream)
+            os.replace(temporary, path)
+        finally:
+            Path(temporary).unlink(missing_ok=True)
+
+
+def source_color(value, uid):
+    if isinstance(value, str) and re.fullmatch(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?", value):
+        return value[:7]
+    hue = int(hashlib.sha256(uid.encode()).hexdigest()[:8], 16) / 0xffffffff
+    return "#" + "".join(f"{round(channel * 255):02x}" for channel in colorsys.hsv_to_rgb(hue, .48, .88))
+
+
+def libraries():
+    import gi
+    gi.require_version("ECal", "2.0")
+    gi.require_version("EDataServer", "1.2")
+    from gi.repository import ECal, EDataServer, ICalGLib, Gio, GLib
+    return ECal, EDataServer, ICalGLib, Gio, GLib
+
+
+def list_sources():
+    _, EDataServer, _, _, _ = libraries()
+    registry = EDataServer.SourceRegistry.new_sync(None)
+    result = []
+    for source in registry.list_sources(EDataServer.SOURCE_EXTENSION_CALENDAR):
+        if not registry.check_enabled(source):
+            continue
+        extension = source.get_extension(EDataServer.SOURCE_EXTENSION_CALENDAR)
+        uid = source.get_uid()
+        result.append(dict(uid=uid, name=(source.get_display_name() or "Calendar")[:200],
+                           color=source_color(extension.get_color(), uid), selected=extension.get_selected()))
+    return sorted(result, key=lambda item: (item["name"].casefold(), item["uid"]))
+
+
+def event_rows(component, instance_start, instance_end, source, first, last, zone, ICal):
+    if component.get_status() == ICal.PropertyStatus.CANCELLED:
+        return []
+    uid = component.get_uid()
+    if not valid_id(uid) or instance_start.is_null_time():
+        return []
+    all_day = instance_start.is_date()
+
+    def convert(value):
+        if value.is_date():
+            return datetime(value.get_year(), value.get_month(), value.get_day(), tzinfo=zone)
+        if value.get_timezone() or value.is_utc():
+            epoch = value.as_timet_with_zone(value.get_timezone() or ICal.Timezone.get_utc_timezone())
+            return datetime.fromtimestamp(epoch, zone)
+        return datetime(value.get_year(), value.get_month(), value.get_day(), value.get_hour(), value.get_minute(), value.get_second(), tzinfo=zone)
+
+    start = convert(instance_start)
+    end = convert(instance_end) if not instance_end.is_null_time() else start + (timedelta(days=1) if all_day else timedelta())
+    end = max(start, end)
+    # DTEND es exclusivo: terminar a medianoche no ocupa el día siguiente.
+    final_day = (end - timedelta(microseconds=1)).date() if end > start else start.date()
+    begin, finish = max(start.date(), first), min(final_day, last - timedelta(days=1))
+    recurrence = component.get_recurrenceid()
+    rid = recurrence.as_ical_string() if recurrence and not recurrence.is_null_time() else ""
+    if not rid and (component.get_first_property(ICal.PropertyKind.RRULE_PROPERTY) or component.get_first_property(ICal.PropertyKind.RDATE_PROPERTY)):
+        rid = instance_start.as_ical_string()
+    result = []
+    day = begin
+    while day <= finish:
+        identity = "\0".join([source["uid"], uid, rid, start.isoformat(), day.isoformat()])
+        result.append(dict(kind="event", id=hashlib.sha256(identity.encode()).hexdigest()[:24],
+            source_uid=source["uid"], uid=uid, recurrence_id=rid, date=day.isoformat(),
+            title=(component.get_summary() or "")[:512], calendar=source["name"],
+            location=(component.get_location() or "")[:512], color=source["color"], all_day=all_day,
+            start=start.isoformat(), end=end.isoformat(),
+            start_text=start.strftime("%H:%M") if day == start.date() else "00:00",
+            end_text=end.strftime("%H:%M") if day == end.date() else "24:00"))
+        day += timedelta(days=1)
+    return result
+
+
+def calendar_client(uid):
+    ECal, EDataServer, ICal, _, _ = libraries()
+    registry = EDataServer.SourceRegistry.new_sync(None)
+    source = registry.ref_source(uid)
+    if not source or not source.has_extension(EDataServer.SOURCE_EXTENSION_CALENDAR) or not registry.check_enabled(source):
+        raise ValueError("calendar_unavailable")
+    client = ECal.Client.connect_sync(source, ECal.ClientSourceType.EVENTS, 1, None)
+    if client is None:
+        raise ValueError("calendar_unavailable")
+    zone = local_zone()
+    default_zone = ICal.Timezone.get_builtin_timezone(getattr(zone, "key", None))
+    if default_zone:
+        client.set_default_timezone(default_zone)
+    return client, source, zone, ICal
+
+
+def read_events(uid, month):
+    first, last = month_range(month)
+    client, source, zone, ICal = calendar_client(uid)
+    details = dict(uid=uid, name=source.get_display_name() or "Calendar", color=source_color(source.get_extension("Calendar").get_color(), uid))
+    result, seen, failed = [], set(), []
+    limited = False
+
+    def collect(component, start, end, *_):
+        nonlocal limited
+        try:
+            for item in event_rows(component, start, end, details, first, last, zone, ICal):
+                if item["id"] not in seen:
+                    result.append(item)
+                    seen.add(item["id"])
+                if len(result) >= MAX_EVENTS:
+                    limited = True
+                    return False
+        except (ValueError, OverflowError, TypeError):
+            failed.append(True)
+        return True
+
+    start = int(datetime.combine(first, time(), zone).timestamp())
+    end = int(datetime.combine(last, time(), zone).timestamp())
+    start_utc = datetime.fromtimestamp(start,timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    end_utc = datetime.fromtimestamp(end,timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    query = f'(occur-in-time-range? (make-time "{start_utc}") (make-time "{end_utc}"))'
+    success, components = client.get_object_list_as_comps_sync(query,None)
+    if not success:
+        raise ValueError("calendar_unavailable")
+    uids = sorted({component.get_uid() for component in components if component.get_uid()})
+    limited = len(uids) > MAX_EVENTS
+    for uid in uids[:MAX_EVENTS]:
+        # La expansión por UID incorpora excepciones movidas y canceladas de la serie.
+        client.generate_instances_for_uid_sync(uid,start,end,None,collect,None)
+        if len(result) >= MAX_EVENTS:
+            limited = True
+            break
+    return dict(events=result, limited=limited, partial=bool(failed))
+
+
+def event_uri(source_uid, uid, recurrence_id=""):
+    if not valid_id(source_uid) or not valid_id(uid) or (recurrence_id and not valid_id(recurrence_id)):
+        raise ValueError("invalid_event")
+    query = {"source-uid": source_uid, "comp-uid": uid}
+    if recurrence_id:
+        query["comp-rid"] = recurrence_id
+    return "calendar:?" + urlencode(query)
+
+
+def check_event(request):
+    source_uid, uid, rid = request.get("source_uid"), request.get("uid"), request.get("recurrence_id", "")
+    uri = event_uri(source_uid, uid, rid)
+    client, _, _, _ = calendar_client(source_uid)
+    try:
+        found, component = client.get_object_sync(uid, rid or None, None)
+    except Exception:
+        found, component = client.get_object_sync(uid, None, None)
+    if not found or component is None:
+        raise ValueError("event_unavailable")
+    return dict(uri=uri)
+
+
+def worker(action, payload):
+    process = subprocess.run([sys.executable, str(Path(__file__).resolve()), "--worker", action, json.dumps(payload)],
+                             capture_output=True, text=True, timeout=4)
+    if process.returncode or len(process.stdout) > 4 * 1024 * 1024:
+        raise ValueError("calendar_unavailable")
+    result = json.loads(process.stdout)
+    if not result.get("ok"):
+        raise ValueError(result.get("error", "calendar_unavailable"))
+    return result
+
+
+def snapshot(request, sources=None):
+    month = request.get("month")
+    month_range(month)
+    choices = read_settings()
+    try:
+        sources = sources if sources is not None else worker("sources", {})["calendars"]
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return dict(ok=True, month=month, available=False, calendars=[], events=[], errors=[], limited=False)
+    calendars = [dict(item, selected=choices.get(item["uid"], item["selected"])) for item in sources]
+    selected = [item for item in calendars if item["selected"]]
+    results, errors = [], []
+    limited = len(selected) > MAX_CALENDARS
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        jobs = [(item, pool.submit(worker, "events", dict(uid=item["uid"], month=month))) for item in selected[:MAX_CALENDARS]]
+        for item, future in jobs:
+            try:
+                response = future.result()
+                results.extend(response["events"])
+                limited = limited or response.get("limited", False)
+                if response.get("partial"):
+                    errors.append(item["uid"])
+            except (OSError, ValueError, subprocess.SubprocessError):
+                errors.append(item["uid"])
+    results.sort(key=lambda item: (item["date"], not item["all_day"], item["start"], item["title"]))
+    return dict(ok=True, month=month, available=True, calendars=calendars, events=results[:MAX_EVENTS],
+                errors=errors, limited=limited or len(results) > MAX_EVENTS)
+
+
+def main():
+    os.umask(0o077)
+    if len(sys.argv) > 1 and sys.argv[1] == "--worker":
+        action, payload = sys.argv[2], json.loads(sys.argv[3])
+        if action == "sources":
+            result = dict(calendars=list_sources())
+        elif action == "events":
+            result = read_events(payload["uid"], payload["month"])
+        elif action == "open":
+            result = check_event(payload)
+        else:
+            raise ValueError("invalid_action")
+        return dict(ok=True, **result)
+    action, payload = sys.argv[1], json.loads(sys.argv[2])
+    if not isinstance(payload, dict):
+        raise ValueError("invalid_request")
+    if action == "snapshot":
+        return snapshot(payload)
+    if action == "set-selection":
+        month_range(payload.get("month"))
+        sources = worker("sources", {})["calendars"]
+        select_source(payload.get("uid"), payload.get("selected"), sources)
+        return snapshot(payload, sources)
+    if action == "open":
+        return worker("open", payload)
+    raise ValueError("invalid_action")
+
+
+if __name__ == "__main__":
+    try:
+        print(json.dumps(main()))
+    except Exception as error:
+        code = str(error) if isinstance(error, ValueError) and re.fullmatch(r"[a-z_]+", str(error)) else "calendar_unavailable"
+        print(json.dumps(dict(ok=False, error=code)))
+        sys.exit(1)

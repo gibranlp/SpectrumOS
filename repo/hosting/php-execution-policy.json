@@ -1,0 +1,202 @@
+{
+  "schema_version": 1,
+  "sites": [
+    {
+      "directory": "public_html",
+      "domain": "gibranlp.dev",
+      "allowed_php": [
+        "api/config.php",
+        "api/cotizaciones.php",
+        "api/db.php",
+        "api/email.php",
+        "api/login.php",
+        "api/spectrum-download.php",
+        "api/tools/migrate.php",
+        "gibranlp_site/api/config.php",
+        "gibranlp_site/api/cotizaciones.php",
+        "gibranlp_site/api/db.php",
+        "gibranlp_site/api/email.php",
+        "gibranlp_site/api/emailtest.php",
+        "gibranlp_site/api/test.php"
+      ]
+    },
+    {
+      "directory": "spectrum.gibranlp.dev",
+      "domain": "spectrum.gibranlp.dev",
+      "allowed_php": [
+        "api/spectrum-download.php"
+      ]
+    },
+    {
+      "directory": "piday.gibranlp.dev",
+      "domain": "piday.gibranlp.dev",
+      "allowed_php": []
+    },
+    {
+      "directory": "webapp.questlinecli.com",
+      "domain": "webapp.questlinecli.com",
+      "allowed_php": [
+        "api/index.php"
+      ]
+    },
+    {
+      "directory": "m.homepage.gibranlp.dev",
+      "domain": "m.homepage.gibranlp.dev",
+      "allowed_php": []
+    },
+    {
+      "directory": "ipgoc.gibranlp.dev",
+      "domain": "ipgoc.gibranlp.dev",
+      "allowed_php": []
+    },
+    {
+      "directory": "homepage.gibranlp.dev",
+      "domain": "homepage.gibranlp.dev",
+      "allowed_php": [
+        "api/2fa.php",
+        "api/auth.php",
+        "api/check_db.php",
+        "api/collaboration.php",
+        "api/config.example.php",
+        "api/config.php",
+        "api/csrf.php",
+        "api/data.php",
+        "api/db.php",
+        "api/debug_sessions.php",
+        "api/debug_workspace.php",
+        "api/email-config.php",
+        "api/email.php",
+        "api/encryption.php",
+        "api/export.php",
+        "api/google-calendar-auth.php",
+        "api/google-calendar-callback.php",
+        "api/google-calendar-lib.php",
+        "api/google-calendar-sync.php",
+        "api/profile.php",
+        "api/rate_limiter.php",
+        "api/reset-password.php",
+        "api/sessions.php",
+        "api/test-login.php",
+        "api/test_session_create.php",
+        "api/totp.php",
+        "api/upload.php",
+        "api/user_agent_parser.php",
+        "api/vault.php",
+        "api/verification.php",
+        "api/xp.php",
+        "api/xp_helper.php",
+        "oldv1/api/2fa.php",
+        "oldv1/api/auth.php",
+        "oldv1/api/check_db.php",
+        "oldv1/api/collaboration.php",
+        "oldv1/api/config-original.php",
+        "oldv1/api/config.example.php",
+        "oldv1/api/config.php",
+        "oldv1/api/csrf.php",
+        "oldv1/api/data.php",
+        "oldv1/api/db.php",
+        "oldv1/api/debug_sessions.php",
+        "oldv1/api/debug_workspace.php",
+        "oldv1/api/email-config.php",
+        "oldv1/api/email.php",
+        "oldv1/api/encryption.php",
+        "oldv1/api/export.php",
+        "oldv1/api/google-calendar-auth.php",
+        "oldv1/api/google-calendar-callback.php",
+        "oldv1/api/google-calendar-lib.php",
+        "oldv1/api/google-calendar-sync.php",
+        "oldv1/api/profile.php",
+        "oldv1/api/rate_limiter.php",
+        "oldv1/api/reset-password.php",
+        "oldv1/api/sessions.php",
+        "oldv1/api/test-login.php",
+        "oldv1/api/test_session_create.php",
+        "oldv1/api/totp.php",
+        "oldv1/api/upload.php",
+        "oldv1/api/user_agent_parser.php",
+        "oldv1/api/vault.php",
+        "oldv1/api/verification.php",
+        "oldv1/api/xp.php",
+        "oldv1/api/xp_helper.php"
+      ]
+    },
+    {
+      "directory": "questline.gibranlp.dev",
+      "domain": "questline.gibranlp.dev",
+      "allowed_php": [
+        "index.php"
+      ]
+    },
+    {
+      "directory": "oncosonrisas.org",
+      "domain": "oncosonrisas.org",
+      "allowed_php": []
+    },
+    {
+      "directory": "grupolock.com",
+      "domain": "grupolock.com",
+      "allowed_php": []
+    },
+    {
+      "directory": "questlinecli.com",
+      "domain": "questlinecli.com",
+      "allowed_php": [
+        "admin/index.php",
+        "api/index.php",
+        "load_env.php"
+      ]
+    },
+    {
+      "directory": "raizyaroma.com",
+      "domain": "raizyaroma.com",
+      "allowed_php": [
+        "backend/admin/client-edit.php",
+        "backend/admin/clients.php",
+        "backend/admin/export.php",
+        "backend/admin/import.php",
+        "backend/admin/index.php",
+        "backend/admin/inventory.php",
+        "backend/admin/layout.php",
+        "backend/admin/material-edit.php",
+        "backend/admin/materials.php",
+        "backend/admin/order.php",
+        "backend/admin/orders.php",
+        "backend/admin/product-edit.php",
+        "backend/admin/product-helpers.php",
+        "backend/admin/product-new.php",
+        "backend/admin/products.php",
+        "backend/admin/purchase-new.php",
+        "backend/admin/purchases.php",
+        "backend/admin/recipe-edit.php",
+        "backend/admin/recipes.php",
+        "backend/admin/users.php",
+        "backend/admin/xlsx.php",
+        "backend/config.php",
+        "backend/contact.php",
+        "backend/cors.php",
+        "backend/inventory-helper.php",
+        "backend/ipn.php",
+        "backend/login.php",
+        "backend/logout.php",
+        "backend/mailer.php",
+        "backend/me.php",
+        "backend/migrate-products.php",
+        "backend/order-capture.php",
+        "backend/products/essences.php",
+        "backend/products/layout.php",
+        "backend/products/list.php",
+        "backend/products/single.php",
+        "backend/register.php",
+        "backend/resend-verify.php",
+        "backend/verify-email.php"
+      ]
+    },
+    {
+      "directory": "helgen.gibranlp.dev",
+      "domain": "helgen.gibranlp.dev",
+      "allowed_php": [
+        "contact.php"
+      ]
+    }
+  ]
+}

@@ -45,6 +45,16 @@ TestCase {
         mouseClick(findChild(second,"display-scale-HDMI-A-1-1.5"));
         compare(theme.commands[4], ["/usr/lib/spectrumos/control-adapter","display","scale","HDMI-A-1","1.5"]);
     }
+    function test_mode_specific_choices_send_exact_scale() {
+        first.scaleChoices = [1, 1.6, 1.77777778, 2];
+        wait(20);
+        verify(!findChild(first,"display-scale-DP-1-1.5"));
+        const button = findChild(first,"display-scale-DP-1-1.6");
+        mouseClick(button);
+        compare(theme.commands[0], ["/usr/lib/spectrumos/control-adapter","display","scale","DP-1","1.6"]);
+        first.scaleChoices = [1, 1.25, 1.5, 1.75, 2];
+        wait(20);
+    }
     function test_selection_follows_monitor_readback() {
         const one = findChild(first,"display-scale-DP-1-1");
         const half = findChild(first,"display-scale-DP-1-1.5");

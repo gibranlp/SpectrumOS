@@ -4,7 +4,7 @@ import Quickshell.Io
 
 Scope {
     id: manager
-    property string program: "pactl"
+    property string program: "/usr/lib/spectrumos/control-adapter"
     property var pending: []
     property bool launching: false
     property string error: ""
@@ -14,8 +14,16 @@ Scope {
     function setVolume(kind, target, percent): void {
         const level = Math.round(percent);
         if (!["sink", "source"].includes(kind) || typeof target !== "string" || !target.length || !Number.isFinite(level) || level < 0 || level > 100) return;
-        // Conserva sólo el valor más reciente de cada dispositivo mientras termina el envío anterior.
-        pending = pending.filter(item => item.kind !== kind || item.target !== target).concat([{kind:kind,target:target,percent:level}]);
+        enqueue(kind, target, "volume", level);
+    }
+    function setBalance(kind, target, percent): void {
+        const level = Math.round(percent);
+        if (!["sink", "source"].includes(kind) || typeof target !== "string" || !target.length || !Number.isFinite(level) || level < -100 || level > 100) return;
+        enqueue(kind, target, "balance", level);
+    }
+    function enqueue(kind, target, operation, level): void {
+        // Conserva el último valor por control sin perder los cambios de volumen o balance pendientes.
+        pending = pending.filter(item => item.kind !== kind || item.target !== target || item.operation !== operation).concat([{kind:kind,target:target,operation:operation,level:level}]);
         if (!writer.running && !launching && !dispatch.running) dispatch.start();
     }
     Timer {
@@ -27,7 +35,7 @@ Scope {
             manager.pending = manager.pending.slice(1);
             manager.error = "";
             manager.launching = true;
-            writer.exec([manager.program, "set-" + next.kind + "-volume", next.target, next.percent + "%"]);
+            writer.exec([manager.program, "audio-level", next.kind, next.target, next.operation, String(next.level)]);
         }
     }
     Timer { id: settle; interval: 40 }

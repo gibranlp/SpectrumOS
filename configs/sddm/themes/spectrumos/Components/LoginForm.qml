@@ -16,7 +16,7 @@ ColumnLayout {
     Input {
         id: input
         Layout.fillWidth: true
-        Layout.preferredHeight: root.font.pointSize * 21
+        Layout.preferredHeight: Math.max(root.font.pointSize * 21, input.implicitHeight)
     }
 
     SystemButtons {

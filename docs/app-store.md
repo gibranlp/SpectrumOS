@@ -1,6 +1,6 @@
 # App Store
 
-Open **App Store** with **Super+Shift+U**, from the bar's **More** menu, or from the application launcher. The shortcuts widget, **Super+K**, includes the same action.
+Open **App Store** with **Super+Shift+U**, from the bar's **More** menu, or from the application launcher. The shortcuts widget, **Super (tap)**, includes the same action.
 
 The gadget slides out from behind the bar and frame, keeping the bar visible and its controls accessible throughout the animation.
 

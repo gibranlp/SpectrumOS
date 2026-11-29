@@ -18,6 +18,7 @@ with tempfile.TemporaryDirectory(prefix='spectrum-update-panel-') as temporary:
                  '    WlrLayershell.keyboardFocus: panelFocus.mode\n']:
         source = source.replace(line, '', 1)
     panel.write_text(source)
+    (folder/'shell/ApplicationLaunch.qml').write_text('pragma Singleton\nimport Quickshell\nSingleton { property var commands: []; function start(argv, delayMs = 0): void { commands = commands.concat([argv]); } }\n')
     plan = {'release':{'version':'1.1','channel':'stable'},'preflight':{'disk':{'free_bytes':30*1024**3,'status':'pass'},
         'pacman_lock':{'status':'pass'},'pacman_transaction':{'status':'pass'},'snapshots':{'status':'pass'}},
         'packages':{'official':{'count':1},'foreign':{'count':0}},'blockers':[],'warnings':[],'ready_for_execution':True}

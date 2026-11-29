@@ -20,8 +20,10 @@ PanelWindow {
     readonly property bool barVisible: barProfile !== "minimal" && barProfile !== "gaming"
     visible: barProfile !== "gaming"
     readonly property bool islands: theme.barStyle === "islands"
-    readonly property int topBarHeight: barVisible && !islands ? barHeight : thickness
-    readonly property int leftBarWidth: barVisible && !islands ? 52 : thickness
+    readonly property int topBarHeight: barVisible && !islands && barPosition === "top" ? barHeight : thickness
+    readonly property int bottomBarHeight: barVisible && !islands && barPosition === "bottom" ? barHeight : thickness
+    readonly property int leftBarWidth: barVisible && !islands && barPosition === "left" ? 52 : thickness
+    readonly property int rightBarWidth: barVisible && !islands && barPosition === "right" ? 52 : thickness
 
     screen: targetScreen
     anchors { top: true; bottom: true; left: true; right: true }
@@ -69,7 +71,7 @@ PanelWindow {
         screen: frame.targetScreen
         anchors { top: true; bottom: true; right: true }
         implicitWidth: frame.contentInset
-        exclusiveZone: frame.contentInset
+        exclusiveZone: frame.barVisible && frame.barPosition === "right" ? 52 + frame.barClearance : frame.contentInset
         color: "transparent"
         focusable: false
         mask: Region {}
@@ -82,66 +84,69 @@ PanelWindow {
         screen: frame.targetScreen
         anchors { bottom: true; left: true; right: true }
         implicitHeight: frame.contentInset
-        exclusiveZone: frame.contentInset
+        exclusiveZone: frame.barVisible && frame.barPosition === "bottom" ? frame.barHeight + frame.barClearance : frame.contentInset
         color: "transparent"
         focusable: false
         mask: Region {}
     }
 
     Rectangle {
-        anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: frame.leftBarWidth + frame.cornerExtent - frame.thickness; rightMargin: frame.cornerExtent }
-        height: frame.thickness
-        color: frame.theme.colors.surface
-        visible: frame.islands || !frame.barVisible || frame.barPosition === "left"
-    }
-
-    Rectangle {
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: frame.barPosition === "left" ? frame.leftBarWidth + frame.cornerExtent - frame.thickness : frame.cornerExtent; rightMargin: frame.cornerExtent }
+        x: frame.leftBarWidth + frame.curveRadius
+        y: frame.topBarHeight - frame.thickness
+        width: Math.max(0, frame.width - x - frame.rightBarWidth - frame.curveRadius)
         height: frame.thickness
         color: frame.theme.colors.surface
     }
-
     Rectangle {
-        anchors { left: parent.left; top: parent.top; bottom: parent.bottom; topMargin: frame.topBarHeight + frame.cornerExtent - frame.thickness; bottomMargin: frame.cornerExtent }
-        width: frame.thickness
-        color: frame.theme.colors.surface
-        visible: frame.islands || !frame.barVisible || frame.barPosition === "top"
-    }
-
-    Rectangle {
-        anchors { right: parent.right; top: parent.top; bottom: parent.bottom; topMargin: frame.barPosition === "top" ? frame.topBarHeight + frame.cornerExtent - frame.thickness : frame.cornerExtent; bottomMargin: frame.cornerExtent }
-        width: frame.thickness
+        x: frame.leftBarWidth + frame.curveRadius
+        y: frame.height - frame.bottomBarHeight
+        width: Math.max(0, frame.width - x - frame.rightBarWidth - frame.curveRadius)
+        height: frame.thickness
         color: frame.theme.colors.surface
     }
-
+    Rectangle {
+        x: frame.leftBarWidth - frame.thickness
+        y: frame.topBarHeight + frame.curveRadius
+        width: frame.thickness
+        height: Math.max(0, frame.height - y - frame.bottomBarHeight - frame.curveRadius)
+        color: frame.theme.colors.surface
+    }
+    Rectangle {
+        x: frame.width - frame.rightBarWidth
+        y: frame.topBarHeight + frame.curveRadius
+        width: frame.thickness
+        height: Math.max(0, frame.height - y - frame.bottomBarHeight - frame.curveRadius)
+        color: frame.theme.colors.surface
+    }
     ShellCorner {
-        x: frame.barPosition === "left" ? frame.leftBarWidth - frame.thickness : 0
-        y: frame.barPosition === "top" ? frame.topBarHeight - frame.thickness : 0
+        x: frame.leftBarWidth - frame.thickness
+        y: frame.topBarHeight - frame.thickness
         frameThickness: frame.thickness
-        curveRadius: frame.cornerExtent - frame.thickness
+        curveRadius: frame.curveRadius
         surfaceColor: frame.theme.colors.surface
     }
     ShellCorner {
-        x: frame.width - width
-        y: frame.barPosition === "top" ? frame.topBarHeight - frame.thickness : 0
+        x: frame.width - frame.rightBarWidth - frame.curveRadius
+        y: frame.topBarHeight - frame.thickness
         frameThickness: frame.thickness
-        curveRadius: frame.cornerExtent - frame.thickness
+        curveRadius: frame.curveRadius
         surfaceColor: frame.theme.colors.surface
         mirrorX: true
     }
     ShellCorner {
-        anchors { right: parent.right; bottom: parent.bottom }
+        x: frame.width - frame.rightBarWidth - frame.curveRadius
+        y: frame.height - frame.bottomBarHeight - frame.curveRadius
         frameThickness: frame.thickness
-        curveRadius: frame.cornerExtent - frame.thickness
+        curveRadius: frame.curveRadius
         surfaceColor: frame.theme.colors.surface
         mirrorX: true
         mirrorY: true
     }
     ShellCorner {
-        x: frame.barPosition === "left" ? frame.leftBarWidth - frame.thickness : 0
-        y: frame.height - height
+        x: frame.leftBarWidth - frame.thickness
+        y: frame.height - frame.bottomBarHeight - frame.curveRadius
         frameThickness: frame.thickness
-        curveRadius: frame.cornerExtent - frame.thickness
+        curveRadius: frame.curveRadius
         surfaceColor: frame.theme.colors.surface
         mirrorY: true
     }

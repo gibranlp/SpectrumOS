@@ -11,6 +11,8 @@ TestCase {
     QtObject {
         id: theme
         property var colors: ({surface:"#222222",surface_alt:"#333333",foreground:"#eeeeee",muted:"#aaaaaa",accent:"#66ccee"})
+        property bool gamingActive: false
+        property string barStyle: "full"
         property string fontFamily: "sans-serif"
         property int fontSize: 14
         property bool animationsEnabled: false
@@ -25,6 +27,27 @@ TestCase {
     }
     SignalSpy { id: dismissed; target: toast; signalName: "dismissed" }
     function init() { theme.animationsEnabled=false; toast.revealed=true; toast.exitProgress=0; dismissed.clear(); }
+    function test_gaming_corners_do_not_reserve_hidden_frame() {
+        toast.rightBarInset = 0;
+        theme.gamingActive = true;
+        compare(toast.rightFrameThickness, 0);
+        verify(toast.attachRight);
+        theme.gamingActive = false;
+        compare(toast.rightFrameThickness, 8);
+    }
+    function test_right_bar_attachment() {
+        toast.rightBarInset = 52;
+        theme.barStyle = "full";
+        compare(toast.rightAttachmentWidth, 0);
+        compare(toast.rightFrameThickness, 0);
+        theme.barStyle = "islands";
+        compare(toast.rightAttachmentWidth, 44);
+        compare(toast.rightFrameThickness, 8);
+        toast.rightBarInset = 0;
+        compare(toast.rightAttachmentWidth, 0);
+        compare(toast.rightFrameThickness, 8);
+        theme.barStyle = "full";
+    }
     function test_exit_slides_right_before_dismissal() {
         theme.animationsEnabled=true;
         wait(450);

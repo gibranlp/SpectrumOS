@@ -159,6 +159,27 @@ def chronicles(connection):
     """)
 
 
+SETTINGS_DEFAULTS = {
+    "streak_workday_mask": 127, "streak_active_from": 0, "streak_active_to": 24,
+    "quest_visibility_horizon_days": 15, "hydration_enabled": False,
+    "hydration_target": 8, "hydration_interval_mins": 60,
+    "hydration_active_from": 9, "hydration_active_to": 18, "hydration_pause_focus": False,
+}
+
+
+def settings_snapshot(connection):
+    exists = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='settings'").fetchone()
+    values = dict(connection.execute("SELECT key, value FROM settings")) if exists else {}
+    result = {}
+    for key, default in SETTINGS_DEFAULTS.items():
+        raw = values.get(key)
+        try:
+            result[key] = (raw == "true" if raw is not None else default) if isinstance(default, bool) else int(raw)
+        except (TypeError, ValueError):
+            result[key] = default
+    return result
+
+
 def snapshot(connection):
     campaigns = rows(connection, """
         SELECT id, name, is_shared FROM projects WHERE archived = 0 AND completed = 0
@@ -214,6 +235,7 @@ def snapshot(connection):
     return {
         "available": True,
         "profile_key": profile_key(connection),
+        "settings": settings_snapshot(connection),
         "campaigns": campaigns,
         "scrolls": scrolls,
         "tasks": tasks,

@@ -1,11 +1,13 @@
 import QtQuick
 import QtQuick.Layouts
+import "QuestlineClassColors.js" as ClassColors
 
 ColumnLayout {
     id: heroView
     required property var theme
     property var hero: null
     readonly property var profile: hero || ({})
+    readonly property color classColor: ClassColors.forClass(profile.class)
     readonly property var powers: profile.powers || []
     readonly property var unlockedPowers: powers.filter(power => power.unlocked)
     readonly property var nextPower: powers.find(power => !power.unlocked) || null
@@ -29,14 +31,14 @@ ColumnLayout {
                     Layout.fillWidth: true
                     text: heroView.profile.username || qsTranslate("Spectrum", "Your hero")
                     wrapMode: Text.Wrap
-                    color: heroView.theme.colors.foreground
+                    color: heroView.classColor
                     font { family: heroView.theme.fontFamily; pixelSize: heroView.theme.fontSize + 18; bold: true }
                 }
                 Text {
                     Layout.fillWidth: true
                     text: (heroView.profile.class || qsTranslate("Spectrum", "Class unavailable")) + (heroView.profile.title ? " · " + heroView.profile.title : "")
                     wrapMode: Text.Wrap
-                    color: heroView.theme.colors.accent
+                    color: heroView.classColor
                     font { family: heroView.theme.fontFamily; pixelSize: heroView.theme.fontSize + 3; bold: true }
                 }
                 Text {
@@ -50,12 +52,12 @@ ColumnLayout {
                     Layout.fillWidth: true
                     implicitHeight: 12
                     radius: 6
-                    color: heroView.theme.colors.surface_alt
+                    color: Qt.rgba(heroView.classColor.r, heroView.classColor.g, heroView.classColor.b, 0.2)
                     Rectangle {
                         width: parent.width * heroView.progress
                         height: parent.height
                         radius: 6
-                        color: heroView.theme.colors.accent
+                        color: heroView.classColor
                     }
                 }
                 Text {
@@ -64,7 +66,7 @@ ColumnLayout {
                         : heroView.profile.xp_next_level > 0 ? (heroView.profile.xp || 0) + " / " + heroView.profile.xp_next_level + qsTranslate("Spectrum", " XP · ") + Math.max(0, heroView.profile.xp_next_level - (heroView.profile.xp || 0)) + qsTranslate("Spectrum", " XP to level ") + ((heroView.profile.level || 1) + 1)
                         : (heroView.profile.xp || 0) + qsTranslate("Spectrum", " XP")
                     wrapMode: Text.Wrap
-                    color: heroView.theme.colors.foreground
+                    color: heroView.classColor
                     font { family: heroView.theme.fontFamily; pixelSize: heroView.theme.fontSize }
                 }
             }
@@ -73,13 +75,13 @@ ColumnLayout {
                 Text {
                     Layout.alignment: Qt.AlignHCenter
                     text: qsTranslate("Spectrum", "LEVEL")
-                    color: heroView.theme.colors.muted
+                    color: heroView.classColor
                     font { family: heroView.theme.fontFamily; pixelSize: heroView.theme.fontSize; bold: true }
                 }
                 Text {
                     Layout.alignment: Qt.AlignHCenter
                     text: heroView.profile.level || "—"
-                    color: heroView.theme.colors.accent
+                    color: heroView.classColor
                     font { family: heroView.theme.fontFamily; pixelSize: 76; bold: true }
                 }
             }

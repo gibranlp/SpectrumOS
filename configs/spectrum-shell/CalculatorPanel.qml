@@ -16,13 +16,15 @@ PanelWindow {
     property bool paired: false
     property int leftInset: 0
     property int topInset: 8
-    readonly property bool sideBySide: screen.width - leftInset >= 1200
+    readonly property real rightBarInset: frame.position === "right" && frame.barVisible ? 52 : 0
+    readonly property real bottomBarInset: frame.position === "bottom" && frame.barVisible ? frame.barHeight : 8
+    readonly property bool sideBySide: screen.width - rightBarInset - leftInset >= 1200
     readonly property real panelWidth: paired && sideBySide
-        ? Math.min(540, (screen.width - leftInset - 24) * 0.36)
-        : Math.min(680, screen.width - leftInset - 16)
+        ? Math.min(540, (screen.width - rightBarInset - leftInset - 24) * 0.36)
+        : Math.min(680, screen.width - rightBarInset - leftInset - 16)
     readonly property real panelHeight: Math.min(calculatorContent.implicitHeight + 100,
-        paired && !sideBySide ? (screen.height - topInset - 24) * 0.55 : screen.height - topInset - 24)
-    readonly property real questlineWidth: Math.min(1500, screen.width - leftInset - panelWidth - 24)
+        paired && !sideBySide ? (screen.height - Math.max(0, bottomBarInset - 8) - topInset - 24) * 0.55 : screen.height - Math.max(0, bottomBarInset - 8) - topInset - 24)
+    readonly property real questlineWidth: Math.min(1500, screen.width - rightBarInset - leftInset - panelWidth - 24)
     readonly property rect panelGeometry: Qt.rect(frame.x, frame.y, frame.width, frame.height)
 
     function open(): void {
@@ -48,16 +50,20 @@ PanelWindow {
         onClicked: panel.expanded = false
     }
 
-    ShellSurface {
+    DockedSurface {
+        dockTheme: panel.theme
+        dockMonitor: panel.screen ? panel.screen.name : ""
+        dockEnabled: false
+        bottomCentered: !panel.paired
         id: frame
-        width: panel.panelWidth
-        height: panel.panelHeight
-        x: panel.paired ? panel.sideBySide
-            ? panel.leftInset + (panel.screen.width - panel.leftInset - panel.questlineWidth - width - 8) / 2 + panel.questlineWidth + 8
-            : panel.screen.width - width - 8
+        undockedWidth: panel.panelWidth
+        undockedHeight: panel.panelHeight
+        undockedX: panel.paired ? panel.sideBySide
+            ? panel.leftInset + (panel.screen.width - panel.rightBarInset - panel.leftInset - panel.questlineWidth - width - 8) / 2 + panel.questlineWidth + 8
+            : panel.screen.width - panel.rightBarInset - width - 8
             : (panel.screen.width + panel.leftInset - width) / 2
-        y: panel.screen.height - height - 8
-        attachBottom: true
+        undockedY: panel.screen.height - height - panel.bottomBarInset
+        undockedAttachBottom: true
         radius: 32
         color: panel.theme.colors.surface
         transform: ShellMotion {

@@ -6,6 +6,9 @@ import "NotificationStyle.js" as NotificationStyle
 ShellSurface {
     id: card
     attachRight: true
+    property int rightBarInset: 0
+    rightAttachmentWidth: theme.barStyle === "islands" && rightBarInset > 0 ? Math.max(0, rightBarInset - 8) : 0
+    rightFrameThickness: theme.gamingActive === true || (rightBarInset > 0 && theme.barStyle !== "islands") ? 0 : 8
     required property var theme
     required property var notification
     readonly property var palette: NotificationStyle.palette(notification,theme.colors)
@@ -31,7 +34,7 @@ ShellSurface {
         bounceEnabled: card.theme.widgetBounceEnabled !== false
         expanded: card.presented
         edge: "right"
-        viewportWidth: card.parent.width
+        viewportWidth: card.parent.width + card.rightBarInset
         viewportHeight: card.parent.height
     }]
     NumberAnimation {

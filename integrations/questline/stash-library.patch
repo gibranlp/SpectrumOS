@@ -1,0 +1,364 @@
+--- a/src/app/mod.rs
++++ b/src/app/mod.rs
+@@ -1239,6 +1239,7 @@
+     pub local_music_tracks_cache: Vec<std::path::PathBuf>,
+     pub selected_focus_soundscape_idx: usize, // 0 = None (Silent), 1..=SOUNDSCAPES.len() = specific soundscape
+ 
++    pub stash_library: crate::audio::stash_library::Library,
+     pub mpris_now_playing: Option<crate::audio::mpris_player::NowPlaying>,
+     pub mpris_last_poll: std::time::Instant,
+ 
+@@ -2876,6 +2877,7 @@
+             restore_error: None,
+             onboarding_from_gateway: false,
+ 
++            stash_library: crate::audio::stash_library::Library::default(),
+             mpris_now_playing: None,
+             mpris_last_poll: std::time::Instant::now(),
+ 
+@@ -5452,18 +5454,6 @@
+         Ok(())
+     }
+ 
+-    fn control_stash(&mut self, action: &str) {
+-        let result = if action == "open" {
+-            crate::audio::mpris_player::open_stash()
+-        } else {
+-            crate::audio::mpris_player::stash_action(action)
+-        };
+-        if let Err(error) = result {
+-            self.notifications.push(Notification::warning(error));
+-        }
+-        self.mpris_last_poll = std::time::Instant::now() - std::time::Duration::from_secs(3);
+-    }
+-
+     fn handle_soundscapes_mouse(&mut self, mouse: crossterm::event::MouseEvent) {
+         use crate::screens::hit_test::HitRegions;
+         use crossterm::event::{MouseButton, MouseEventKind};
+@@ -5473,12 +5463,20 @@
+         };
+ 
+         if crate::audio::mpris_player::uses_stash() {
+-            if mouse.kind == MouseEventKind::Down(MouseButton::Left)
+-                && HitRegions::contains(regions.source_list, mouse.column, mouse.row)
+-            {
+-                let row = (mouse.row - regions.source_list.y) as usize;
+-                if let Some(action) = ["toggle", "previous", "next", "open"].get(row) {
+-                    self.control_stash(action);
++            if HitRegions::contains(regions.source_list, mouse.column, mouse.row) {
++                match mouse.kind {
++                    MouseEventKind::Down(MouseButton::Left) => {
++                        let row = (mouse.row - regions.source_list.y) as usize;
++                        let visible_start = self.stash_library.selected.saturating_sub(regions.source_list.height.saturating_sub(1) as usize)
++                            .max(self.stash_library.offset);
++                        if visible_start + row < self.stash_library.snapshot["total"].as_u64().unwrap_or(0) as usize {
++                            self.stash_library.selected = visible_start + row;
++                            if self.register_click_run(mouse.column, mouse.row) >= 2 { self.stash_library.play_selected(); }
++                        }
++                    },
++                    MouseEventKind::ScrollUp => { self.stash_library.key(crossterm::event::KeyCode::Up); },
++                    MouseEventKind::ScrollDown => { self.stash_library.key(crossterm::event::KeyCode::Down); },
++                    _ => {},
+                 }
+             }
+             return;
+@@ -6968,24 +6966,9 @@
+         if self.active_screen == ActiveScreen::Soundscapes
+             && self.modal_state == ModalType::None
+             && crate::audio::mpris_player::uses_stash()
+-            && key.modifiers.is_empty()
++            && !key.modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SUPER)
+         {
+-            let action = match key.code {
+-                KeyCode::Enter | KeyCode::Char('p') | KeyCode::Char(' ') => Some("toggle"),
+-                KeyCode::Char('n') => Some("next"),
+-                KeyCode::Char('b') => Some("previous"),
+-                KeyCode::Char('s') => Some("pause"),
+-                KeyCode::Char('o') => Some("open"),
+-                _ => None,
+-            };
+-            if let Some(action) = action {
+-                self.control_stash(action);
+-                return Ok(());
+-            }
+-            if matches!(key.code, KeyCode::Up | KeyCode::Down | KeyCode::Left | KeyCode::Right
+-                | KeyCode::Char('j' | 'k' | 'h' | 'l' | 'f' | 'r' | '+' | '-' | '*')) {
+-                return Ok(());
+-            }
++            if self.stash_library.key(key.code) { return Ok(()); }
+         }
+ 
+         if self.active_screen == ActiveScreen::Portals && self.modal_state == ModalType::None {
+@@ -22590,6 +22573,9 @@
+     // poll de now-playing vía MPRIS cada 3 segundos cuando Media Player está seleccionado
+     pub fn tick_mpris(&mut self) {
+         use crate::audio::SOUNDSCAPES;
++        if self.active_screen == ActiveScreen::Soundscapes && crate::audio::mpris_player::uses_stash() {
++            self.stash_library.poll();
++        }
+         let is_selected = self.active_screen == ActiveScreen::Soundscapes
+             && self.selected_soundscape_idx < SOUNDSCAPES.len()
+             && (crate::audio::mpris_player::uses_stash()
+--- a/src/audio/mod.rs
++++ b/src/audio/mod.rs
+@@ -13,3 +13,5 @@
+ pub use player::AudioPlayer;
+ pub use soundscapes::SOUNDSCAPES;
+ pub use state::PlaybackStatus;
++
++pub mod stash_library;
+--- a/src/audio/stash_library.rs
++++ b/src/audio/stash_library.rs
+@@ -33,7 +33,15 @@
+                 if generation != self.generation { continue; }
+                 self.pending = false;
+                 match result {
+-                    Ok(value) => { self.snapshot = value; self.error.clear(); },
++                    Ok(value) => {
++                        if let Some(error) = value["error"].as_str() { self.error = error.to_string(); }
++                        else {
++                            self.snapshot = value; self.error.clear();
++                            let total = self.snapshot["total"].as_u64().unwrap_or(0) as usize;
++                            self.selected = self.selected.min(total.saturating_sub(1));
++                            if self.offset > self.selected { self.offset = self.selected / 64 * 64; }
++                        }
++                    },
+                     Err(error) => self.error = error,
+                 }
+             }
+@@ -46,11 +54,11 @@
+             let (tx, rx) = mpsc::sync_channel::<(u64, Value)>(8);
+             let (result_tx, result_rx) = mpsc::channel();
+             std::thread::spawn(move || {
+-                let mut started = false;
++                let mut last_start = Instant::now() - Duration::from_secs(10);
+                 while let Ok((generation, request)) = rx.recv() {
+                     let result = exchange(&request).or_else(|first_error| {
+-                        if started { return Err(first_error); }
+-                        started = true;
++                        if last_start.elapsed() < Duration::from_secs(5) { return Err(first_error); }
++                        last_start = Instant::now();
+                         start_engine()?;
+                         for _ in 0..30 {
+                             std::thread::sleep(Duration::from_millis(100));
+@@ -123,6 +131,7 @@
+     }
+ 
+     pub fn play_selected(&mut self) {
++        if self.snapshot["offset"].as_u64().unwrap_or(0) as usize != self.offset { return; }
+         if let Some(track) = self.snapshot["tracks"].get(self.selected.saturating_sub(self.offset)) {
+             if let Some(path) = track["path"].as_str() { self.send("play", json!({"path":path})); }
+         }
+@@ -140,7 +149,6 @@
+     let mut line = String::new();
+     BufReader::new(stream.take(1024*1024)).read_line(&mut line).map_err(|error| error.to_string())?;
+     let result: Value = serde_json::from_str(&line).map_err(|error| error.to_string())?;
+-    if let Some(error) = result["error"].as_str() { return Err(error.to_string()); }
+     Ok(result)
+ }
+ 
+@@ -156,3 +164,46 @@
+     command.spawn().map(|mut child| { std::thread::spawn(move || { let _ = child.wait(); }); })
+         .map_err(|error| format!("Could not start Stash: {error}"))
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn fixture() -> (Library, Receiver<(u64, Value)>) {
++        let (tx, rx) = mpsc::sync_channel(8);
++        let mut library = Library::default();
++        library.request = Some(tx);
++        library.snapshot = json!({"offset":0,"total":2,"volume":75,"tracks":[
++            {"path":"/Music/first.wav","title":"First"},{"path":"/Music/second.wav","title":"Second"}]});
++        (library, rx)
++    }
++
++    #[test]
++    fn selected_track_search_and_folder_requests_use_the_shared_engine() {
++        let (mut library, requests) = fixture();
++        library.key(KeyCode::Down);
++        library.key(KeyCode::Enter);
++        assert_eq!(requests.recv().unwrap().1["path"], "/Music/second.wav");
++        library.key(KeyCode::Char('/'));
++        library.key(KeyCode::Char('F'));
++        library.key(KeyCode::Enter);
++        let request = requests.recv().unwrap().1;
++        assert_eq!(request["query"], "F");
++        assert_eq!(library.selected, 0);
++        library.key(KeyCode::Char('f'));
++        for character in "/Music/New Folder".chars() { library.key(KeyCode::Char(character)); }
++        library.key(KeyCode::Enter);
++        let request = requests.recv().unwrap().1;
++        assert_eq!(request["action"], "add_folder");
++        assert_eq!(request["path"], "/Music/New Folder");
++    }
++
++    #[test]
++    fn pending_pages_cannot_play_a_track_from_the_previous_page() {
++        let (mut library, requests) = fixture();
++        library.offset = 64;
++        library.selected = 64;
++        library.play_selected();
++        assert!(requests.try_recv().is_err());
++    }
++}
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -3256,10 +3256,13 @@
+                     let settings = entries.iter().position(|entry| entry.0 == "SETTINGS").unwrap_or(0);
+                     entries.splice(..settings, [
+                         ("STASH", ""),
+-                        ("Enter / p / Space", "Play / pause Stash"),
++                        ("Enter", "Play the selected library track"),
++                        ("p / Space", "Play / pause Stash"),
+                         ("b / n", "Previous / next Stash track"),
+                         ("s", "Pause Stash"),
+-                        ("o", "Open or focus the existing Stash player"),
++                        ("Up / Down", "Select a library track"),
++                        ("/ / f / r", "Search / add music folder / rescan"),
++                        ("+ / -", "Adjust Stash volume"),
+                         ("", "Focus sounds are available in Focus sessions."),
+                         ("", ""),
+                     ]);
+--- a/src/screens/soundscapes.rs
++++ b/src/screens/soundscapes.rs
+@@ -697,32 +697,44 @@
+ 
+ fn draw_stash(f: &mut Frame, app: &App, theme: &Theme, area: Rect) -> SoundscapesHitRegions {
+     let block = Block::default().borders(Borders::ALL).border_type(BorderType::Rounded)
+-        .border_style(Style::default().fg(theme.primary)).title(" Stash ");
++        .border_style(Style::default().fg(theme.primary)).title(" Stash Library ");
+     let inner = block.inner(area);
+     f.render_widget(block, area);
+-    let (title, artist, status) = match &app.mpris_now_playing {
+-        Some(track) => (track.title.as_str(), track.artist.as_str(),
+-            if track.is_playing { "Playing in Stash" } else { "Paused in Stash" }),
+-        None => ("Stash is not running", "Press [o] to open your music library.", "No active Stash player"),
+-    };
+-    let lines = vec![
+-        Line::from(Span::styled(status, Style::default().fg(theme.muted))),
++    let library = &app.stash_library;
++    let snapshot = &library.snapshot;
++    let title = snapshot["title"].as_str().unwrap_or("Select a track and press Enter");
++    let status = snapshot["status"].as_str().unwrap_or("Starting Stash in the background...");
++    let header = Rect { height: inner.height.min(5), ..inner };
++    let input = if library.editing {
++        format!("{}: {}_", if library.adding_folder { "Add music folder" } else { "Search" }, library.input)
++    } else if !library.error.is_empty() { library.error.clone() }
++    else { format!("Search: {}   |   {} tracks{}", library.query, snapshot["total"].as_u64().unwrap_or(0),
++        if snapshot["scanning"].as_bool().unwrap_or(false) { " (scanning)" } else { "" }) };
++    f.render_widget(Paragraph::new(vec![
++        Line::from(Span::styled(compact_text(title, inner.width as usize), Style::default().fg(theme.primary).add_modifier(Modifier::BOLD))),
++        Line::from(format!("{} | Volume {}% | {}", status, snapshot["volume"].as_u64().unwrap_or(75), snapshot["artist"].as_str().unwrap_or(""))),
++        Line::from(compact_text(&input, inner.width as usize)),
+         Line::from(""),
+-        Line::from(Span::styled(compact_text(title, inner.width as usize), Style::default().fg(theme.primary).add_modifier(Modifier::BOLD))),
+-        Line::from(compact_text(artist, inner.width as usize)),
+-        Line::from(""),
+-        Line::from("[Enter / p] Play / Pause"),
+-        Line::from("[b] Previous track"),
+-        Line::from("[n] Next track"),
+-        Line::from("[o] Open Stash"),
+-        Line::from(""),
+-        Line::from("Stash manages your library and playback."),
+-        Line::from("Focus sounds remain available in Focus sessions."),
+-    ];
+-    f.render_widget(Paragraph::new(lines).style(Style::default().fg(theme.text)), inner);
+-    SoundscapesHitRegions {
+-        source_list: Rect { x: inner.x, y: inner.y + inner.height.min(5), width: inner.width,
+-            height: inner.height.saturating_sub(5).min(4) },
+-        item_count: 4, local_tracks: None, folder_picker: None,
+-    }
+-}
++        Line::from("TITLE / ARTIST / ALBUM"),
++    ]).style(Style::default().fg(theme.text)), header);
++    let list_area = Rect { x:inner.x, y:inner.y+header.height, width:inner.width, height:inner.height.saturating_sub(header.height+3) };
++    let visible_start = library.selected.saturating_sub(list_area.height.saturating_sub(1) as usize).max(library.offset);
++    let mut items = Vec::new();
++    if let Some(tracks) = snapshot["tracks"].as_array() {
++        for (index, track) in tracks.iter().enumerate().skip(visible_start.saturating_sub(library.offset)).take(list_area.height as usize) {
++            let selected = library.offset + index == library.selected;
++            let text = format!("{} {} / {} / {}", if selected { ">" } else { " " }, track["title"].as_str().unwrap_or("Unknown track"),
++                track["artist"].as_str().unwrap_or("Unknown artist"), track["album"].as_str().unwrap_or(""));
++            items.push(ListItem::new(compact_text(&text, inner.width as usize)).style(if selected { theme.primary_selected_style() } else { Style::default().fg(theme.text) }));
++        }
++    }
++    if items.is_empty() { items.push(ListItem::new("No tracks yet. Press [f] to add your music folder.")); }
++    f.render_widget(List::new(items), list_area);
++    let footer = Rect { x:inner.x, y:list_area.y+list_area.height, width:inner.width, height:inner.height.saturating_sub(header.height+list_area.height) };
++    f.render_widget(Paragraph::new(vec![Line::from("Enter: play | Space/p: pause | b/n: previous/next | +/-: volume"),
++        Line::from("Up/Down: select | /: search | f: add folder | r: rescan"),
++        Line::from("Stash plays in the background. Focus sounds remain in Focus sessions.")]).style(Style::default().fg(theme.muted)), footer);
++    SoundscapesHitRegions { source_list:list_area, item_count:items_count(snapshot), local_tracks:None, folder_picker:None }
++}
++
++fn items_count(snapshot: &serde_json::Value) -> usize { snapshot["tracks"].as_array().map_or(0, Vec::len) }
+--- a/tests/stash_integration.rs
++++ b/tests/stash_integration.rs
+@@ -10,22 +10,27 @@
+     let mut app = App::new_headless(&root.join("profile.db")).unwrap();
+     app.active_screen = ActiveScreen::Soundscapes;
+     app.modal_state = ModalType::None;
++    app.stash_library.snapshot = serde_json::json!({"offset":0,"total":2,"tracks":[
++        {"title":"First song","path":"/Music/first.wav"},{"title":"Second song","path":"/Music/second.wav"}]});
+     let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+     terminal.draw(|frame| {
+         let regions = screens::soundscapes::draw(frame, &app, &Theme::default_theme(), frame.size());
+-        assert_eq!(regions.item_count, 4);
++        assert_eq!(regions.item_count, 2);
+         assert!(regions.local_tracks.is_none());
+         app.hit_regions.soundscapes = Some(regions);
+     }).unwrap();
+     let text: String = terminal.backend().buffer().content.iter().map(|cell| cell.symbol()).collect();
+     assert!(text.contains("Stash"));
+-    assert!(text.contains("Open Stash"));
++    assert!(text.contains("First song"));
++    assert!(text.contains("add folder"));
+     assert!(!text.contains("Local Library"));
+-    for key in [KeyCode::Char('f'), KeyCode::Char('n'), KeyCode::Char('b'), KeyCode::Enter] {
+-        app.handle_key_event(KeyEvent::new(key, KeyModifiers::NONE)).unwrap();
++    for key in [KeyCode::Down, KeyCode::Char('/'), KeyCode::Char('S'), KeyCode::Esc] {
++        app.handle_key_event(KeyEvent::new(key, if key == KeyCode::Char('S') { KeyModifiers::SHIFT } else { KeyModifiers::NONE })).unwrap();
+         assert_eq!(app.modal_state, ModalType::None);
+         assert_eq!(app.audio_player.get_state().status, questline::audio::PlaybackStatus::Stopped);
+     }
++    assert_eq!(app.stash_library.selected, 1);
++    assert_eq!(app.stash_library.input, "S");
+     assert!(questline::audio::SOUNDSCAPES.iter().any(|source| source.name == "Rain Sounds"));
+     drop(app);
+     std::fs::remove_dir_all(root).unwrap();
+@@ -41,3 +46,32 @@
+         questline::audio::mpris_player::stash_action(action).unwrap();
+     }
+ }
++
++#[test]
++#[ignore = "requires private session and temporary Stash music fixture"]
++fn library_starts_a_background_engine_and_plays_without_another_window() {
++    use std::time::{Duration, Instant};
++    let mut library = questline::audio::stash_library::Library::default();
++    let deadline = Instant::now() + Duration::from_secs(15);
++    while library.snapshot["total"].as_u64().unwrap_or(0) < 2 {
++        library.poll();
++        assert!(Instant::now() < deadline, "Stash library failed: {}", library.error);
++        std::thread::sleep(Duration::from_millis(40));
++    }
++    let pid = library.snapshot["pid"].as_u64().unwrap();
++    library.key(KeyCode::Enter);
++    let deadline = Instant::now() + Duration::from_secs(8);
++    while library.snapshot["status"].as_str() != Some("Playing") {
++        library.poll();
++        assert!(Instant::now() < deadline, "Playback did not start: {}", library.error);
++        std::thread::sleep(Duration::from_millis(40));
++    }
++    assert_eq!(library.snapshot["pid"].as_u64(), Some(pid));
++    library.key(KeyCode::Char('s'));
++    let deadline = Instant::now() + Duration::from_secs(5);
++    while library.snapshot["status"].as_str() != Some("Paused") {
++        library.poll();
++        assert!(Instant::now() < deadline);
++        std::thread::sleep(Duration::from_millis(40));
++    }
++}

@@ -10,6 +10,8 @@ PanelWindow {
     property string corner: "bottom-right"
     property int leftInset: 0
     property int topInset: 0
+    property int bottomInset: 0
+    property int rightInset: 0
     readonly property int logoWidth: Math.round(Math.max(128, Math.min(184, (targetScreen ? targetScreen.height : 0) * 0.085)))
 
     visible: !!targetScreen
@@ -20,7 +22,7 @@ PanelWindow {
         left: branding.corner.endsWith("-left")
         right: branding.corner.endsWith("-right")
     }
-    margins { top: 32 + branding.topInset; bottom: 32; left: 32 + branding.leftInset; right: 32 }
+    margins { top: 32 + branding.topInset; bottom: 32 + branding.bottomInset; left: 32 + branding.leftInset; right: 32 + branding.rightInset }
     implicitWidth: logoWidth
     implicitHeight: Math.round(logoWidth * 346 / 278)
     exclusionMode: ExclusionMode.Ignore

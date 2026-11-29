@@ -11,6 +11,7 @@ PanelWindow {
     id: dashboard
     required property var targetScreen
     required property var theme
+    readonly property rect panelGeometry: Qt.rect(card.x, card.y, card.width, card.height)
     required property var weather
     required property var media
     property int topInset: 34
@@ -19,7 +20,25 @@ PanelWindow {
     property string currentTime: Qt.formatDateTime(new Date(), "HH:mm")
     property string currentDate: Qt.formatDateTime(new Date(), "ddd, d MMMM")
     property var questline: ({available: false})
+    property string backendDir: dashboard.theme.backend ? dashboard.theme.backend("") : (Quickshell.env("SPECTRUM_SHELL_BACKEND_DIR") || "/usr/lib/spectrumos")
     property bool questlineLoaded: false
+    EvolutionCalendarState {
+        id: evolutionCalendar
+        backendDir: dashboard.backendDir
+        active: dashboard.expanded
+        month: calendarContent.item ? Qt.formatDate(calendarContent.item.month,"yyyy-MM") : Qt.formatDate(new Date(),"yyyy-MM")
+        onLaunchRequested: uri => {
+            dashboard.expanded = false;
+            ApplicationLaunch.start(["uwsm","app","--","evolution",uri]);
+        }
+    }
+    function appointmentState(): var {
+        return {expanded:expanded,loaded:evolutionCalendar.loaded,available:evolutionCalendar.available,
+            busy:evolutionCalendar.busy,month:evolutionCalendar.month,calendars:evolutionCalendar.calendars.length,
+            selected:evolutionCalendar.calendars.filter(item => item.selected).length,
+            appointments:evolutionCalendar.events.length,unavailable:evolutionCalendar.failures.length,
+            limited:evolutionCalendar.limited,error:evolutionCalendar.error.length > 0};
+    }
     signal refreshDueDates()
     signal dueItemRequested(string taskId, string stepId)
     onExpandedChanged: if (expanded) {
@@ -61,7 +80,10 @@ PanelWindow {
         onClicked: dashboard.expanded = false
     }
 
-    ShellSurface {
+    DockedSurface {
+        dockTheme: dashboard.theme
+        dockEnabled: false
+        dockMonitor: dashboard.screen ? dashboard.screen.name : ""
         id: card
         transform: ShellMotion {
             id: motion
@@ -73,13 +95,13 @@ PanelWindow {
             viewportWidth: dashboard.screen.width
             viewportHeight: dashboard.screen.height
         }
-        attachTop: true
+        undockedAttachTop: true
         topAttachmentHeight: dashboard.theme.barStyle === "islands" && dashboard.theme.barPosition === "top"
             ? Math.max(0, y - 8) : 0
-        width: Math.min(680, dashboard.width - dashboard.leftInset - 32)
-        height: Math.min(content.implicitHeight + 48, dashboard.height - dashboard.topInset - 8)
-        x: (dashboard.width + dashboard.leftInset - width) / 2
-        y: dashboard.topInset
+        undockedWidth: Math.min(680, dashboard.width - dashboard.leftInset - 32)
+        undockedHeight: Math.min(content.implicitHeight + 48, dashboard.height - dashboard.topInset - 8)
+        undockedX: (dashboard.width + dashboard.leftInset - rightInset - width) / 2
+        undockedY: dashboard.topInset
         radius: 32
         color: dashboard.theme.colors.surface
         focus: dashboard.visible
@@ -163,6 +185,9 @@ PanelWindow {
                     implicitWidth: 72
                     implicitHeight: 72
                     artUrl: dashboard.media.artUrl || ""
+                    vinyl: true
+                    spinning: dashboard.media.playing
+                    animationActive: dashboard.expanded
                     backgroundColor: dashboard.theme.colors.surface_alt
                     foregroundColor: dashboard.theme.colors.accent
                 }
@@ -238,6 +263,13 @@ PanelWindow {
                     theme: dashboard.theme
                     questline: dashboard.questline
                     loaded: dashboard.questlineLoaded
+                    evolution: evolutionCalendar
+                    appointments: evolutionCalendar.events
+                    onEventRequested: event => evolutionCalendar.openEvent(event)
+                    onEvolutionRequested: {
+                        dashboard.expanded = false;
+                        ApplicationLaunch.start(["uwsm","app","--","evolution","--component=calendar"]);
+                    }
                     onItemRequested: (taskId, stepId) => dashboard.dueItemRequested(taskId, stepId)
                 }
             }

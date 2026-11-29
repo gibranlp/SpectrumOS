@@ -26,9 +26,41 @@ Column {
     id: inputContainer
     Layout.fillWidth: true
 
-    property Control exposeLogin: loginButton
+    property alias exposeLogin: loginButton
     property alias username: username.text
+    property bool authenticationBusy: false
+    property string authenticationMessage: ""
+    readonly property bool locked: lockout.locked
     property bool failed
+    onUsernameChanged: {
+        failed = false
+        authenticationMessage = ""
+        if (password) password.clear()
+    }
+
+    LockoutStatus {
+        id: lockout
+        objectName: "login-lockout"
+        username: inputContainer.username
+        statusFile: config.LockoutStatusFile || "/run/spectrumos-login/lockouts.json"
+        onLockedChanged: {
+            if (locked) password.clear()
+            else {
+                inputContainer.failed = false
+                inputContainer.authenticationMessage = ""
+            }
+        }
+    }
+
+    function submit() {
+        if (!loginButton.enabled)
+            return
+        failed = false
+        authenticationMessage = ""
+        authenticationBusy = true
+        sddm.login(username.text, password.text, sessionSelect.selectedSession)
+    }
+
 
     // USERNAME INPUT
     Item {
@@ -41,6 +73,7 @@ Column {
         ComboBox {
 
             id: selectUser
+            enabled: !inputContainer.authenticationBusy
 
             width: parent.height
             height: parent.height
@@ -167,6 +200,8 @@ Column {
 
         TextField {
             id: username
+            objectName: "login-username"
+            enabled: !inputContainer.authenticationBusy
             text: config.ForceLastUser == "true" ? selectUser.currentText : null
             font.capitalization: Font.Capitalize
             anchors.centerIn: parent
@@ -182,7 +217,7 @@ Column {
                 border.width: parent.activeFocus ? 2 : 1
                 radius: config.RoundCorners || 0
             }
-            Keys.onReturnPressed: loginButton.clicked()
+            Keys.onReturnPressed: inputContainer.submit()
             KeyNavigation.down: password
             z: 1
 
@@ -213,6 +248,8 @@ Column {
 
         TextField {
             id: password
+            objectName: "login-password"
+            enabled: !inputContainer.authenticationBusy && !inputContainer.locked
             anchors.centerIn: parent
             height: root.font.pointSize * 3
             width: parent.width
@@ -230,7 +267,7 @@ Column {
                 border.width: parent.activeFocus ? 2 : 1
                 radius: config.RoundCorners || 0
             }
-            Keys.onReturnPressed: loginButton.clicked()
+            Keys.onReturnPressed: inputContainer.submit()
             KeyNavigation.down: revealSecret
         }
 
@@ -394,46 +431,27 @@ Column {
 
     }
 
-    // ERROR FIELD
     Item {
-        height: root.font.pointSize * 1.4
+        id: feedback
+        height: Math.max(root.font.pointSize * 1.4, feedbackText.implicitHeight + root.font.pointSize * 0.4)
         width: parent.width * 0.84
         anchors.horizontalCenter: parent.horizontalCenter
         Label {
-            id: errorMessage
+            id: feedbackText
+            objectName: "login-feedback"
             width: parent.width
-            text: failed ? config.TranslateLoginFailed || textConstants.loginFailed + "!" : keyboard.capsLock ? textConstants.capslockWarning : null
+            textFormat: Text.PlainText
+            wrapMode: lockout.locked ? Text.NoWrap : Text.WordWrap
+            fontSizeMode: lockout.locked ? Text.HorizontalFit : Text.FixedSize
+            minimumPointSize: 6
+            text: lockout.locked ? lockout.title + "\n" + lockout.guidance
+                : inputContainer.authenticationMessage || (inputContainer.failed
+                    ? qsTr("Sign-in failed. Check your password and try again.")
+                    : keyboard.capsLock ? textConstants.capslockWarning : "")
             horizontalAlignment: Text.AlignHCenter
-            font.pointSize: root.font.pointSize * 0.8
-            font.italic: true
+            font.pointSize: lockout.locked ? Math.max(7, Math.min(10, root.font.pointSize * 0.7)) : root.font.pointSize * 0.8
             color: root.palette.text
-            opacity: 0
-            states: [
-                State {
-                    name: "fail"
-                    when: failed
-                    PropertyChanges {
-                        target: errorMessage
-                        opacity: 1
-                    }
-                },
-                State {
-                    name: "capslock"
-                    when: keyboard.capsLock
-                    PropertyChanges {
-                        target: errorMessage
-                        opacity: 1
-                    }
-                }
-            ]
-            transitions: [
-                Transition {
-                    PropertyAnimation {
-                        properties: "opacity"
-                        duration: 100
-                    }
-                }
-            ]
+            Accessible.name: text
         }
     }
 
@@ -446,11 +464,12 @@ Column {
 
         Button {
             id: loginButton
+            objectName: "login-submit"
             anchors.horizontalCenter: parent.horizontalCenter
             text: config.TranslateLogin || textConstants.login
             height: root.font.pointSize * 3
             implicitWidth: parent.width
-            enabled: username.text != "" && password.text != "" ? true : false
+            enabled: username.text !== "" && password.text !== "" && !inputContainer.authenticationBusy && !inputContainer.locked
             hoverEnabled: true
 
             contentItem: Text {
@@ -544,8 +563,8 @@ Column {
                 }
             ]
 
-            Keys.onReturnPressed: clicked()
-            onClicked: sddm.login(username.text, password.text, sessionSelect.selectedSession)
+            Keys.onReturnPressed: inputContainer.submit()
+            onClicked: inputContainer.submit()
         }
     }
 
@@ -557,17 +576,17 @@ Column {
 
     Connections {
         target: sddm
-        onLoginSucceeded: {}
-        onLoginFailed: {
-            failed = true
-            resetError.running ? resetError.stop() && resetError.start() : resetError.start()
+        function onLoginSucceeded() {
+            inputContainer.authenticationBusy = false
+            inputContainer.failed = false
+            inputContainer.authenticationMessage = ""
         }
-    }
-
-    Timer {
-        id: resetError
-        interval: 2000
-        onTriggered: failed = false
-        running: false
+        function onLoginFailed() {
+            inputContainer.authenticationBusy = false
+            inputContainer.failed = true
+            password.clear()
+            lockout.refresh()
+        }
+        function onInformationMessage(message) { inputContainer.authenticationMessage = message }
     }
 }

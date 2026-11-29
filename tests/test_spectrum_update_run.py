@@ -67,6 +67,40 @@ exit 0
     def tearDown(self):
         self.temporary.cleanup()
 
+    def test_stash_refresh_runs_after_packages_and_migrations_in_every_mode(self):
+        for mode in ("official", "aur", "all"):
+            with self.subTest(mode=mode):
+                self.log.unlink(missing_ok=True)
+                write_stub(self.bin_dir, "sudo", f'echo "sudo $*" >> \'{self.log}\'')
+                write_stub(self.bin_dir, "paru", f'echo "paru $*" >> \'{self.log}\'')
+                result = run(mode, self.bin_dir)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                calls = self.log.read_text()
+                helper = f"sudo {SCRIPT.parent / 'stash-update'} --apply"
+                self.assertIn(helper, calls)
+                self.assertLess(calls.index("sudo spectrum migrate apply"), calls.index(helper))
+                self.assertLess(calls.index("spectrum update plan"), calls.index(helper))
+
+    def test_stash_failure_is_reported_but_does_not_skip_flatpaks(self):
+        write_stub(self.bin_dir, "sudo", f'echo "sudo $*" >> \'{self.log}\'\ncase "$*" in *stash-update*) exit 12;; esac\nexit 0')
+        write_stub(self.bin_dir, "flatpak", f'echo "flatpak $*" >> \'{self.log}\'')
+        result = run("all", self.bin_dir)
+        self.assertEqual(result.returncode, 12)
+        self.assertIn("Stash could not be refreshed", result.stdout)
+        self.assertIn("flatpak update --system", self.log.read_text())
+        self.assertIn("flatpak update --user", self.log.read_text())
+        self.assertNotIn("Update complete.", result.stdout)
+
+    def test_failed_package_or_migration_skips_stash(self):
+        for stage in ("package", "migration"):
+            with self.subTest(stage=stage):
+                self.log.unlink(missing_ok=True)
+                failure = 'if [ "$1" = pacman ]; then exit 7; fi' if stage == "package" else 'if [ "$1" = spectrum ]; then exit 9; fi'
+                write_stub(self.bin_dir, "sudo", f'echo "sudo $*" >> \'{self.log}\'\n{failure}\nexit 0')
+                result = run("official", self.bin_dir)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("stash-update", self.log.read_text())
+
     def test_rejects_an_unknown_mode_before_doing_anything(self):
         result = run("bogus", self.bin_dir)
         self.assertEqual(result.returncode, 2)

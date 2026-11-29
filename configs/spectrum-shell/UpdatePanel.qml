@@ -11,6 +11,7 @@ PanelWindow {
     id: panel
     required property var targetScreen
     required property var theme
+    readonly property rect panelGeometry: Qt.rect(card.x, card.y, card.width, card.height)
     required property string backendDir
     property int topInset: 8
     property int leftInset: 0
@@ -85,7 +86,10 @@ PanelWindow {
 
     MouseArea { anchors.fill: parent; onClicked: panel.expanded = false }
 
-    ShellSurface {
+    DockedSurface {
+        dockTheme: panel.theme
+        dockEnabled: false
+        dockMonitor: panel.screen ? panel.screen.name : ""
         id: card
         objectName: "update-card"
         transform: ShellMotion {
@@ -98,13 +102,13 @@ PanelWindow {
             viewportWidth: panel.screen.width
             viewportHeight: panel.screen.height
         }
-        attachLeft: true
+        undockedAttachLeft: true
         leftAttachmentWidth: panel.theme.barStyle === "islands" && panel.theme.barPosition === "left"
             ? Math.max(0, x - leftFrameThickness) : 0
-        width: Math.min(570, panel.width - panel.leftInset - 24)
-        height: Math.min(900, panel.height - panel.topInset - 24)
-        x: Math.max(leftFrameThickness, panel.leftInset)
-        y: panel.topInset + Math.max(0, (panel.height - panel.topInset - height) / 2)
+        undockedWidth: Math.min(570, panel.width - panel.leftInset - rightInset - 24)
+        undockedHeight: Math.min(900, panel.height - panel.topInset - Math.max(0, bottomInset - 8) - 24)
+        undockedX: Math.max(leftFrameThickness, panel.leftInset)
+        undockedY: panel.topInset + Math.max(0, (panel.height - panel.topInset - bottomInset - height) / 2)
         radius: 30
         color: panel.theme.colors.surface
         focus: panel.visible
@@ -217,6 +221,7 @@ PanelWindow {
                     fontSize: panel.theme.fontSize
                     backgroundColor: modelData.mode === "all" ? panel.theme.colors.accent : panel.theme.colors.surface_alt
                     foregroundColor: modelData.mode === "all" ? panel.theme.colors.background : panel.theme.colors.foreground
+                    objectName: "update-action-" + modelData.mode
                     onClicked: panel.update(modelData.mode)
                 }
             }

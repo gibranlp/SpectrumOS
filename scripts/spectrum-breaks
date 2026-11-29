@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from spectrum_i18n import translate
 
 DIRECTORY = Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / '.config')) / 'spectrumos'
-DEFAULT = {'enabled': False, 'eye_minutes': 20, 'movement_minutes': 50, 'pause_focus': True}
+DEFAULT = {'enabled': False, 'eye_minutes': 20, 'movement_minutes': 50, 'pause_focus': True, 'enforce_breaks': False}
 
 
 def main():
@@ -25,7 +25,7 @@ def main():
         if action == 'configure':
             request = json.loads(sys.argv[2])
             for key, value in request.items():
-                if key in ('enabled', 'pause_focus') and isinstance(value, bool):
+                if key in ('enabled', 'pause_focus', 'enforce_breaks') and isinstance(value, bool):
                     settings[key] = value
                 elif key in ('eye_minutes', 'movement_minutes') and type(value) is int and 5 <= value <= 120:
                     settings[key] = value
@@ -38,6 +38,26 @@ def main():
                 os.replace(temporary, path)
             finally:
                 Path(temporary).unlink(missing_ok=True)
+        elif action == 'warning':
+            fcntl.flock(lock, fcntl.LOCK_UN)
+            count = int(sys.argv[2])
+            if count not in (0, 1, 2):
+                raise ValueError('Invalid snooze count.')
+            args = ['notify-send', '--app-name=SpectrumOS', '--icon=preferences-desktop-accessibility',
+                    '--urgency=critical', '--hint=string:x-spectrum-break:warning', '--expire-time=10000', '--wait']
+            if count < 2:
+                for minutes in (5, 10, 30):
+                    args.append('--action=' + str(minutes) + '=' + translate('Snooze') + ' ' + str(minutes) + ' min')
+            args += [translate('Break starts in 10 seconds'),
+                     translate('Mouse and keyboard will pause for three minutes.') + ' ' +
+                     (str(2 - count) + ' ' + translate('snoozes remaining.') if count < 2 else translate('No snoozes remaining.'))]
+            try:
+                result = subprocess.run(args, capture_output=True, text=True, timeout=11, check=True)
+                choice = result.stdout.strip()
+            except subprocess.TimeoutExpired:
+                choice = ''
+            print(json.dumps({'ok': True, 'snooze': int(choice) if choice in ('5', '10', '30') else 0}))
+            return
         elif action == 'notify':
             kind = sys.argv[2]
             messages = {'started': ('Break reminders started', 'Your work timer is running. We will notify you when it is time for a break.'),

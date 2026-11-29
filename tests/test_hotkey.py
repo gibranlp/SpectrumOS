@@ -122,7 +122,7 @@ class HotKeyTests(unittest.TestCase):
         self.engine.keyboard.close.assert_called()
 
     def test_waits_for_deadline_without_continuous_polling(self):
-        self.assertEqual(self.engine.wait_timeout(0),.2)
+        self.assertEqual(self.engine.wait_timeout(0),2.0)
         self.save(interval=1000)
         with patch.object(hotkey.time,'monotonic',return_value=0): self.engine.dispatch(['toggle',ID])
         self.assertEqual(self.engine.wait_timeout(0),.2)

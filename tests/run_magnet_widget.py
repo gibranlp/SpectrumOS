@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parents[1]
-with tempfile.TemporaryDirectory(prefix='spectrum-magnet-widget-') as directory:
+with tempfile.TemporaryDirectory(prefix='sp-magnet-') as directory:
     temporary = Path(directory)
     shutil.copytree(root / 'configs/spectrum-shell', temporary / 'shell')
     source = (root / 'tests/qml/MagnetWidgetTests.qml').read_text().replace('../../configs/spectrum-shell', 'shell')
@@ -36,6 +36,9 @@ elif args[0] == 'status':
 elif args[0] == 'add':
     state.write_text(json.dumps([{'id': 1 << 40, 'info_hash': args[1][-40:], 'name': args[2] or 'Pasted magnet', 'state': 'Starting', 'done': 0, 'total': 0, 'down': 0, 'eta': None, 'folder': '/tmp'}]))
     print(json.dumps({'ok': True, 'id': 1 << 40}))
+elif args[0] == 'redownload':
+    state.write_text(json.dumps([{'id': 0, 'info_hash': 'c' * 40, 'name': 'Missing download', 'state': 'Downloading', 'done': 0, 'total': 4096, 'down': 0, 'folder': '/tmp'}]))
+    print('{"ok":true}')
 elif args[0] in ('remove', 'delete'):
     state.write_text('[]')
     print('{"ok":true}')
@@ -57,7 +60,10 @@ else:
         raise SystemExit(1)
     commands = [json.loads(line) for line in (temporary / 'state.jsonl').read_text().splitlines()]
     assert ['search', 'top100', 'all'] in commands
+    assert sum(command[0] == 'redownload' for command in commands) == 1
+    assert ['redownload', str(1 << 41)] in commands
     assert ['delete', str(1 << 40)] in commands
-    assert sum(command[0] == 'add' for command in commands) == 2
+    assert sum(command[0] == 'add' for command in commands) == 3
     assert any(command[0] == 'status' for command in commands[1:commands.index(['add', 'magnet:?xt=urn:btih:' + 'a' * 40, 'Example Linux'])])
+    assert ['add', 'file:///tmp/Linux%20test.torrent', ''] in commands
     print('Widget search, concurrent status, result download, removal, search error, and pasted magnet verified.')

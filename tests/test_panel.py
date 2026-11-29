@@ -54,7 +54,7 @@ class PanelTests(unittest.TestCase):
             "Audio (Super+A)",
             "Capture (Print)",
             "Screen recording (Super+Shift+S)",
-            "File search (Super+S)",
+            "Unified search (Super+D)",
             "Password generator (Super+G)",
             "Color picker (Super+I)",
             "Emoji picker (Super+V)",

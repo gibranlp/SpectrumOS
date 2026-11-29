@@ -34,6 +34,23 @@ test before replacing the included executable. The original checkout stays
 unchanged. Questline's MIT license is included alongside the executable.
 
 
+## Widget settings
+
+Open **Questline → Settings** to configure the Oath weekdays, streak start/end
+hours, quest visibility horizon, and Hydration reminders (enabled state, glasses
+per day, interval, active hours, and pause during focus). Use **Save settings** to
+apply the form or **Reset changes** to reload the current profile's values.
+Unsaved changes remain while switching widget tabs. At least one Oath weekday
+must be selected; hours use the 24-hour clock and equal hours mean all day.
+
+The adapter reads the existing Questline settings. The settings action validates
+all values, checks the profile identity and original form values, and writes the
+settings plus Questline's sync log and entity versions in one SQLite transaction.
+It refuses a stale form after another client changes settings. The notification
+service reloads Hydration configuration live; no separate widget configuration
+or Questline binary rebuild is required.
+
+
 ## Treasury widget fields
 
 The Spectrum widget requires Questline's `shell-action capabilities` response to
@@ -41,8 +58,7 @@ advertise `treasury_fields=true` before complete Treasury drafts may be saved.
 `treasury-shell.patch` records the local CLI interface extension against the
 previous Chronicles-enabled shell interface. The matching source is maintained
 in the owner's Questline checkout; rebuild that CLI for future Desktop package
-binary/source archives before publishing this widget change. The current public
-Desktop binary predates these fields.
+binary/source archives before publishing this widget change. The pinned SpectrumOS source bundle already includes these fields.
 
 The adapter exposes the campaign's categories, every account including zero
 balances, and all editable entry metadata. Uninitialized campaigns receive
@@ -74,8 +90,8 @@ Available excludes all savings; Saved includes its invested and liquid subsets.
 `savings-accounts.patch` applies after `treasury-shell.patch` and covers the
 canonical model, schema-v5 migration, service totals/validation, terminal UI,
 shell actions and encrypted sync. The owner's Questline checkout contains the
-same changes. Future Desktop binary/source archives must be rebuilt from this
-source; no public release is implied by local deployment. See the checkout's
+same changes. The pinned SpectrumOS source bundle includes these changes; upstream
+release numbers alone do not identify the additional native patches. See the checkout's
 `docs/treasury-savings.md` for formulas and compatibility details.
 
 
@@ -85,10 +101,38 @@ source; no public release is implied by local deployment. See the checkout's
 
 The terminal loop checks SQLite `PRAGMA data_version` once per second on its existing connection and reloads data caches after another connection commits. Widget completion already uses the native completion/reward API; this refresh makes its result visible in an open terminal without restarting it for every action. Open editor buffers are retained. An existing terminal process must be reopened once after installing the updated executable.
 
-The local CLI was built offline with no tests from the source matching the previously installed binary plus this patch, avoiding unrelated checkout changes. Matching binary/source bundle metadata is recorded in `artifacts/questline-task-fields-20261024/cli-source-bundle.json`; the archive is staged in `packages/spectrum-desktop` and `repo/sources` for the next explicitly requested package publication. It has not been uploaded and the public package recipe still references the preceding published archive. The owner's checkout contains the same two-file API/refresh changes; web app work remains paused.
+The local CLI was built offline with no tests from the source matching the previously installed binary plus this patch, avoiding unrelated checkout changes. Matching binary/source bundle metadata is recorded in `artifacts/questline-task-fields-20261024/cli-source-bundle.json`; the archive is staged in `packages/spectrum-desktop` and `repo/sources` for the next explicitly requested package publication. The subsequent pinned hydration bundle already includes these task-field and refresh changes. The owner's checkout contains the same two-file API/refresh changes; web app work remains paused.
 
 ## Hydration settings refresh
 
 `hydration-settings.patch` fixes pending desktop reminders against the task-fields source bundle. The background notifier checks the current interval, active hours, focus-pause setting, enabled state, external-notification toggle, and daily goal before restoring or refreshing a reminder. Schedule changes withdraw the old reminder, invalidate its drink token, and rearm using the configured interval. SpectrumShell silently consumes the internal `hydration-clear` event. Legacy pending reminders are withdrawn once during migration.
 
 The matching binary and source bundle is pinned by the desktop package recipe. It is built from the previously packaged Questline source plus these two notification modules; unrelated changes in the Questline checkout and web application are excluded. Publish this bundle with the next requested desktop package release.
+
+## Post-release native sync history build
+
+The native source audit found that the packaged hydration build already includes
+Treasury fields, Savings accounts, recurring task fields, live task refresh, and
+the hydration settings fixes. It still reports upstream version 2.0.3; the
+version string alone cannot identify these SpectrumOS patches.
+
+`sync-history.patch` adds the remaining native changes from the owner’s CLI
+checkout: deferred history for a deleted ritual is quarantined once instead of
+retrying forever, and terminal sync warnings direct the user to Sync details.
+The build starts from the checksum-verified hydration source bundle and updates
+only `src/app/mod.rs` and `src/services/sync_engine.rs`. Paused web-app work is
+excluded. The recipe now pins the updated bundle. `bundle.json` records the source modules,
+binary hash, archive hash, and feature contract, and is installed as
+`/usr/share/doc/spectrum-desktop/questline-bundle.json` for future audits. The
+next authorized desktop package publication must upload the staged archive.
+
+## November 29 package candidate
+
+The candidate bundle now contains the released Questline 2.0.4 Linux executable
+and native Rust source from tag commit `db13cd852140c10a718b79f49a3794ec4a6d9d62`.
+The executable checksum matches the November 26 release verification. The bundle
+retains the audited feature contract and adds the released Stash integration.
+`bundle.json` records the archive and binary checksums and source commit. The
+archive is staged locally; upload it with the Sunday release before publication.
+The Desktop candidate also pins Stash 1.0.2, preventing a package update from
+replacing the newer standalone release with Stash 1.0.0.

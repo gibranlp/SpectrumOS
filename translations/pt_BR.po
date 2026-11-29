@@ -12,13 +12,17 @@ msgid "Save"
 msgstr "Salvar"
 
 #: configs/spectrum-shell/BluetoothWidgetContent.qml:163
+#: configs/spectrum-shell/ClipboardHistory.qml:76
+#: configs/spectrum-shell/ClipboardHistory.qml:83
 #: configs/spectrum-shell/FavoritesContent.qml:98
 #: configs/spectrum-shell/HotKeyEditor.qml:181
 #: configs/spectrum-shell/QuestlineSync.qml:207
 #: configs/spectrum-shell/SpectrumDrop.qml:182
 #: configs/spectrum-shell/SpectrumDrop.qml:218
-#: configs/spectrum-shell/UtilityPanel.qml:1902
+#: configs/spectrum-shell/UtilityPanel.qml:2024
 #: configs/spectrum-shell/WeatherWidgetContent.qml:146
+#: configs/spectrum-shell/WebApps.qml:157
+#: configs/spectrum-shell/WebApps.qml:381
 #: configs/spectrum-ukvm/FilePicker.qml:101
 #: configs/spectrum-ukvm/UkvmPage.qml:266
 #: configs/spectrum-ukvm/UkvmPage.qml:483
@@ -107,10 +111,10 @@ msgctxt "Spectrum"
 msgid "Turn automatic time on"
 msgstr "Ativar hora automática"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:292
+#: configs/spectrum-shell/MagnetDownloads.qml:319
 #: configs/spectrum-shell/QuestlineSync.qml:153
 #: configs/spectrum-shell/TimeRegionWidgetContent.qml:221
-#: configs/spectrum-shell/UtilityPanel.qml:1575
+#: configs/spectrum-shell/UtilityPanel.qml:1697
 #: configs/spectrum-shell/WeatherWidgetContent.qml:110
 #: configs/spectrum-ukvm/UkvmPage.qml:251
 msgctxt "Spectrum"
@@ -127,6 +131,7 @@ msgctxt "Spectrum"
 msgid "Choose time zone"
 msgstr "Escolher fuso horário"
 
+#: configs/spectrum-shell/NightColor.qml:144
 #: configs/spectrum-shell/TimeRegionWidgetContent.qml:240
 #: configs/spectrum-ukvm/UkvmPage.qml:275
 msgctxt "Spectrum"
@@ -252,12 +257,15 @@ msgctxt "Spectrum"
 msgid "Applying settings…"
 msgstr "Aplicando configurações…"
 
-#: configs/spectrum-shell/WidgetActions.qml:35
+#: configs/spectrum-shell/BarControls.qml:113
+#: configs/spectrum-shell/MultimediaBar.qml:182
+#: configs/spectrum-shell/WidgetActions.qml:39
+#: scripts/unified-search-adapter:49
 msgctxt "Spectrum"
 msgid "Time & region"
 msgstr "Hora e região"
 
-#: configs/spectrum-shell/BarWidget.qml:121
+#: configs/spectrum-shell/BarWidget.qml:118
 msgctxt "Spectrum"
 msgid "TIME & REGION"
 msgstr "HORA E REGIÃO"
@@ -328,8 +336,8 @@ msgstr ""
 "\n"
 "Área de transferência: "
 
-#: configs/spectrum-shell/BarWidget.qml:598
-#: configs/spectrum-shell/BarWidget.qml:628
+#: configs/spectrum-shell/BarWidget.qml:604
+#: configs/spectrum-shell/BarWidget.qml:634
 msgctxt "Spectrum"
 msgid ""
 "\n"
@@ -338,7 +346,7 @@ msgstr ""
 "\n"
 "Gateway  "
 
-#: configs/spectrum-shell/RecorderPanel.qml:254
+#: configs/spectrum-shell/RecorderPanel.qml:258
 msgctxt "Spectrum"
 msgid ""
 "\n"
@@ -347,8 +355,8 @@ msgstr ""
 "\n"
 "Uma qualidade maior gera arquivos maiores. O modo automático grava quadros quando a tela muda. A taxa de bits de áudio se aplica quando o áudio está ativo."
 
-#: configs/spectrum-shell/BarWidget.qml:598
-#: configs/spectrum-shell/BarWidget.qml:628
+#: configs/spectrum-shell/BarWidget.qml:604
+#: configs/spectrum-shell/BarWidget.qml:634
 msgctxt "Spectrum"
 msgid ""
 "\n"
@@ -357,8 +365,8 @@ msgstr ""
 "\n"
 "IPv6  "
 
-#: configs/spectrum-shell/BarWidget.qml:598
-#: configs/spectrum-shell/BarWidget.qml:628
+#: configs/spectrum-shell/BarWidget.qml:604
+#: configs/spectrum-shell/BarWidget.qml:634
 msgctxt "Spectrum"
 msgid ""
 "\n"
@@ -376,27 +384,27 @@ msgstr ""
 "\n"
 "Serviço: "
 
-#: configs/spectrum-shell/BarWidget.qml:584
+#: configs/spectrum-shell/BarWidget.qml:590
 msgctxt "Spectrum"
 msgid "    Link  "
 msgstr "    Link  "
 
-#: configs/spectrum-shell/BarWidget.qml:614
+#: configs/spectrum-shell/BarWidget.qml:620
 msgctxt "Spectrum"
 msgid "    Rate  "
 msgstr "    Velocidade  "
 
-#: configs/spectrum-shell/BarWidget.qml:614
+#: configs/spectrum-shell/BarWidget.qml:620
 msgctxt "Spectrum"
 msgid "    Signal  "
 msgstr "    Sinal  "
 
-#: configs/spectrum-shell/shell.qml:2456
+#: configs/spectrum-shell/shell.qml:2590
 msgctxt "Spectrum"
 msgid "   GPU "
 msgstr "   GPU "
 
-#: configs/spectrum-shell/shell.qml:2456
+#: configs/spectrum-shell/shell.qml:2590
 msgctxt "Spectrum"
 msgid "   RAM "
 msgstr "   RAM "
@@ -411,37 +419,37 @@ msgctxt "Spectrum"
 msgid " MB"
 msgstr " MB"
 
-#: configs/spectrum-shell/BarWidget.qml:854
+#: configs/spectrum-shell/BarWidget.qml:860
 msgctxt "Spectrum"
 msgid " W"
 msgstr " W"
 
-#: configs/spectrum-shell/QuestlineCharacterHeader.qml:50
-#: configs/spectrum-shell/QuestlineCharacterHeader.qml:51
 #: configs/spectrum-shell/QuestlineCharacterHeader.qml:52
-#: configs/spectrum-shell/QuestlineHero.qml:63
+#: configs/spectrum-shell/QuestlineCharacterHeader.qml:53
+#: configs/spectrum-shell/QuestlineCharacterHeader.qml:54
 #: configs/spectrum-shell/QuestlineHero.qml:65
-#: configs/spectrum-shell/UtilityPanel.qml:2704
+#: configs/spectrum-shell/QuestlineHero.qml:67
+#: configs/spectrum-shell/UtilityPanel.qml:2838
 msgctxt "Spectrum"
 msgid " XP"
 msgstr " XP"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2748
+#: configs/spectrum-shell/UtilityPanel.qml:2882
 msgctxt "Spectrum"
 msgid " XP per completion"
 msgstr " XP por conclusão"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1895
+#: configs/spectrum-shell/UtilityPanel.qml:2017
 msgctxt "Spectrum"
 msgid " and its "
 msgstr " e suas "
 
-#: configs/spectrum-shell/Launcher.qml:182
+#: configs/spectrum-shell/Launcher.qml:186
 msgctxt "Spectrum"
 msgid " application"
 msgstr " aplicativo"
 
-#: configs/spectrum-shell/Launcher.qml:182
+#: configs/spectrum-shell/Launcher.qml:186
 msgctxt "Spectrum"
 msgid " applications"
 msgstr " aplicativos"
@@ -486,12 +494,12 @@ msgctxt "Spectrum"
 msgid " files selected in Thunar"
 msgstr " arquivos selecionados no Thunar"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2415
+#: configs/spectrum-shell/UtilityPanel.qml:2549
 msgctxt "Spectrum"
 msgid " growth"
 msgstr " crescimento"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1895
+#: configs/spectrum-shell/UtilityPanel.qml:2017
 msgctxt "Spectrum"
 msgid " linked step"
 msgstr " etapa vinculada"
@@ -523,7 +531,7 @@ msgctxt "Spectrum"
 msgid " pending · "
 msgstr " pendentes · "
 
-#: configs/spectrum-shell/UtilityPanel.qml:2769
+#: configs/spectrum-shell/UtilityPanel.qml:2903
 msgctxt "Spectrum"
 msgid " priority"
 msgstr " prioridade"
@@ -548,7 +556,7 @@ msgctxt "Spectrum"
 msgid " quests/steps, "
 msgstr " missões/etapas, "
 
-#: configs/spectrum-shell/BarWidget.qml:842
+#: configs/spectrum-shell/BarWidget.qml:848
 #: configs/spectrum-shell/BreakReminders.qml:42
 msgctxt "Spectrum"
 msgid " remaining"
@@ -559,7 +567,7 @@ msgctxt "Spectrum"
 msgid " results · Choose a source before installing."
 msgstr " resultados · Escolha uma fonte antes de instalar."
 
-#: configs/spectrum-shell/UtilityPanel.qml:2628
+#: configs/spectrum-shell/UtilityPanel.qml:2762
 msgctxt "Spectrum"
 msgid " savings · "
 msgstr " poupança · "
@@ -593,18 +601,18 @@ msgstr ""
 " para controlar este computador e aplicar. Revogar exige Aplicar. A "
 "autorização do portal é independente."
 
-#: configs/spectrum-shell/UtilityPanel.qml:2704
-#: configs/spectrum-shell/UtilityPanel.qml:2748
+#: configs/spectrum-shell/UtilityPanel.qml:2838
+#: configs/spectrum-shell/UtilityPanel.qml:2882
 msgctxt "Spectrum"
 msgid " today · "
 msgstr " hoje · "
 
-#: configs/spectrum-shell/QuestlineHero.qml:161
+#: configs/spectrum-shell/QuestlineHero.qml:163
 msgctxt "Spectrum"
 msgid " unlocked"
 msgstr " desbloqueados"
 
-#: configs/spectrum-shell/BarWidget.qml:842
+#: configs/spectrum-shell/BarWidget.qml:848
 msgctxt "Spectrum"
 msgid " until full"
 msgstr " para completar a carga"
@@ -619,23 +627,23 @@ msgctxt "Spectrum"
 msgid " · Installed"
 msgstr " · Instalado"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2620
+#: configs/spectrum-shell/UtilityPanel.qml:2754
 msgctxt "Spectrum"
 msgid " · Legacy"
 msgstr " · Legado"
 
-#: configs/spectrum-shell/QuestlineCharacterHeader.qml:25
+#: configs/spectrum-shell/QuestlineCharacterHeader.qml:27
 msgctxt "Spectrum"
 msgid " · Level "
 msgstr " · Nível "
 
-#: configs/spectrum-shell/QuestlineHero.qml:191
+#: configs/spectrum-shell/QuestlineHero.qml:193
 msgctxt "Spectrum"
 msgid " · Locked"
 msgstr " · Bloqueado"
 
 #: configs/spectrum-shell/BarWidget.qml:320
-#: configs/spectrum-shell/QuestlineHero.qml:142
+#: configs/spectrum-shell/QuestlineHero.qml:144
 msgctxt "Spectrum"
 msgid " · Selected"
 msgstr " · Selecionado"
@@ -650,25 +658,25 @@ msgctxt "Spectrum"
 msgid " · Trusted"
 msgstr " · Confiável"
 
-#: configs/spectrum-shell/QuestlineHero.qml:191
+#: configs/spectrum-shell/QuestlineHero.qml:193
 msgctxt "Spectrum"
 msgid " · Unlocked"
 msgstr " · Desbloqueado"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:242
+#: configs/spectrum-shell/AudioRecorderPanel.qml:246
 msgctxt "Spectrum"
 msgid " · capture unavailable"
 msgstr " · captura indisponível"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:223
-#: configs/spectrum-shell/AudioRecorderPanel.qml:242
-#: configs/spectrum-shell/RecorderPanel.qml:291
-#: configs/spectrum-shell/RecorderPanel.qml:310
+#: configs/spectrum-shell/AudioRecorderPanel.qml:227
+#: configs/spectrum-shell/AudioRecorderPanel.qml:246
+#: configs/spectrum-shell/RecorderPanel.qml:295
+#: configs/spectrum-shell/RecorderPanel.qml:314
 msgctxt "Spectrum"
 msgid " · default"
 msgstr " · padrão"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:115
+#: configs/spectrum-shell/AudioRecorderPanel.qml:116
 msgctxt "Spectrum"
 msgid " · muted"
 msgstr " · silenciado"
@@ -693,32 +701,32 @@ msgctxt "Spectrum"
 msgid "+ Favorite"
 msgstr "+ Favorito"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1844
+#: configs/spectrum-shell/UtilityPanel.qml:1966
 msgctxt "Spectrum"
 msgid "+ New chronicle"
 msgstr "+ Nova crônica"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1844
+#: configs/spectrum-shell/UtilityPanel.qml:1966
 msgctxt "Spectrum"
 msgid "+ New entry"
 msgstr "+ Novo lançamento"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1844
+#: configs/spectrum-shell/UtilityPanel.qml:1966
 msgctxt "Spectrum"
 msgid "+ New scroll"
 msgstr "+ Novo pergaminho"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1844
+#: configs/spectrum-shell/UtilityPanel.qml:1966
 msgctxt "Spectrum"
 msgid "+ New sidequest"
 msgstr "+ Nova missão secundária"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2834
+#: configs/spectrum-shell/UtilityPanel.qml:2968
 msgctxt "Spectrum"
 msgid "+ New step"
 msgstr "+ Nova etapa"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1844
+#: configs/spectrum-shell/UtilityPanel.qml:1966
 msgctxt "Spectrum"
 msgid "+ New task"
 msgstr "+ Nova tarefa"
@@ -733,27 +741,27 @@ msgctxt "Spectrum"
 msgid "2 or Ctrl+Shift+2"
 msgstr "2 ou Ctrl+Shift+2"
 
-#: configs/spectrum-shell/RecorderPanel.qml:219
+#: configs/spectrum-shell/RecorderPanel.qml:223
 msgctxt "Spectrum"
 msgid "24 fps"
 msgstr "24 fps"
 
-#: configs/spectrum-shell/RecorderPanel.qml:219
+#: configs/spectrum-shell/RecorderPanel.qml:223
 msgctxt "Spectrum"
 msgid "30 fps"
 msgstr "30 fps"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:255
+#: configs/spectrum-shell/AudioRecorderPanel.qml:259
 msgctxt "Spectrum"
 msgid "44.1 kHz"
 msgstr "44.1 kHz"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:255
+#: configs/spectrum-shell/AudioRecorderPanel.qml:259
 msgctxt "Spectrum"
 msgid "48 kHz"
 msgstr "48 kHz"
 
-#: configs/spectrum-shell/RecorderPanel.qml:219
+#: configs/spectrum-shell/RecorderPanel.qml:223
 msgctxt "Spectrum"
 msgid "60 fps"
 msgstr "60 fps"
@@ -768,28 +776,28 @@ msgctxt "Spectrum"
 msgid "APP STORE"
 msgstr "LOJA DE APLICATIVOS"
 
-#: configs/spectrum-shell/BarWidget.qml:121
+#: configs/spectrum-shell/BarWidget.qml:118
 msgctxt "Spectrum"
 msgid "APPIMAGES"
 msgstr "APPIMAGES"
 
-#: configs/spectrum-shell/BarWidget.qml:121
+#: configs/spectrum-shell/BarWidget.qml:118
 msgctxt "Spectrum"
 msgid "AUDIO"
 msgstr "ÁUDIO"
 
-#: configs/spectrum-shell/RecorderPanel.qml:220
+#: configs/spectrum-shell/RecorderPanel.qml:224
 msgctxt "Spectrum"
 msgid "AUDIO BITRATE · kbps"
 msgstr "TAXA DE BITS DE ÁUDIO · kbps"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:176
+#: configs/spectrum-shell/AudioRecorderPanel.qml:180
 msgctxt "Spectrum"
 msgid "AUDIO RECORDER"
 msgstr "GRAVADOR DE ÁUDIO"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:196
-#: configs/spectrum-shell/RecorderPanel.qml:260
+#: configs/spectrum-shell/AudioRecorderPanel.qml:200
+#: configs/spectrum-shell/RecorderPanel.qml:264
 msgctxt "Spectrum"
 msgid "AUDIO SOURCE"
 msgstr "FONTE DE ÁUDIO"
@@ -800,8 +808,8 @@ msgctxt "Spectrum"
 msgid "AUR · community"
 msgstr "AUR · comunidade"
 
-#: configs/spectrum-shell/shell.qml:2326
-#: configs/spectrum-shell/VerticalBar.qml:458
+#: configs/spectrum-shell/shell.qml:2460
+#: configs/spectrum-shell/VerticalBar.qml:483
 msgctxt "Spectrum"
 msgid "Aa"
 msgstr "Aa"
@@ -817,12 +825,12 @@ msgctxt "Spectrum"
 msgid "Account"
 msgstr "Conta"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2409
+#: configs/spectrum-shell/UtilityPanel.qml:2543
 msgctxt "Spectrum"
 msgid "Acorn"
 msgstr "Bolota"
 
-#: configs/spectrum-shell/ControlCenter.qml:286
+#: configs/spectrum-shell/ControlCenter.qml:290
 msgctxt "Spectrum"
 msgid "Activating GameMode…"
 msgstr "Ativando GameMode…"
@@ -853,7 +861,8 @@ msgstr ""
 "Adicione acima um serviço de desenvolvimento do seu usuário para acompanhá-"
 "lo aqui. Os serviços do sistema são gerenciados fora deste widget."
 
-#: configs/spectrum-shell/WallpaperBrowser.qml:157
+#: configs/spectrum-shell/WallpaperBrowser.qml:35
+#: configs/spectrum-shell/WallpaperBrowser.qml:188
 msgctxt "Spectrum"
 msgid "Add images to ~/Pictures/Wallpapers"
 msgstr "Adicione imagens em ~/Pictures/Wallpapers"
@@ -863,33 +872,34 @@ msgctxt "Spectrum"
 msgid "Add location"
 msgstr "Adicionar local"
 
-#: configs/spectrum-shell/QuestlineHero.qml:111
+#: configs/spectrum-shell/QuestlineHero.qml:113
 msgctxt "Spectrum"
 msgid "Adventure"
 msgstr "Aventura"
 
 #: configs/spectrum-shell/AppStoreContent.qml:65
-#: configs/spectrum-shell/MagnetDownloads.qml:26
+#: configs/spectrum-shell/MagnetDownloads.qml:27
 msgctxt "Spectrum"
 msgid "All"
 msgstr "Todos"
 
-#: configs/spectrum-shell/NotificationCenter.qml:221
+#: configs/spectrum-shell/NotificationCenter.qml:243
 msgctxt "Spectrum"
 msgid "All caught up"
 msgstr "Tudo em dia"
 
-#: configs/spectrum-shell/QuestlineHero.qml:110
+#: configs/spectrum-shell/QuestlineHero.qml:112
 msgctxt "Spectrum"
 msgid "All class powers unlocked"
 msgstr "Todos os poderes de classe desbloqueados"
 
-#: configs/spectrum-shell/ControlCenter.qml:279
+#: configs/spectrum-shell/ControlCenter.qml:276
 msgctxt "Spectrum"
 msgid "All monitors"
 msgstr "Todos os monitores"
 
 #: configs/spectrum-shell/AppStoreContent.qml:65
+#: configs/spectrum-shell/Launcher.qml:295
 msgctxt "Spectrum"
 msgid "All sources"
 msgstr "Todas as fontes"
@@ -948,7 +958,7 @@ msgctxt "Spectrum"
 msgid "Alternate both"
 msgstr "Alternar ambos"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2191
+#: configs/spectrum-shell/UtilityPanel.qml:2313
 msgctxt "Spectrum"
 msgid "Amount"
 msgstr "Valor"
@@ -962,7 +972,7 @@ msgstr ""
 "Uma instalação gráfica anterior ainda está ativa. Responda às perguntas "
 "aqui."
 
-#: configs/spectrum-shell/UtilityPanel.qml:2409
+#: configs/spectrum-shell/UtilityPanel.qml:2543
 msgctxt "Spectrum"
 msgid "Ancient Ent"
 msgstr "Ent ancestral"
@@ -982,12 +992,12 @@ msgctxt "Spectrum"
 msgid "Animations"
 msgstr "Animações"
 
-#: configs/spectrum-shell/ScreenshotPanel.qml:96
+#: configs/spectrum-shell/ScreenshotPanel.qml:89
 msgctxt "Spectrum"
 msgid "Annotations · Off"
 msgstr "Anotações · Desativadas"
 
-#: configs/spectrum-shell/ScreenshotPanel.qml:96
+#: configs/spectrum-shell/ScreenshotPanel.qml:89
 msgctxt "Spectrum"
 msgid "Annotations · On"
 msgstr "Anotações · Ativadas"
@@ -997,8 +1007,9 @@ msgctxt "Spectrum"
 msgid "Annual"
 msgstr "Anual"
 
-#: configs/spectrum-shell/UtilityPanel.qml:170
+#: configs/spectrum-shell/UtilityPanel.qml:211
 #: configs/spectrum-shell/WidgetActions.qml:7
+#: scripts/unified-search-adapter:52
 msgctxt "Spectrum"
 msgid "App Store"
 msgstr "Loja de aplicativos"
@@ -1008,14 +1019,13 @@ msgctxt "Spectrum"
 msgid "Apple AirDrop"
 msgstr "Apple AirDrop"
 
-#: configs/spectrum-shell/Launcher.qml:228
-#: configs/spectrum-shell/NotificationCenter.qml:147
+#: configs/spectrum-shell/Launcher.qml:380
+#: configs/spectrum-shell/NotificationCenter.qml:170
 msgctxt "Spectrum"
 msgid "Application"
 msgstr "Aplicativo"
 
-#: configs/spectrum-shell/Launcher.qml:136
-#: configs/spectrum-shell/UtilityPanel.qml:172
+#: configs/spectrum-shell/Launcher.qml:295
 msgctxt "Spectrum"
 msgid "Applications"
 msgstr "Aplicativos"
@@ -1046,7 +1056,7 @@ msgctxt "Spectrum"
 msgid "Apply •"
 msgstr "Aplicar •"
 
-#: configs/spectrum-shell/ControlCenter.qml:116
+#: configs/spectrum-shell/ControlCenter.qml:113
 msgctxt "Spectrum"
 msgid "Applying change…"
 msgstr "Aplicando alteração…"
@@ -1061,7 +1071,7 @@ msgctxt "Spectrum"
 msgid "Approve reviewed files"
 msgstr "Aprovar arquivos revisados"
 
-#: configs/spectrum-shell/RecorderPanel.qml:177
+#: configs/spectrum-shell/RecorderPanel.qml:181
 msgctxt "Spectrum"
 msgid "Area"
 msgstr "Área"
@@ -1076,15 +1086,18 @@ msgctxt "Spectrum"
 msgid "Attachment reference"
 msgstr "Referência do anexo"
 
-#: configs/spectrum-shell/BarControls.qml:28
-#: configs/spectrum-shell/UtilityPanel.qml:174
-#: configs/spectrum-shell/WidgetActions.qml:27
+#: configs/spectrum-shell/BarControls.qml:30
+#: configs/spectrum-shell/MultimediaBar.qml:197
+#: configs/spectrum-shell/UtilityPanel.qml:214
+#: configs/spectrum-shell/WidgetActions.qml:31
+#: scripts/unified-search-adapter:42
 msgctxt "Spectrum"
 msgid "Audio"
 msgstr "Áudio"
 
-#: configs/spectrum-shell/UtilityPanel.qml:175
-#: configs/spectrum-shell/WidgetActions.qml:40
+#: configs/spectrum-shell/UtilityPanel.qml:215
+#: configs/spectrum-shell/WidgetActions.qml:44
+#: scripts/unified-search-adapter:70
 msgctxt "Spectrum"
 msgid "Audio recorder"
 msgstr "Gravador de áudio"
@@ -1094,7 +1107,7 @@ msgctxt "Spectrum"
 msgid "Authorization"
 msgstr "Autorização"
 
-#: configs/spectrum-shell/RecorderPanel.qml:219
+#: configs/spectrum-shell/RecorderPanel.qml:223
 msgctxt "Spectrum"
 msgid "Auto"
 msgstr "Automático"
@@ -1120,38 +1133,38 @@ msgid "Automatic sync paused"
 msgstr "Sincronização automática pausada"
 
 #: configs/spectrum-shell/BluetoothWidgetContent.qml:89
-#: configs/spectrum-shell/UtilityPanel.qml:2481
+#: configs/spectrum-shell/UtilityPanel.qml:2615
 msgctxt "Spectrum"
 msgid "Available"
 msgstr "Disponível"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2482
+#: configs/spectrum-shell/UtilityPanel.qml:2616
 msgctxt "Spectrum"
 msgid "Available savings"
 msgstr "Poupança disponível"
 
-#: configs/spectrum-shell/ControlCenter.qml:279
+#: configs/spectrum-shell/ControlCenter.qml:296
 msgctxt "Spectrum"
 msgid "BAR PROFILE · "
 msgstr "PERFIL DA BARRA · "
 
-#: configs/spectrum-shell/ControlCenter.qml:248
+#: configs/spectrum-shell/ControlCenter.qml:246
 msgctxt "Spectrum"
 msgid "BAR STYLE · ALL PROFILES"
 msgstr "ESTILO DA BARRA · TODOS OS PERFIS"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:254
+#: configs/spectrum-shell/AudioRecorderPanel.qml:258
 msgctxt "Spectrum"
 msgid "BITRATE · kbps"
 msgstr "TAXA DE BITS · kbps"
 
-#: configs/spectrum-shell/BarWidget.qml:121
+#: configs/spectrum-shell/BarWidget.qml:118
 msgctxt "Spectrum"
 msgid "BLUETOOTH"
 msgstr "BLUETOOTH"
 
 #: configs/spectrum-shell/FavoritesContent.qml:295
-#: configs/spectrum-shell/UtilityPanel.qml:2257
+#: configs/spectrum-shell/UtilityPanel.qml:2391
 #: configs/spectrum-ukvm/UkvmPage.qml:276 installer/spectrum-installer:150
 #: installer/spectrum-installer:526
 msgctxt "Spectrum"
@@ -1173,25 +1186,26 @@ msgctxt "Spectrum"
 msgid "Backups and export"
 msgstr "Backups e exportação"
 
-#: configs/spectrum-shell/BarWidget.qml:906
-#: configs/spectrum-shell/RecorderPanel.qml:218
+#: configs/spectrum-shell/BarWidget.qml:912
+#: configs/spectrum-shell/RecorderPanel.qml:222
 msgctxt "Spectrum"
 msgid "Balanced"
 msgstr "Equilibrado"
 
-#: configs/spectrum-shell/BarWidget.qml:848
+#: configs/spectrum-shell/BarWidget.qml:854
 msgctxt "Spectrum"
 msgid "Battery health  "
 msgstr "Saúde da bateria  "
 
-#: configs/spectrum-shell/BarWidget.qml:836
+#: configs/spectrum-shell/BarWidget.qml:842
 msgctxt "Spectrum"
 msgid "Battery status unavailable"
 msgstr "Estado da bateria indisponível"
 
-#: configs/spectrum-shell/BarControls.qml:27
-#: configs/spectrum-shell/UtilityPanel.qml:176
-#: configs/spectrum-shell/WidgetActions.qml:30
+#: configs/spectrum-shell/BarControls.qml:29
+#: configs/spectrum-shell/UtilityPanel.qml:216
+#: configs/spectrum-shell/WidgetActions.qml:34
+#: scripts/unified-search-adapter:46
 msgctxt "Spectrum"
 msgid "Bluetooth"
 msgstr "Bluetooth"
@@ -1223,7 +1237,7 @@ msgctxt "Spectrum"
 msgid "Border"
 msgstr "Borda"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:200
+#: configs/spectrum-shell/AudioRecorderPanel.qml:204
 msgctxt "Spectrum"
 msgid "Both"
 msgstr "Ambos"
@@ -1238,18 +1252,20 @@ msgctxt "Spectrum"
 msgid "Bottom right"
 msgstr "Inferior direito"
 
-#: configs/spectrum-shell/BarControls.qml:22
-#: configs/spectrum-shell/UtilityPanel.qml:177
-#: configs/spectrum-shell/UtilityPanel.qml:1326
-#: configs/spectrum-shell/WidgetActions.qml:14
+#: configs/spectrum-shell/BarControls.qml:24
+#: configs/spectrum-shell/UtilityPanel.qml:217
+#: configs/spectrum-shell/UtilityPanel.qml:1397
+#: configs/spectrum-shell/WidgetActions.qml:16
+#: scripts/unified-search-adapter:67
 msgctxt "Spectrum"
 msgid "Break reminders"
 msgstr "Lembretes de pausa"
 
-#: configs/spectrum-shell/BarControls.qml:25
-#: configs/spectrum-shell/BarWidget.qml:121
-#: configs/spectrum-shell/LevelIndicator.qml:281
-#: configs/spectrum-shell/WidgetActions.qml:28
+#: configs/spectrum-shell/BarControls.qml:27
+#: configs/spectrum-shell/BarWidget.qml:118
+#: configs/spectrum-shell/LevelIndicator.qml:279
+#: configs/spectrum-shell/WidgetActions.qml:32
+#: scripts/unified-search-adapter:43
 msgctxt "Spectrum"
 msgid "Brightness"
 msgstr "Brilho"
@@ -1259,7 +1275,7 @@ msgctxt "Spectrum"
 msgid "Brightness · "
 msgstr "Brilho · "
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:256
+#: configs/spectrum-shell/AudioRecorderPanel.qml:260
 msgctxt "Spectrum"
 msgid "CHANNELS"
 msgstr "CANAIS"
@@ -1269,27 +1285,27 @@ msgctxt "Spectrum"
 msgid "CONNECTED DISPLAYS"
 msgstr "TELAS CONECTADAS"
 
-#: configs/spectrum-shell/BarWidget.qml:532
+#: configs/spectrum-shell/BarWidget.qml:538
 msgctxt "Spectrum"
 msgid "CONNECTION PROTOCOLS"
 msgstr "PROTOCOLOS DE CONEXÃO"
 
-#: configs/spectrum-shell/ControlCenter.qml:92
+#: configs/spectrum-shell/ControlCenter.qml:89
 msgctxt "Spectrum"
 msgid "CONTROL CENTER"
 msgstr "CENTRAL DE CONTROLE"
 
-#: configs/spectrum-shell/VerticalBar.qml:279
+#: configs/spectrum-shell/VerticalBar.qml:302
 msgctxt "Spectrum"
 msgid "CPU"
 msgstr "CPU"
 
-#: configs/spectrum-shell/shell.qml:2456
+#: configs/spectrum-shell/shell.qml:2590
 msgctxt "Spectrum"
 msgid "CPU "
 msgstr "CPU "
 
-#: configs/spectrum-shell/BarWidget.qml:872
+#: configs/spectrum-shell/BarWidget.qml:878
 msgctxt "Spectrum"
 msgid "CPU load"
 msgstr "Carga da CPU"
@@ -1309,10 +1325,12 @@ msgctxt "Spectrum"
 msgid "CURSOR SIZE"
 msgstr "TAMANHO DO CURSOR"
 
-#: configs/spectrum-shell/CalculatorPanel.qml:89
-#: configs/spectrum-shell/UtilityPanel.qml:178
-#: configs/spectrum-shell/UtilityPanel.qml:1326
-#: configs/spectrum-shell/WidgetActions.qml:18
+#: configs/spectrum-shell/CalculatorPanel.qml:95
+#: configs/spectrum-shell/Launcher.qml:295
+#: configs/spectrum-shell/UtilityPanel.qml:218
+#: configs/spectrum-shell/UtilityPanel.qml:1397
+#: configs/spectrum-shell/WidgetActions.qml:22
+#: scripts/unified-search-adapter:57
 msgctxt "Spectrum"
 msgid "Calculator"
 msgstr "Calculadora"
@@ -1322,8 +1340,8 @@ msgctxt "Spectrum"
 msgid "Campaign"
 msgstr "Campanha"
 
-#: configs/spectrum-shell/UtilityPanel.qml:610
-#: configs/spectrum-shell/UtilityPanel.qml:1948
+#: configs/spectrum-shell/UtilityPanel.qml:668
+#: configs/spectrum-shell/UtilityPanel.qml:2070
 msgctxt "Spectrum"
 msgid "Campaign: "
 msgstr "Campanha: "
@@ -1338,27 +1356,27 @@ msgctxt "Spectrum"
 msgid "Cancel pairing"
 msgstr "Cancelar pareamento"
 
-#: configs/spectrum-shell/ScreenshotPanel.qml:109
+#: configs/spectrum-shell/ScreenshotPanel.qml:102
 msgctxt "Spectrum"
 msgid "Capture after 5 seconds"
 msgstr "Capturar após 5 segundos"
 
-#: configs/spectrum-shell/ScreenshotPanel.qml:105
+#: configs/spectrum-shell/ScreenshotPanel.qml:98
 msgctxt "Spectrum"
 msgid "Capture area"
 msgstr "Capturar área"
 
-#: configs/spectrum-shell/ScreenshotPanel.qml:108
+#: configs/spectrum-shell/ScreenshotPanel.qml:101
 msgctxt "Spectrum"
 msgid "Capture full screen"
 msgstr "Capturar tela inteira"
 
-#: configs/spectrum-shell/ScreenshotPanel.qml:107
+#: configs/spectrum-shell/ScreenshotPanel.qml:100
 msgctxt "Spectrum"
 msgid "Capture monitor"
 msgstr "Capturar monitor"
 
-#: configs/spectrum-shell/ScreenshotPanel.qml:106
+#: configs/spectrum-shell/ScreenshotPanel.qml:99
 msgctxt "Spectrum"
 msgid "Capture window"
 msgstr "Capturar janela"
@@ -1379,13 +1397,13 @@ msgctxt "Spectrum"
 msgid "Changing Bluetooth power…"
 msgstr "Alterando estado do Bluetooth…"
 
-#: configs/spectrum-shell/BarWidget.qml:836
+#: configs/spectrum-shell/BarWidget.qml:842
 #: configs/spectrum-shell/BatteryIndicator.qml:11
 msgctxt "Spectrum"
 msgid "Charging"
 msgstr "Carregando"
 
-#: configs/spectrum-shell/UpdatePanel.qml:201
+#: configs/spectrum-shell/UpdatePanel.qml:205
 msgctxt "Spectrum"
 msgid "Check again"
 msgstr "Verificar novamente"
@@ -1395,17 +1413,17 @@ msgctxt "Spectrum"
 msgid "Checking CLI compatibility…"
 msgstr "Verificando compatibilidade da CLI…"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1586
+#: configs/spectrum-shell/UtilityPanel.qml:1708
 msgctxt "Spectrum"
 msgid "Checking Questline profile…"
 msgstr "Verificando perfil do Questline…"
 
-#: configs/spectrum-shell/UpdatePanel.qml:144
+#: configs/spectrum-shell/UpdatePanel.qml:148
 msgctxt "Spectrum"
 msgid "Checking Stable…"
 msgstr "Verificando Stable…"
 
-#: configs/spectrum-shell/UpdatePanel.qml:156
+#: configs/spectrum-shell/UpdatePanel.qml:160
 msgctxt "Spectrum"
 msgid "Checking update safety…"
 msgstr "Verificando segurança da atualização…"
@@ -1420,7 +1438,7 @@ msgctxt "Spectrum"
 msgid "Choose Find devices to search for a new device."
 msgstr "Escolha Buscar dispositivos para encontrar um novo dispositivo."
 
-#: configs/spectrum-shell/BarWidget.qml:539
+#: configs/spectrum-shell/BarWidget.qml:545
 msgctxt "Spectrum"
 msgid "Choose IPv4, IPv6 or both. Changes may reconnect that connection."
 msgstr ""
@@ -1436,7 +1454,7 @@ msgctxt "Spectrum"
 msgid "Choose a name to get started."
 msgstr "Escolha um nome para começar."
 
-#: configs/spectrum-shell/UtilityPanel.qml:2748
+#: configs/spectrum-shell/UtilityPanel.qml:2882
 msgctxt "Spectrum"
 msgid "Choose a row to see its details."
 msgstr "Escolha uma linha para ver os detalhes."
@@ -1446,17 +1464,17 @@ msgctxt "Spectrum"
 msgid "Choose an application in Discover to start."
 msgstr "Escolha um aplicativo em Descobrir para começar."
 
-#: configs/spectrum-shell/UtilityPanel.qml:2073
+#: configs/spectrum-shell/UtilityPanel.qml:2195
 msgctxt "Spectrum"
 msgid "Choose date"
 msgstr "Escolher data"
 
-#: configs/spectrum-shell/ControlCenter.qml:198
+#: configs/spectrum-shell/ControlCenter.qml:195
 msgctxt "Spectrum"
 msgid "Choose how Hyprland arranges windows."
 msgstr "Escolha como o Hyprland organiza as janelas."
 
-#: configs/spectrum-shell/UtilityPanel.qml:1611
+#: configs/spectrum-shell/UtilityPanel.qml:1733
 msgctxt "Spectrum"
 msgid ""
 "Choose how to begin. Your character and progress will appear here after "
@@ -1465,7 +1483,7 @@ msgstr ""
 "Escolha como começar. Seu personagem e progresso aparecerão aqui quando o "
 "Questline terminar a configuração."
 
-#: configs/spectrum-shell/RecorderPanel.qml:266
+#: configs/spectrum-shell/RecorderPanel.qml:270
 msgctxt "Spectrum"
 msgid "Choose one source for this recording."
 msgstr "Escolha uma fonte para esta gravação."
@@ -1475,7 +1493,7 @@ msgctxt "Spectrum"
 msgid "Choose what opens your links and files."
 msgstr "Escolha o que abre seus links e arquivos."
 
-#: configs/spectrum-shell/RecorderPanel.qml:152
+#: configs/spectrum-shell/RecorderPanel.qml:156
 msgctxt "Spectrum"
 msgid "Choose what to record and where to capture audio."
 msgstr "Escolha o que gravar e de onde capturar o áudio."
@@ -1485,35 +1503,35 @@ msgctxt "Spectrum"
 msgid "Choose which app media keys control"
 msgstr "Escolha qual aplicativo as teclas de mídia controlam"
 
-#: configs/spectrum-shell/QuestlineHero.qml:115
+#: configs/spectrum-shell/QuestlineHero.qml:117
 msgctxt "Spectrum"
 msgid "Class"
 msgstr "Classe"
 
-#: configs/spectrum-shell/QuestlineHero.qml:108
+#: configs/spectrum-shell/QuestlineHero.qml:110
 msgctxt "Spectrum"
 msgid "Class passive"
 msgstr "Passiva de classe"
 
-#: configs/spectrum-shell/QuestlineHero.qml:110
+#: configs/spectrum-shell/QuestlineHero.qml:112
 msgctxt "Spectrum"
 msgid "Class powers unavailable"
 msgstr "Poderes de classe indisponíveis"
 
-#: configs/spectrum-shell/QuestlineHero.qml:161
+#: configs/spectrum-shell/QuestlineHero.qml:163
 msgctxt "Spectrum"
 msgid "Class powers · "
 msgstr "Poderes de classe · "
 
-#: configs/spectrum-shell/QuestlineHero.qml:168
+#: configs/spectrum-shell/QuestlineHero.qml:170
 msgctxt "Spectrum"
 msgid "Class progression details are unavailable in this Questline version."
 msgstr ""
 "Os detalhes da progressão de classe não estão disponíveis nesta versão do "
 "Questline."
 
-#: configs/spectrum-shell/QuestlineCharacterHeader.qml:25
-#: configs/spectrum-shell/QuestlineHero.qml:37
+#: configs/spectrum-shell/QuestlineCharacterHeader.qml:27
+#: configs/spectrum-shell/QuestlineHero.qml:39
 msgctxt "Spectrum"
 msgid "Class unavailable"
 msgstr "Classe indisponível"
@@ -1523,7 +1541,7 @@ msgctxt "Spectrum"
 msgid "Clear"
 msgstr "Limpar"
 
-#: configs/spectrum-shell/NotificationCenter.qml:104
+#: configs/spectrum-shell/NotificationCenter.qml:115
 msgctxt "Spectrum"
 msgid "Clear all"
 msgstr "Limpar tudo"
@@ -1533,14 +1551,14 @@ msgctxt "Spectrum"
 msgid "Clear selection"
 msgstr "Limpar seleção"
 
-#: configs/spectrum-shell/UtilityPanel.qml:3041
+#: configs/spectrum-shell/UtilityPanel.qml:3237
 msgctxt "Spectrum"
 msgid "Click a color to copy its hex. Press Escape to finish picking."
 msgstr ""
 "Clique em uma cor para copiar seu código hexadecimal. Pressione Escape para "
 "terminar a seleção."
 
-#: configs/spectrum-shell/UtilityPanel.qml:1461
+#: configs/spectrum-shell/UtilityPanel.qml:1554
 msgctxt "Spectrum"
 msgid "Click a shortcut to run it, or use ↑ / ↓ and Enter."
 msgstr "Clique em um atalho para executá-lo ou use ↑ / ↓ e Enter."
@@ -1570,7 +1588,7 @@ msgctxt "Spectrum"
 msgid "Cloud Sync: On"
 msgstr "Sincronização na nuvem: ativada"
 
-#: configs/spectrum-shell/ControlCenter.qml:152
+#: configs/spectrum-shell/ControlCenter.qml:149
 msgctxt "Spectrum"
 msgid "Clustered"
 msgstr "Agrupamento"
@@ -1580,7 +1598,7 @@ msgctxt "Spectrum"
 msgid "Codes match · Trust machine"
 msgstr "Os códigos coincidem · Confiar no computador"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1326
+#: configs/spectrum-shell/UtilityPanel.qml:1397
 msgctxt "Spectrum"
 msgid "Color picker"
 msgstr "Seletor de cores"
@@ -1590,12 +1608,12 @@ msgctxt "Spectrum"
 msgid "Complete Questline setup to start."
 msgstr "Conclua a configuração do Questline para começar."
 
-#: configs/spectrum-shell/UtilityPanel.qml:1876
+#: configs/spectrum-shell/UtilityPanel.qml:1998
 msgctxt "Spectrum"
 msgid "Complete sidequest"
 msgstr "Concluir missão secundária"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1876
+#: configs/spectrum-shell/UtilityPanel.qml:1998
 msgctxt "Spectrum"
 msgid "Complete task"
 msgstr "Concluir tarefa"
@@ -1610,7 +1628,7 @@ msgctxt "Spectrum"
 msgid "Confirm"
 msgstr "Confirmar"
 
-#: configs/spectrum-shell/BarWidget.qml:740
+#: configs/spectrum-shell/BarWidget.qml:746
 #: configs/spectrum-shell/BluetoothWidgetContent.qml:99
 #: configs/spectrum-shell/ProtonVpnControl.qml:91
 msgctxt "Spectrum"
@@ -1649,7 +1667,7 @@ msgctxt "Spectrum"
 msgid "Continue"
 msgstr "Continuar"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1660
+#: configs/spectrum-shell/UtilityPanel.qml:1782
 msgctxt "Spectrum"
 msgid "Continue from another PC"
 msgstr "Continuar de outro PC"
@@ -1659,8 +1677,9 @@ msgctxt "Spectrum"
 msgid "Continue with +, −, ×, ÷ or Ans"
 msgstr "Continue com +, −, ×, ÷ ou Ans"
 
-#: configs/spectrum-shell/UtilityPanel.qml:181
-#: configs/spectrum-shell/WidgetActions.qml:41
+#: configs/spectrum-shell/UtilityPanel.qml:222
+#: configs/spectrum-shell/WidgetActions.qml:45
+#: scripts/unified-search-adapter:41
 msgctxt "Spectrum"
 msgid "Control Center"
 msgstr "Central de controle"
@@ -1676,8 +1695,9 @@ msgid "Convert"
 msgstr "Converter"
 
 #: configs/spectrum-shell/Calculator.qml:474
+#: configs/spectrum-shell/ClipboardHistory.qml:119
 #: configs/spectrum-shell/SpectrumDrop.qml:152
-#: configs/spectrum-shell/UtilityPanel.qml:3186
+#: configs/spectrum-shell/UtilityPanel.qml:3382
 msgctxt "Spectrum"
 msgid "Copy"
 msgstr "Copiar"
@@ -1687,12 +1707,12 @@ msgctxt "Spectrum"
 msgid "Copy Transfer Code"
 msgstr "Copiar código de transferência"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2776
+#: configs/spectrum-shell/UtilityPanel.qml:2910
 msgctxt "Spectrum"
 msgid "Copy details"
 msgstr "Copiar detalhes"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2776
+#: configs/spectrum-shell/UtilityPanel.qml:2910
 msgctxt "Spectrum"
 msgid "Copy scroll"
 msgstr "Copiar pergaminho"
@@ -1702,12 +1722,12 @@ msgctxt "Spectrum"
 msgid "Corners"
 msgstr "Cantos"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1628
+#: configs/spectrum-shell/UtilityPanel.qml:1750
 msgctxt "Spectrum"
 msgid "Create a character"
 msgstr "Criar um personagem"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1773
+#: configs/spectrum-shell/UtilityPanel.qml:1895
 msgctxt "Spectrum"
 msgid ""
 "Create an active personal campaign in Questline first, then try the shortcut"
@@ -1721,12 +1741,12 @@ msgctxt "Spectrum"
 msgid "Create backup"
 msgstr "Criar backup"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1642
+#: configs/spectrum-shell/UtilityPanel.qml:1764
 msgctxt "Spectrum"
 msgid "Create in Questline"
 msgstr "Criar no Questline"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2581
+#: configs/spectrum-shell/UtilityPanel.qml:2715
 msgctxt "Spectrum"
 msgid "Create your accounts in Questline to start recording entries."
 msgstr "Crie suas contas no Questline para começar a registrar lançamentos."
@@ -1736,7 +1756,7 @@ msgctxt "Spectrum"
 msgid "Currency rates depend on available exchange-rate data."
 msgstr "As conversões de moeda dependem dos dados de câmbio disponíveis."
 
-#: configs/spectrum-shell/UtilityPanel.qml:2574
+#: configs/spectrum-shell/UtilityPanel.qml:2708
 msgctxt "Spectrum"
 msgid "Current accounts"
 msgstr "Contas atuais"
@@ -1771,13 +1791,14 @@ msgctxt "Spectrum"
 msgid "DESKTOP LOGO · ALL MONITORS"
 msgstr "LOGOTIPO DO DESKTOP · TODOS OS MONITORES"
 
-#: configs/spectrum-shell/BarWidget.qml:121
+#: configs/spectrum-shell/BarWidget.qml:118
 msgctxt "Spectrum"
 msgid "DISPLAYS"
 msgstr "TELAS"
 
-#: configs/spectrum-shell/UtilityPanel.qml:182
+#: configs/spectrum-shell/UtilityPanel.qml:223
 #: configs/spectrum-shell/WidgetActions.qml:5
+#: scripts/unified-search-adapter:35
 msgctxt "Spectrum"
 msgid "Dashboard"
 msgstr "Painel principal"
@@ -1793,26 +1814,28 @@ msgctxt "Spectrum"
 msgid "Decline review"
 msgstr "Recusar revisão"
 
-#: configs/spectrum-shell/UtilityPanel.qml:183
-#: configs/spectrum-shell/UtilityPanel.qml:1326
-#: configs/spectrum-shell/WidgetActions.qml:16
+#: configs/spectrum-shell/UtilityPanel.qml:224
+#: configs/spectrum-shell/UtilityPanel.qml:1397
+#: configs/spectrum-shell/WidgetActions.qml:18
 msgctxt "Spectrum"
 msgid "Default applications"
 msgstr "Aplicativos padrão"
 
 #: configs/spectrum-shell/FavoritesContent.qml:304
+#: configs/spectrum-shell/Launcher.qml:29
 msgctxt "Spectrum"
 msgid "Default browser"
 msgstr "Navegador padrão"
 
+#: configs/spectrum-shell/ClipboardHistory.qml:121
 #: configs/spectrum-shell/FavoritesContent.qml:171
-#: configs/spectrum-shell/UtilityPanel.qml:1865
-#: configs/spectrum-shell/UtilityPanel.qml:2901
+#: configs/spectrum-shell/UtilityPanel.qml:1987
+#: configs/spectrum-shell/UtilityPanel.qml:3035
 msgctxt "Spectrum"
 msgid "Delete"
 msgstr "Excluir"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1911
+#: configs/spectrum-shell/UtilityPanel.qml:2033
 msgctxt "Spectrum"
 msgid "Delete permanently"
 msgstr "Excluir permanentemente"
@@ -1822,7 +1845,7 @@ msgctxt "Spectrum"
 msgid "Description"
 msgstr "Descrição"
 
-#: configs/spectrum-shell/RecorderPanel.qml:282
+#: configs/spectrum-shell/RecorderPanel.qml:286
 msgctxt "Spectrum"
 msgid "Desktop audio output"
 msgstr "Saída de áudio do desktop"
@@ -1838,7 +1861,7 @@ msgctxt "Spectrum"
 msgid "Details"
 msgstr "Detalhes"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:115
+#: configs/spectrum-shell/AudioRecorderPanel.qml:116
 msgctxt "Spectrum"
 msgid "Device level · "
 msgstr "Nível do dispositivo · "
@@ -1895,19 +1918,20 @@ msgctxt "Spectrum"
 msgid "Discovering…"
 msgstr "Buscando…"
 
-#: configs/spectrum-shell/BarControls.qml:26
-#: configs/spectrum-shell/UtilityPanel.qml:185
-#: configs/spectrum-shell/WidgetActions.qml:31
+#: configs/spectrum-shell/BarControls.qml:28
+#: configs/spectrum-shell/UtilityPanel.qml:226
+#: configs/spectrum-shell/WidgetActions.qml:35
+#: scripts/unified-search-adapter:44
 msgctxt "Spectrum"
 msgid "Displays"
 msgstr "Telas"
 
-#: configs/spectrum-shell/NotificationCenter.qml:95
+#: configs/spectrum-shell/NotificationCenter.qml:106
 msgctxt "Spectrum"
 msgid "Do not disturb: off"
 msgstr "Não perturbe: desativado"
 
-#: configs/spectrum-shell/NotificationCenter.qml:95
+#: configs/spectrum-shell/NotificationCenter.qml:106
 msgctxt "Spectrum"
 msgid "Do not disturb: on"
 msgstr "Não perturbe: ativado"
@@ -1921,36 +1945,36 @@ msgstr ""
 "Os arquivos originais baixados e as configurações dos aplicativos são "
 "mantidos. Substituir permite escolher uma versão mais recente."
 
-#: configs/spectrum-shell/MagnetDownloads.qml:122
+#: configs/spectrum-shell/MagnetDownloads.qml:139
 #: configs/spectrum-shell/SpectrumDrop.qml:191
 #: configs/spectrum-ukvm/FilePicker.qml:106
 msgctxt "Spectrum"
 msgid "Downloads"
 msgstr "Downloads"
 
-#: configs/spectrum-shell/NotificationCenter.qml:183
+#: configs/spectrum-shell/NotificationCenter.qml:205
 msgctxt "Spectrum"
 msgid "Drink"
 msgstr "Beber"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2769
-#: configs/spectrum-shell/UtilityPanel.qml:2885
+#: configs/spectrum-shell/UtilityPanel.qml:2903
+#: configs/spectrum-shell/UtilityPanel.qml:3019
 msgctxt "Spectrum"
 msgid "Due "
 msgstr "Vence em "
 
 #: configs/spectrum-shell/QuestlineEntryEditor.qml:94
-#: configs/spectrum-shell/UtilityPanel.qml:2059
+#: configs/spectrum-shell/UtilityPanel.qml:2181
 msgctxt "Spectrum"
 msgid "Due date"
 msgstr "Data de vencimento"
 
-#: configs/spectrum-shell/BarWidget.qml:575
+#: configs/spectrum-shell/BarWidget.qml:581
 msgctxt "Spectrum"
 msgid "ETHERNET  ·  "
 msgstr "ETHERNET  ·  "
 
-#: configs/spectrum-shell/UtilityPanel.qml:2290
+#: configs/spectrum-shell/UtilityPanel.qml:2424
 msgctxt "Spectrum"
 msgid "EVERGROWTH"
 msgstr "CRESCIMENTO ETERNO"
@@ -1958,23 +1982,23 @@ msgstr "CRESCIMENTO ETERNO"
 #: configs/spectrum-shell/FavoritesContent.qml:170
 #: configs/spectrum-shell/FavoritesContent.qml:265
 #: configs/spectrum-shell/HotKeyEditor.qml:233
-#: configs/spectrum-shell/UtilityPanel.qml:1855
-#: configs/spectrum-shell/UtilityPanel.qml:2892
+#: configs/spectrum-shell/UtilityPanel.qml:1977
+#: configs/spectrum-shell/UtilityPanel.qml:3026
 msgctxt "Spectrum"
 msgid "Edit"
 msgstr "Editar"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1940
+#: configs/spectrum-shell/UtilityPanel.qml:2062
 msgctxt "Spectrum"
 msgid "Edit "
 msgstr "Editar "
 
-#: configs/spectrum-shell/BarWidget.qml:765
+#: configs/spectrum-shell/BarWidget.qml:771
 msgctxt "Spectrum"
 msgid "Edit connections"
 msgstr "Editar conexões"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1940
+#: configs/spectrum-shell/UtilityPanel.qml:2062
 msgctxt "Spectrum"
 msgid "Edit step"
 msgstr "Editar etapa"
@@ -1984,8 +2008,9 @@ msgctxt "Spectrum"
 msgid "Effect"
 msgstr "Efeito"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1326
-#: configs/spectrum-shell/WidgetActions.qml:20
+#: configs/spectrum-shell/UtilityPanel.qml:1397
+#: configs/spectrum-shell/WidgetActions.qml:24
+#: scripts/unified-search-adapter:59
 msgctxt "Spectrum"
 msgid "Emoji"
 msgstr "Emoji"
@@ -2019,7 +2044,7 @@ msgctxt "Spectrum"
 msgid "English (US)"
 msgstr "Inglês (EUA)"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1674
+#: configs/spectrum-shell/UtilityPanel.qml:1796
 msgctxt "Spectrum"
 msgid "Enter Transfer Code"
 msgstr "Inserir código de transferência"
@@ -2039,7 +2064,7 @@ msgctxt "Spectrum"
 msgid "Entry date"
 msgstr "Data do lançamento"
 
-#: configs/spectrum-shell/Launcher.qml:142
+#: configs/spectrum-shell/Launcher.qml:242
 msgctxt "Spectrum"
 msgid "Esc to close"
 msgstr "Esc para fechar"
@@ -2054,7 +2079,7 @@ msgctxt "Spectrum"
 msgid "Ethernet"
 msgstr "Ethernet"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2409
+#: configs/spectrum-shell/UtilityPanel.qml:2543
 msgctxt "Spectrum"
 msgid "Evergrowth Elder"
 msgstr "Ancião do crescimento eterno"
@@ -2091,13 +2116,13 @@ msgctxt "Spectrum"
 msgid "FAVORITES"
 msgstr "FAVORITOS"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:253
-#: configs/spectrum-shell/RecorderPanel.qml:217
+#: configs/spectrum-shell/AudioRecorderPanel.qml:257
+#: configs/spectrum-shell/RecorderPanel.qml:221
 msgctxt "Spectrum"
 msgid "FORMAT"
 msgstr "FORMATO"
 
-#: configs/spectrum-shell/RecorderPanel.qml:219
+#: configs/spectrum-shell/RecorderPanel.qml:223
 msgctxt "Spectrum"
 msgid "FRAME RATE"
 msgstr "QUADROS POR SEGUNDO"
@@ -2112,20 +2137,22 @@ msgctxt "Spectrum"
 msgid "Favorite title"
 msgstr "Título do favorito"
 
-#: configs/spectrum-shell/BarControls.qml:22
-#: configs/spectrum-shell/UtilityPanel.qml:187
+#: configs/spectrum-shell/BarControls.qml:24
+#: configs/spectrum-shell/Launcher.qml:295
+#: configs/spectrum-shell/UtilityPanel.qml:228
 #: configs/spectrum-shell/WidgetActions.qml:6
+#: scripts/unified-search-adapter:56
 msgctxt "Spectrum"
 msgid "Favorites"
 msgstr "Favoritos"
 
-#: configs/spectrum-shell/WidgetActions.qml:17
+#: configs/spectrum-shell/WidgetActions.qml:21
+#: scripts/unified-search-adapter:57
 msgctxt "Spectrum"
 msgid "File search"
 msgstr "Busca de arquivos"
 
-#: configs/spectrum-shell/UtilityPanel.qml:188
-#: configs/spectrum-shell/UtilityPanel.qml:1326
+#: configs/spectrum-shell/UtilityPanel.qml:229
 msgctxt "Spectrum"
 msgid "Files"
 msgstr "Arquivos"
@@ -2155,9 +2182,10 @@ msgctxt "Spectrum"
 msgid "Focus on the campaign"
 msgstr "Focar na campanha"
 
-#: configs/spectrum-shell/UtilityPanel.qml:191
-#: configs/spectrum-shell/UtilityPanel.qml:1326
-#: configs/spectrum-shell/WidgetActions.qml:13
+#: configs/spectrum-shell/UtilityPanel.qml:231
+#: configs/spectrum-shell/UtilityPanel.qml:1397
+#: configs/spectrum-shell/WidgetActions.qml:15
+#: scripts/unified-search-adapter:65
 msgctxt "Spectrum"
 msgid "Focus timer"
 msgstr "Temporizador de foco"
@@ -2167,7 +2195,7 @@ msgctxt "Spectrum"
 msgid "Focusing"
 msgstr "Em foco"
 
-#: configs/spectrum-ukvm/FilePicker.qml:154
+#: configs/spectrum-ukvm/FilePicker.qml:154 scripts/unified-search-adapter:155
 msgctxt "Spectrum"
 msgid "Folder"
 msgstr "Pasta"
@@ -2182,7 +2210,7 @@ msgctxt "Spectrum"
 msgid "Follow system colors · "
 msgstr "Usar cores do sistema · "
 
-#: configs/spectrum-shell/BarWidget.qml:694
+#: configs/spectrum-shell/BarWidget.qml:700
 #: configs/spectrum-shell/BluetoothWidgetContent.qml:126
 #: configs/spectrum-shell/SpectrumDrop.qml:257
 msgctxt "Spectrum"
@@ -2209,7 +2237,7 @@ msgctxt "Spectrum"
 msgid "Form into"
 msgstr "Transformar em"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1989
+#: configs/spectrum-shell/UtilityPanel.qml:2111
 msgctxt "Spectrum"
 msgid "Frequency"
 msgstr "Frequência"
@@ -2224,13 +2252,13 @@ msgctxt "Spectrum"
 msgid "From account"
 msgstr "Conta de origem"
 
-#: configs/spectrum-shell/ControlCenter.qml:255
+#: configs/spectrum-shell/ControlCenter.qml:253
 #: installer/spectrum-installer:920
 msgctxt "Spectrum"
 msgid "Full"
 msgstr "Completo"
 
-#: configs/spectrum-shell/BarWidget.qml:836
+#: configs/spectrum-shell/BarWidget.qml:842
 #: configs/spectrum-shell/BatteryIndicator.qml:12
 msgctxt "Spectrum"
 msgid "Fully charged"
@@ -2254,7 +2282,7 @@ msgstr ""
 "longe por 20 segundos; os de movimento sugerem mudar de posição. Os "
 "temporizadores reiniciam ao recarregar o shell."
 
-#: configs/spectrum-shell/ControlCenter.qml:286
+#: configs/spectrum-shell/ControlCenter.qml:290
 msgctxt "Spectrum"
 msgid "Gaming · All monitors · Animations off · GameMode active"
 msgstr "Gaming · Todos os monitores · Animações desativadas · GameMode ativo"
@@ -2264,17 +2292,17 @@ msgctxt "Spectrum"
 msgid "Gaps"
 msgstr "Espaçamento"
 
-#: configs/spectrum-shell/UtilityPanel.qml:3176
+#: configs/spectrum-shell/UtilityPanel.qml:3372
 msgctxt "Spectrum"
 msgid "Generate"
 msgstr "Gerar"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2409
+#: configs/spectrum-shell/UtilityPanel.qml:2543
 msgctxt "Spectrum"
 msgid "Grove Guardian"
 msgstr "Guardião do bosque"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2420
+#: configs/spectrum-shell/UtilityPanel.qml:2554
 msgctxt "Spectrum"
 msgid "Health  "
 msgstr "Saúde  "
@@ -2284,12 +2312,12 @@ msgctxt "Spectrum"
 msgid "Hide details"
 msgstr "Ocultar detalhes"
 
-#: configs/spectrum-shell/RecorderPanel.qml:218
+#: configs/spectrum-shell/RecorderPanel.qml:222
 msgctxt "Spectrum"
 msgid "High"
 msgstr "Alta"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:282
+#: configs/spectrum-shell/AudioRecorderPanel.qml:286
 msgctxt "Spectrum"
 msgid ""
 "Higher bitrate improves quality and increases file size. AAC saves as .m4a."
@@ -2302,7 +2330,7 @@ msgctxt "Spectrum"
 msgid "Home"
 msgstr "Início"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:215
+#: configs/spectrum-shell/AudioRecorderPanel.qml:219
 #: configs/spectrum-shell/BarWidget.qml:485
 msgctxt "Spectrum"
 msgid "INPUT DEVICE"
@@ -2313,8 +2341,8 @@ msgctxt "Spectrum"
 msgid "IPv4"
 msgstr "IPv4"
 
-#: configs/spectrum-shell/BarWidget.qml:598
-#: configs/spectrum-shell/BarWidget.qml:628
+#: configs/spectrum-shell/BarWidget.qml:604
+#: configs/spectrum-shell/BarWidget.qml:634
 msgctxt "Spectrum"
 msgid "IPv4  "
 msgstr "IPv4  "
@@ -2330,7 +2358,7 @@ msgctxt "Spectrum"
 msgid "Import"
 msgstr "Importar"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:200
+#: configs/spectrum-shell/AudioRecorderPanel.qml:204
 msgctxt "Spectrum"
 msgid "Input"
 msgstr "Entrada"
@@ -2379,8 +2407,8 @@ msgctxt "Spectrum"
 msgid "Interest rate (%)"
 msgstr "Taxa de juros (%)"
 
-#: configs/spectrum-shell/BarWidget.qml:584
-#: configs/spectrum-shell/BarWidget.qml:614
+#: configs/spectrum-shell/BarWidget.qml:590
+#: configs/spectrum-shell/BarWidget.qml:620
 msgctxt "Spectrum"
 msgid "Interface  "
 msgstr "Interface  "
@@ -2393,12 +2421,12 @@ msgstr ""
 "Pareamento interrompido: confira ukvm pair status --json para uma "
 "recuperação explícita."
 
-#: configs/spectrum-shell/UtilityPanel.qml:2482
+#: configs/spectrum-shell/UtilityPanel.qml:2616
 msgctxt "Spectrum"
 msgid "Invested"
 msgstr "Investido"
 
-#: configs/spectrum-shell/ControlCenter.qml:255
+#: configs/spectrum-shell/ControlCenter.qml:253
 msgctxt "Spectrum"
 msgid "Islands"
 msgstr "Ilhas"
@@ -2408,8 +2436,9 @@ msgctxt "Spectrum"
 msgid "KEYBOARD LAYOUT"
 msgstr "LAYOUT DO TECLADO"
 
-#: configs/spectrum-shell/BarControls.qml:23
-#: configs/spectrum-shell/WidgetActions.qml:44
+#: configs/spectrum-shell/BarControls.qml:25
+#: configs/spectrum-shell/MultimediaBar.qml:197
+#: configs/spectrum-shell/WidgetActions.qml:48
 msgctxt "Spectrum"
 msgid "Keep Awake"
 msgstr "Manter ativo"
@@ -2421,19 +2450,20 @@ msgid ""
 msgstr ""
 "Mantenha seus AppImages juntos e disponíveis no iniciador de aplicativos."
 
-#: configs/spectrum-shell/UtilityPanel.qml:197
-#: configs/spectrum-shell/UtilityPanel.qml:1326
-#: configs/spectrum-shell/WidgetActions.qml:24
+#: configs/spectrum-shell/UtilityPanel.qml:237
+#: configs/spectrum-shell/UtilityPanel.qml:1397
+#: configs/spectrum-shell/WidgetActions.qml:28
+#: scripts/unified-search-adapter:61
 msgctxt "Spectrum"
 msgid "Keyboard shortcuts"
 msgstr "Atalhos de teclado"
 
-#: configs/spectrum-shell/QuestlineHero.qml:75
+#: configs/spectrum-shell/QuestlineHero.qml:77
 msgctxt "Spectrum"
 msgid "LEVEL"
 msgstr "NÍVEL"
 
-#: configs/spectrum-shell/ControlCenter.qml:168
+#: configs/spectrum-shell/ControlCenter.qml:165
 msgctxt "Spectrum"
 msgid "LIGHT AND DARK"
 msgstr "CLARO E ESCURO"
@@ -2448,12 +2478,12 @@ msgctxt "Spectrum"
 msgid "Last successful sync: "
 msgstr "Última sincronização bem-sucedida: "
 
-#: configs/spectrum-shell/UtilityPanel.qml:2448
+#: configs/spectrum-shell/UtilityPanel.qml:2582
 msgctxt "Spectrum"
 msgid "Last watered  "
 msgstr "Última rega  "
 
-#: configs/spectrum-shell/QuestlineCalendar.qml:168
+#: configs/spectrum-shell/QuestlineCalendar.qml:262
 msgctxt "Spectrum"
 msgid "Later"
 msgstr "Mais tarde"
@@ -2463,17 +2493,17 @@ msgctxt "Spectrum"
 msgid "Launch"
 msgstr "Abrir"
 
-#: configs/spectrum-shell/ControlCenter.qml:312
+#: configs/spectrum-shell/ControlCenter.qml:309
 msgctxt "Spectrum"
 msgid "Leave Gaming · Restore previous profiles"
 msgstr "Sair do Gaming · Restaurar perfis anteriores"
 
-#: configs/spectrum-shell/ControlCenter.qml:239
+#: configs/spectrum-shell/ControlCenter.qml:230
 msgctxt "Spectrum"
 msgid "Left bar"
 msgstr "Barra à esquerda"
 
-#: configs/spectrum-shell/UtilityPanel.qml:3099
+#: configs/spectrum-shell/UtilityPanel.qml:3295
 msgctxt "Spectrum"
 msgid "Length: "
 msgstr "Comprimento: "
@@ -2483,18 +2513,18 @@ msgctxt "Spectrum"
 msgid "Less"
 msgstr "Menos"
 
-#: configs/spectrum-shell/UtilityPanel.qml:3128
+#: configs/spectrum-shell/UtilityPanel.qml:3324
 msgctxt "Spectrum"
 msgid "Letters"
 msgstr "Letras"
 
-#: configs/spectrum-shell/QuestlineHero.qml:110
-#: configs/spectrum-shell/QuestlineHero.qml:191
+#: configs/spectrum-shell/QuestlineHero.qml:112
+#: configs/spectrum-shell/QuestlineHero.qml:193
 msgctxt "Spectrum"
 msgid "Level "
 msgstr "Nível "
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:250
+#: configs/spectrum-shell/AudioRecorderPanel.qml:254
 msgctxt "Spectrum"
 msgid ""
 "Levels and mute affect the selected system devices, including during "
@@ -2503,7 +2533,7 @@ msgstr ""
 "Os níveis e o silenciamento afetam os dispositivos selecionados, inclusive "
 "durante a gravação. As duas fontes são mixadas em um arquivo."
 
-#: configs/spectrum-shell/QuestlineCalendar.qml:198
+#: configs/spectrum-shell/QuestlineCalendar.qml:292
 msgctxt "Spectrum"
 msgid "Loading due dates…"
 msgstr "Carregando vencimentos…"
@@ -2523,9 +2553,10 @@ msgctxt "Spectrum"
 msgid "Local only"
 msgstr "Apenas local"
 
-#: configs/spectrum-shell/UtilityPanel.qml:198
-#: configs/spectrum-shell/UtilityPanel.qml:1326
-#: configs/spectrum-shell/WidgetActions.qml:15
+#: configs/spectrum-shell/UtilityPanel.qml:238
+#: configs/spectrum-shell/UtilityPanel.qml:1397
+#: configs/spectrum-shell/WidgetActions.qml:17
+#: scripts/unified-search-adapter:63
 msgctxt "Spectrum"
 msgid "Local services"
 msgstr "Serviços locais"
@@ -2550,7 +2581,7 @@ msgctxt "Spectrum"
 msgid "Looking for devices…"
 msgstr "Buscando dispositivos…"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:282
+#: configs/spectrum-shell/AudioRecorderPanel.qml:286
 msgctxt "Spectrum"
 msgid ""
 "Lossless audio · bitrate is determined by the sample rate and channels."
@@ -2558,7 +2589,7 @@ msgstr ""
 "Áudio sem perdas · a taxa de bits depende da taxa de amostragem e dos "
 "canais."
 
-#: configs/spectrum-shell/RecorderPanel.qml:217
+#: configs/spectrum-shell/RecorderPanel.qml:221
 msgctxt "Spectrum"
 msgid "MKV"
 msgstr "MKV"
@@ -2568,12 +2599,12 @@ msgctxt "Spectrum"
 msgid "MONOSPACE FONT FAMILY"
 msgstr "FAMÍLIA DE FONTE MONOESPAÇADA"
 
-#: configs/spectrum-shell/BarWidget.qml:121
+#: configs/spectrum-shell/BarWidget.qml:118
 msgctxt "Spectrum"
 msgid "MORE"
 msgstr "MAIS"
 
-#: configs/spectrum-shell/BarWidget.qml:121
+#: configs/spectrum-shell/BarWidget.qml:118
 msgctxt "Spectrum"
 msgid "MOUSE"
 msgstr "MOUSE"
@@ -2583,22 +2614,22 @@ msgctxt "Spectrum"
 msgid "MOVEMENT SPEED"
 msgstr "VELOCIDADE DE MOVIMENTO"
 
-#: configs/spectrum-shell/RecorderPanel.qml:217
+#: configs/spectrum-shell/RecorderPanel.qml:221
 msgctxt "Spectrum"
 msgid "MP4"
 msgstr "MP4"
 
-#: configs/spectrum-shell/RecorderPanel.qml:254
+#: configs/spectrum-shell/RecorderPanel.qml:258
 msgctxt "Spectrum"
 msgid "MP4 and MKV use H.264 + AAC."
 msgstr "MP4 e MKV usam H.264 + AAC."
 
-#: configs/spectrum-shell/DisplayWidgetContent.qml:64
+#: configs/spectrum-shell/DisplayWidgetContent.qml:65
 msgctxt "Spectrum"
 msgid "Make primary"
 msgstr "Tornar principal"
 
-#: configs/spectrum-shell/BarWidget.qml:756
+#: configs/spectrum-shell/BarWidget.qml:762
 msgctxt "Spectrum"
 msgid "Manage networks"
 msgstr "Gerenciar redes"
@@ -2608,8 +2639,8 @@ msgctxt "Spectrum"
 msgid "Matrix"
 msgstr "Matrix"
 
-#: configs/spectrum-shell/QuestlineCharacterHeader.qml:50
-#: configs/spectrum-shell/QuestlineHero.qml:63
+#: configs/spectrum-shell/QuestlineCharacterHeader.qml:52
+#: configs/spectrum-shell/QuestlineHero.qml:65
 msgctxt "Spectrum"
 msgid "Maximum level · "
 msgstr "Nível máximo · "
@@ -2619,23 +2650,24 @@ msgctxt "Spectrum"
 msgid "Media keys control"
 msgstr "As teclas de mídia controlam"
 
-#: configs/spectrum-shell/ControlCenter.qml:153
+#: configs/spectrum-shell/ControlCenter.qml:150
 msgctxt "Spectrum"
 msgid "Median cut"
 msgstr "Corte mediano"
 
-#: configs/spectrum-shell/BarWidget.qml:873
+#: configs/spectrum-shell/BarWidget.qml:879
 msgctxt "Spectrum"
 msgid "Memory"
 msgstr "Memória"
 
-#: configs/spectrum-shell/RecorderPanel.qml:301
+#: configs/spectrum-shell/RecorderPanel.qml:305
 msgctxt "Spectrum"
 msgid "Microphone input"
 msgstr "Entrada do microfone"
 
 #: configs/spectrum-shell/FocusControls.qml:98
 #: configs/spectrum-shell/QuestlineFocus.qml:99
+#: configs/spectrum-shell/TimerControls.qml:50
 msgctxt "Spectrum"
 msgid "Minutes"
 msgstr "Minutos"
@@ -2645,17 +2677,18 @@ msgctxt "Spectrum"
 msgid "Missing trust"
 msgstr "Confiança ausente"
 
-#: configs/spectrum-shell/RecorderPanel.qml:176
+#: configs/spectrum-shell/RecorderPanel.qml:180
 msgctxt "Spectrum"
 msgid "Monitor"
 msgstr "Monitor"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:256
+#: configs/spectrum-shell/AudioRecorderPanel.qml:260
 msgctxt "Spectrum"
 msgid "Mono"
 msgstr "Mono"
 
-#: configs/spectrum-shell/WidgetActions.qml:32
+#: configs/spectrum-shell/WidgetActions.qml:36
+#: scripts/unified-search-adapter:47
 msgctxt "Spectrum"
 msgid "Mouse"
 msgstr "Mouse"
@@ -2679,12 +2712,12 @@ msgctxt "Spectrum"
 msgid "Music For Programming mixes"
 msgstr "Mixagens do Music For Programming"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:139
+#: configs/spectrum-shell/AudioRecorderPanel.qml:140
 msgctxt "Spectrum"
 msgid "Mute"
 msgstr "Silenciar"
 
-#: configs/spectrum-shell/LevelIndicator.qml:287
+#: configs/spectrum-shell/LevelIndicator.qml:285
 msgctxt "Spectrum"
 msgid "Muted"
 msgstr "Silenciado"
@@ -2694,17 +2727,17 @@ msgctxt "Spectrum"
 msgid "NEARBY MACHINES"
 msgstr "COMPUTADORES PRÓXIMOS"
 
-#: configs/spectrum-shell/BarWidget.qml:637
+#: configs/spectrum-shell/BarWidget.qml:643
 msgctxt "Spectrum"
 msgid "NEARBY NETWORKS"
 msgstr "REDES PRÓXIMAS"
 
-#: configs/spectrum-shell/BarWidget.qml:121
+#: configs/spectrum-shell/BarWidget.qml:118
 msgctxt "Spectrum"
 msgid "NETWORK"
 msgstr "REDE"
 
-#: configs/spectrum-shell/NotificationCenter.qml:78
+#: configs/spectrum-shell/NotificationCenter.qml:89
 msgctxt "Spectrum"
 msgid "NOTIFICATIONS"
 msgstr "NOTIFICAÇÕES"
@@ -2724,24 +2757,26 @@ msgctxt "Spectrum"
 msgid "Nearby Apple device"
 msgstr "Dispositivo Apple próximo"
 
-#: configs/spectrum-shell/BarControls.qml:27
-#: configs/spectrum-shell/UtilityPanel.qml:214
-#: configs/spectrum-shell/WidgetActions.qml:29 installer/live-shell.qml:196
+#: configs/spectrum-shell/BarControls.qml:29
+#: configs/spectrum-shell/MultimediaBar.qml:197
+#: configs/spectrum-shell/UtilityPanel.qml:254
+#: configs/spectrum-shell/WidgetActions.qml:33 installer/live-shell.qml:196
+#: scripts/unified-search-adapter:45
 msgctxt "Spectrum"
 msgid "Network"
 msgstr "Rede"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1940
+#: configs/spectrum-shell/UtilityPanel.qml:2062
 msgctxt "Spectrum"
 msgid "New "
 msgstr "Novo "
 
-#: configs/spectrum-shell/UtilityPanel.qml:1940
+#: configs/spectrum-shell/UtilityPanel.qml:2062
 msgctxt "Spectrum"
 msgid "New step for "
 msgstr "Nova etapa para "
 
-#: configs/spectrum-shell/QuestlineHero.qml:110
+#: configs/spectrum-shell/QuestlineHero.qml:112
 msgctxt "Spectrum"
 msgid "Next power"
 msgstr "Próximo poder"
@@ -2756,8 +2791,8 @@ msgctxt "Spectrum"
 msgid "No Bluetooth adapter detected."
 msgstr "Nenhum adaptador Bluetooth detectado."
 
-#: configs/spectrum-shell/UtilityPanel.qml:1948
-#: configs/spectrum-shell/UtilityPanel.qml:1958
+#: configs/spectrum-shell/UtilityPanel.qml:2070
+#: configs/spectrum-shell/UtilityPanel.qml:2080
 msgctxt "Spectrum"
 msgid "No active campaign"
 msgstr "Nenhuma campanha ativa"
@@ -2771,7 +2806,7 @@ msgstr ""
 "Nenhum aplicativo declara suporte a todos estes formatos. Use Tipos de "
 "arquivo para escolher um formato por vez."
 
-#: configs/spectrum-shell/RecorderPanel.qml:272
+#: configs/spectrum-shell/RecorderPanel.qml:276
 msgctxt "Spectrum"
 msgid "No audio"
 msgstr "Sem áudio"
@@ -2781,17 +2816,17 @@ msgctxt "Spectrum"
 msgid "No background audio"
 msgstr "Sem áudio de fundo"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2672
+#: configs/spectrum-shell/UtilityPanel.qml:2806
 msgctxt "Spectrum"
 msgid "No chronicles in this campaign yet."
 msgstr "Esta campanha ainda não tem crônicas."
 
-#: configs/spectrum-shell/UtilityPanel.qml:2808
+#: configs/spectrum-shell/UtilityPanel.qml:2942
 msgctxt "Spectrum"
 msgid "No description yet."
 msgstr "Ainda não há descrição."
 
-#: configs/spectrum-shell/UtilityPanel.qml:2100
+#: configs/spectrum-shell/UtilityPanel.qml:2222
 msgctxt "Spectrum"
 msgid "No due date"
 msgstr "Sem data de vencimento"
@@ -2801,7 +2836,7 @@ msgctxt "Spectrum"
 msgid "No endpoint hint"
 msgstr "Sem endereço de conexão"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:216
+#: configs/spectrum-shell/AudioRecorderPanel.qml:220
 msgctxt "Spectrum"
 msgid "No input devices connected"
 msgstr "Nenhum dispositivo de entrada conectado"
@@ -2838,18 +2873,19 @@ msgctxt "Spectrum"
 msgid "No matching services or containers."
 msgstr "Nenhum serviço ou contêiner encontrado."
 
-#: configs/spectrum-shell/shell.qml:2504
-#: configs/spectrum-shell/VerticalBar.qml:221
+#: configs/spectrum-shell/MultimediaBar.qml:140
+#: configs/spectrum-shell/shell.qml:2641
+#: configs/spectrum-shell/VerticalBar.qml:244
 msgctxt "Spectrum"
 msgid "No media"
 msgstr "Sem mídia"
 
-#: configs/spectrum-shell/Dashboard.qml:179
+#: configs/spectrum-shell/Dashboard.qml:204
 msgctxt "Spectrum"
 msgid "No media playing"
 msgstr "Nenhuma mídia em reprodução"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:235
+#: configs/spectrum-shell/AudioRecorderPanel.qml:239
 msgctxt "Spectrum"
 msgid "No output devices connected"
 msgstr "Nenhum dispositivo de saída conectado"
@@ -2859,7 +2895,7 @@ msgctxt "Spectrum"
 msgid "No paired computers yet."
 msgstr "Ainda não há computadores pareados."
 
-#: configs/spectrum-shell/UtilityPanel.qml:3057
+#: configs/spectrum-shell/UtilityPanel.qml:3253
 msgctxt "Spectrum"
 msgid "No saved colors yet. Pick one from the screen to start."
 msgstr "Ainda não há cores salvas. Selecione uma na tela para começar."
@@ -2870,7 +2906,7 @@ msgctxt "Spectrum"
 msgid "No specific task"
 msgstr "Sem tarefa específica"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2844
+#: configs/spectrum-shell/UtilityPanel.qml:2978
 msgctxt "Spectrum"
 msgid "No steps yet. Add one to break this task down."
 msgstr "Ainda não há etapas. Adicione uma para dividir esta tarefa."
@@ -2915,7 +2951,7 @@ msgctxt "Spectrum"
 msgid "Nothing here yet"
 msgstr "Ainda não há nada aqui"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2672
+#: configs/spectrum-shell/UtilityPanel.qml:2806
 msgctxt "Spectrum"
 msgid "Nothing here yet. Use the New button above to get started."
 msgstr "Ainda não há nada aqui. Use o botão Novo acima para começar."
@@ -2925,18 +2961,19 @@ msgctxt "Spectrum"
 msgid "Nothing playing"
 msgstr "Nada em reprodução"
 
-#: configs/spectrum-shell/BarControls.qml:28
-#: configs/spectrum-shell/WidgetActions.qml:37
+#: configs/spectrum-shell/BarControls.qml:30
+#: configs/spectrum-shell/WidgetActions.qml:41
+#: scripts/unified-search-adapter:72
 msgctxt "Spectrum"
 msgid "Notifications"
 msgstr "Notificações"
 
-#: configs/spectrum-shell/UtilityPanel.qml:3129
+#: configs/spectrum-shell/UtilityPanel.qml:3325
 msgctxt "Spectrum"
 msgid "Numbers"
 msgstr "Números"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2287
+#: configs/spectrum-shell/UtilityPanel.qml:2421
 msgctxt "Spectrum"
 msgid "OPEN TASKS"
 msgstr "TAREFAS PENDENTES"
@@ -2946,13 +2983,13 @@ msgctxt "Spectrum"
 msgid "OPEN WITH"
 msgstr "ABRIR COM"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:234
+#: configs/spectrum-shell/AudioRecorderPanel.qml:238
 #: configs/spectrum-shell/BarWidget.qml:467
 msgctxt "Spectrum"
 msgid "OUTPUT DEVICE"
 msgstr "DISPOSITIVO DE SAÍDA"
 
-#: configs/spectrum-shell/ControlCenter.qml:271
+#: configs/spectrum-shell/ControlCenter.qml:269
 #: configs/spectrum-shell/ControlCenter.qml:349
 #: configs/spectrum-shell/MouseWidgetContent.qml:86
 #: configs/spectrum-shell/MouseWidgetContent.qml:107
@@ -2963,7 +3000,7 @@ msgctxt "Spectrum"
 msgid "Off"
 msgstr "Desativado"
 
-#: configs/spectrum-shell/ControlCenter.qml:271
+#: configs/spectrum-shell/ControlCenter.qml:269
 #: configs/spectrum-shell/ControlCenter.qml:349
 #: configs/spectrum-shell/MouseWidgetContent.qml:86
 #: configs/spectrum-shell/MouseWidgetContent.qml:107
@@ -2972,13 +3009,13 @@ msgctxt "Spectrum"
 msgid "On"
 msgstr "Ativado"
 
-#: configs/spectrum-shell/BarWidget.qml:836
+#: configs/spectrum-shell/BarWidget.qml:842
 #: configs/spectrum-shell/BatteryIndicator.qml:12
 msgctxt "Spectrum"
 msgid "On battery"
 msgstr "Na bateria"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1666
+#: configs/spectrum-shell/UtilityPanel.qml:1788
 msgctxt "Spectrum"
 msgid ""
 "On the old PC, use Sync → Export Profile and wait for the backup. Here, "
@@ -3014,7 +3051,7 @@ msgctxt "Spectrum"
 msgid "Open Questline and complete onboarding to earn XP."
 msgstr "Abra o Questline e conclua a configuração inicial para ganhar XP."
 
-#: configs/spectrum-shell/NotificationCenter.qml:193
+#: configs/spectrum-shell/NotificationCenter.qml:215
 msgctxt "Spectrum"
 msgid "Open Updates"
 msgstr "Abrir atualizações"
@@ -3030,25 +3067,28 @@ msgid "Open application"
 msgstr "Abrir aplicativo"
 
 #: configs/spectrum-shell/AppImageWidgetContent.qml:33
-#: configs/spectrum-shell/AudioRecorderPanel.qml:296
-#: configs/spectrum-shell/MagnetDownloads.qml:370
+#: configs/spectrum-shell/AudioRecorderPanel.qml:300
+#: configs/spectrum-shell/MagnetDownloads.qml:412
 #: configs/spectrum-shell/SpectrumDrop.qml:183
 msgctxt "Spectrum"
 msgid "Open folder"
 msgstr "Abrir pasta"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1565
+#: configs/spectrum-shell/UtilityPanel.qml:1687
 msgctxt "Spectrum"
 msgid "Open full app"
 msgstr "Abrir aplicativo completo"
 
 #: configs/spectrum-shell/FavoritesContent.qml:246
 #: configs/spectrum-shell/FavoritesContent.qml:251
+#: configs/spectrum-shell/Launcher.qml:396
+#: configs/spectrum-shell/Launcher.qml:422
+#: configs/spectrum-shell/Launcher.qml:435
 msgctxt "Spectrum"
 msgid "Open in "
 msgstr "Abrir em "
 
-#: configs/spectrum-shell/RecorderPanel.qml:326
+#: configs/spectrum-shell/RecorderPanel.qml:330
 msgctxt "Spectrum"
 msgid "Open recordings folder"
 msgstr "Abrir pasta de gravações"
@@ -3058,7 +3098,7 @@ msgctxt "Spectrum"
 msgid "Open remote screen"
 msgstr "Abrir tela remota"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1634
+#: configs/spectrum-shell/UtilityPanel.qml:1756
 msgctxt "Spectrum"
 msgid "Open the full app, choose New Adventurer, then pick a name and class."
 msgstr ""
@@ -3071,7 +3111,7 @@ msgctxt "Spectrum"
 msgid "Operation in progress…"
 msgstr "Operação em andamento…"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:200
+#: configs/spectrum-shell/AudioRecorderPanel.qml:204
 msgctxt "Spectrum"
 msgid "Output"
 msgstr "Saída"
@@ -3081,22 +3121,22 @@ msgctxt "Spectrum"
 msgid "Overview"
 msgstr "Visão geral"
 
-#: configs/spectrum-shell/ControlCenter.qml:141
+#: configs/spectrum-shell/ControlCenter.qml:138
 msgctxt "Spectrum"
 msgid "PALETTE BACKEND"
 msgstr "MOTOR DA PALETA"
 
-#: configs/spectrum-shell/BarWidget.qml:121
+#: configs/spectrum-shell/BarWidget.qml:118
 msgctxt "Spectrum"
 msgid "POWER & BATTERY"
 msgstr "ENERGIA E BATERIA"
 
-#: configs/spectrum-shell/BarWidget.qml:121
+#: configs/spectrum-shell/BarWidget.qml:118
 msgctxt "Spectrum"
 msgid "POWER & SYSTEM"
 msgstr "ENERGIA E SISTEMA"
 
-#: configs/spectrum-shell/BarWidget.qml:899
+#: configs/spectrum-shell/BarWidget.qml:905
 msgctxt "Spectrum"
 msgid "POWER MODE"
 msgstr "MODO DE ENERGIA"
@@ -3139,14 +3179,15 @@ msgctxt "Spectrum"
 msgid "Pairing…"
 msgstr "Pareando…"
 
-#: configs/spectrum-shell/UtilityPanel.qml:218
-#: configs/spectrum-shell/UtilityPanel.qml:1326
-#: configs/spectrum-shell/WidgetActions.qml:19
+#: configs/spectrum-shell/UtilityPanel.qml:259
+#: configs/spectrum-shell/UtilityPanel.qml:1397
+#: configs/spectrum-shell/WidgetActions.qml:23
+#: scripts/unified-search-adapter:58
 msgctxt "Spectrum"
 msgid "Password generator"
 msgstr "Gerador de senhas"
 
-#: configs/spectrum-shell/BarWidget.qml:711
+#: configs/spectrum-shell/BarWidget.qml:717
 msgctxt "Spectrum"
 msgid "Password · "
 msgstr "Senha · "
@@ -3166,8 +3207,9 @@ msgid "Paste a private Transfer Code"
 msgstr "Cole um código de transferência privado"
 
 #: configs/spectrum-shell/FocusControls.qml:128
-#: configs/spectrum-shell/MagnetDownloads.qml:361
+#: configs/spectrum-shell/MagnetDownloads.qml:402
 #: configs/spectrum-shell/QuestlineFocus.qml:114
+#: configs/spectrum-shell/TimerControls.qml:90
 msgctxt "Spectrum"
 msgid "Pause"
 msgstr "Pausar"
@@ -3183,7 +3225,7 @@ msgid "Pause during Focus · On"
 msgstr "Pausar durante o foco · Ativado"
 
 #: configs/spectrum-shell/FocusControls.qml:68
-#: configs/spectrum-shell/MagnetDownloads.qml:27
+#: configs/spectrum-shell/MagnetDownloads.qml:28
 #: configs/spectrum-shell/QuestlineFocus.qml:90
 msgctxt "Spectrum"
 msgid "Paused"
@@ -3194,18 +3236,18 @@ msgctxt "Spectrum"
 msgid "Payment date"
 msgstr "Data de pagamento"
 
-#: configs/spectrum-shell/BarWidget.qml:915
+#: configs/spectrum-shell/BarWidget.qml:921
 msgctxt "Spectrum"
 msgid "Performance"
 msgstr "Desempenho"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1896
+#: configs/spectrum-shell/UtilityPanel.qml:2018
 msgctxt "Spectrum"
 msgid "Permanently delete "
 msgstr "Excluir permanentemente "
 
-#: configs/spectrum-shell/UtilityPanel.qml:3031
-#: configs/spectrum-shell/WidgetActions.qml:21
+#: configs/spectrum-shell/UtilityPanel.qml:3227
+#: configs/spectrum-shell/WidgetActions.qml:25
 msgctxt "Spectrum"
 msgid "Pick colors"
 msgstr "Selecionar cores"
@@ -3221,7 +3263,7 @@ msgstr ""
 "use Gravar para uma tecla ou combinação. Iniciar fecha este widget; solte as"
 " teclas do atalho. As sequências começam paradas ao entrar na sessão."
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:291
+#: configs/spectrum-shell/AudioRecorderPanel.qml:295
 msgctxt "Spectrum"
 msgid "Please wait…"
 msgstr "Aguarde…"
@@ -3235,24 +3277,25 @@ msgstr ""
 "O consentimento do portal e as permissões dos computadores são "
 "independentes. As verificações de capacidade nunca aprovam o consentimento."
 
-#: configs/spectrum-shell/BarControls.qml:23
-#: configs/spectrum-shell/BarControls.qml:24
-#: configs/spectrum-shell/WidgetActions.qml:36
+#: configs/spectrum-shell/BarControls.qml:25
+#: configs/spectrum-shell/BarControls.qml:26
+#: configs/spectrum-shell/WidgetActions.qml:40
+#: scripts/unified-search-adapter:51
 msgctxt "Spectrum"
 msgid "Power & battery"
 msgstr "Energia e bateria"
 
-#: configs/spectrum-shell/BarWidget.qml:926
+#: configs/spectrum-shell/BarWidget.qml:932
 msgctxt "Spectrum"
 msgid "Power Saver"
 msgstr "Economia de energia"
 
-#: configs/spectrum-shell/BarWidget.qml:936
+#: configs/spectrum-shell/BarWidget.qml:942
 msgctxt "Spectrum"
 msgid "Power mode control is unavailable"
 msgstr "O controle do modo de energia está indisponível"
 
-#: configs/spectrum-shell/BarWidget.qml:854
+#: configs/spectrum-shell/BarWidget.qml:860
 msgctxt "Spectrum"
 msgid "Power rate  "
 msgstr "Consumo de energia  "
@@ -3267,7 +3310,7 @@ msgctxt "Spectrum"
 msgid "Preview identity restore"
 msgstr "Prévia da restauração de identidade"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2022
+#: configs/spectrum-shell/UtilityPanel.qml:2144
 msgctxt "Spectrum"
 msgid "Priority"
 msgstr "Prioridade"
@@ -3291,7 +3334,7 @@ msgctxt "Spectrum"
 msgid "Prune tasks…"
 msgstr "Limpar tarefas…"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1593
+#: configs/spectrum-shell/UtilityPanel.qml:1715
 msgctxt "Spectrum"
 msgid ""
 "Questline could not load your character. Open the full app to inspect your "
@@ -3300,22 +3343,22 @@ msgstr ""
 "O Questline não conseguiu carregar seu personagem. Abra o aplicativo "
 "completo para verificar seu perfil."
 
-#: configs/spectrum-shell/UtilityPanel.qml:1593
+#: configs/spectrum-shell/UtilityPanel.qml:1715
 msgctxt "Spectrum"
 msgid "Questline is not installed yet."
 msgstr "O Questline ainda não está instalado."
 
-#: configs/spectrum-shell/UtilityPanel.qml:2383
+#: configs/spectrum-shell/UtilityPanel.qml:2517
 msgctxt "Spectrum"
 msgid "Questline's current tree renderer is unavailable."
 msgstr "O renderizador da árvore desta versão do Questline está indisponível."
 
-#: configs/spectrum-shell/UtilityPanel.qml:1767
+#: configs/spectrum-shell/UtilityPanel.qml:1889
 msgctxt "Spectrum"
 msgid "Quick note — choose a project"
 msgstr "Nota rápida — escolha um projeto"
 
-#: configs/spectrum-shell/VerticalBar.qml:294
+#: configs/spectrum-shell/VerticalBar.qml:317
 msgctxt "Spectrum"
 msgid "RAM"
 msgstr "RAM"
@@ -3340,12 +3383,12 @@ msgctxt "Spectrum"
 msgid "Reading search location…"
 msgstr "Lendo local de busca…"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2448
+#: configs/spectrum-shell/UtilityPanel.qml:2582
 msgctxt "Spectrum"
 msgid "Ready for its first watering"
 msgstr "Pronto para a primeira rega"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2437
+#: configs/spectrum-shell/UtilityPanel.qml:2571
 msgctxt "Spectrum"
 msgid "Ready for today's watering"
 msgstr "Pronto para a rega de hoje"
@@ -3386,12 +3429,12 @@ msgctxt "Spectrum"
 msgid "Receiving…"
 msgstr "Recebendo…"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2343
+#: configs/spectrum-shell/UtilityPanel.qml:2477
 msgctxt "Spectrum"
 msgid "Recent scrolls"
 msgstr "Pergaminhos recentes"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2356
+#: configs/spectrum-shell/UtilityPanel.qml:2490
 msgctxt "Spectrum"
 msgid "Recent treasury"
 msgstr "Tesouraria recente"
@@ -3401,12 +3444,12 @@ msgctxt "Spectrum"
 msgid "Record"
 msgstr "Gravar"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:180
+#: configs/spectrum-shell/AudioRecorderPanel.qml:184
 msgctxt "Spectrum"
 msgid "Record an input, desktop output, or both."
 msgstr "Grave uma entrada, saída do desktop ou ambas."
 
-#: configs/spectrum-shell/RecorderPanel.qml:152
+#: configs/spectrum-shell/RecorderPanel.qml:156
 msgctxt "Spectrum"
 msgid "Recording in progress"
 msgstr "Gravação em andamento"
@@ -3417,7 +3460,7 @@ msgid "Recovery hold — restore before enabling sync."
 msgstr "Recuperação pendente — restaure antes de ativar a sincronização."
 
 #: configs/spectrum-shell/QuestlineEntryEditor.qml:66
-#: configs/spectrum-shell/UtilityPanel.qml:2037
+#: configs/spectrum-shell/UtilityPanel.qml:2159
 msgctxt "Spectrum"
 msgid "Recurrence"
 msgstr "Recorrência"
@@ -3444,8 +3487,9 @@ msgstr "Autorização de controle remoto: "
 
 #: configs/spectrum-shell/AppImageWidgetContent.qml:75
 #: configs/spectrum-shell/HotKeyEditor.qml:234
-#: configs/spectrum-shell/MagnetDownloads.qml:379
+#: configs/spectrum-shell/MagnetDownloads.qml:421
 #: configs/spectrum-shell/WeatherWidgetContent.qml:87
+#: configs/spectrum-shell/WebApps.qml:372
 msgctxt "Spectrum"
 msgid "Remove"
 msgstr "Remover"
@@ -3483,13 +3527,14 @@ msgctxt "Spectrum"
 msgid "Replace…"
 msgstr "Substituir…"
 
-#: configs/spectrum-shell/BarWidget.qml:643 installer/live-shell.qml:288
+#: configs/spectrum-shell/BarWidget.qml:649 installer/live-shell.qml:288
 msgctxt "Spectrum"
 msgid "Rescan"
 msgstr "Buscar novamente"
 
 #: configs/spectrum-shell/FocusControls.qml:142
 #: configs/spectrum-shell/QuestlineFocus.qml:123
+#: configs/spectrum-shell/TimerControls.qml:115
 msgctxt "Spectrum"
 msgid "Reset"
 msgstr "Redefinir"
@@ -3499,7 +3544,7 @@ msgctxt "Spectrum"
 msgid "Reset movement and scrolling"
 msgstr "Redefinir movimento e rolagem"
 
-#: configs/spectrum-shell/UpdatePanel.qml:156
+#: configs/spectrum-shell/UpdatePanel.qml:160
 msgctxt "Spectrum"
 msgid "Resolve the blockers below, then check again."
 msgstr "Resolva os impedimentos abaixo e verifique novamente."
@@ -3547,28 +3592,28 @@ msgstr ""
 "desativada após restaurar."
 
 #: configs/spectrum-shell/FocusControls.qml:128
-#: configs/spectrum-shell/MagnetDownloads.qml:361
+#: configs/spectrum-shell/MagnetDownloads.qml:402
 #: configs/spectrum-shell/QuestlineFocus.qml:114
 msgctxt "Spectrum"
 msgid "Resume"
 msgstr "Retomar"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1816
+#: configs/spectrum-shell/UtilityPanel.qml:1938
 msgctxt "Spectrum"
 msgid "Resume draft: "
 msgstr "Retomar rascunho: "
 
-#: configs/spectrum-shell/UtilityPanel.qml:2270
+#: configs/spectrum-shell/UtilityPanel.qml:2404
 msgctxt "Spectrum"
 msgid "Retry"
 msgstr "Tentar novamente"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1686
+#: configs/spectrum-shell/UtilityPanel.qml:1808
 msgctxt "Spectrum"
 msgid "Return here and press Refresh when setup is complete."
 msgstr "Volte aqui e clique em Atualizar quando concluir a configuração."
 
-#: configs/spectrum-shell/UpdatePanel.qml:194
+#: configs/spectrum-shell/UpdatePanel.qml:198
 msgctxt "Spectrum"
 msgid ""
 "Review and confirm in the terminal before changes begin. System upgrades "
@@ -3584,7 +3629,7 @@ msgctxt "Spectrum"
 msgid "Revoke control"
 msgstr "Revogar controle"
 
-#: configs/spectrum-shell/DisplayWidgetContent.qml:73
+#: configs/spectrum-shell/DisplayWidgetContent.qml:74
 msgctxt "Spectrum"
 msgid "Rotate"
 msgstr "Girar"
@@ -3594,17 +3639,17 @@ msgctxt "Spectrum"
 msgid "Runtime: "
 msgstr "Execução: "
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:255
+#: configs/spectrum-shell/AudioRecorderPanel.qml:259
 msgctxt "Spectrum"
 msgid "SAMPLE RATE"
 msgstr "TAXA DE AMOSTRAGEM"
 
-#: configs/spectrum-shell/UtilityPanel.qml:3050
+#: configs/spectrum-shell/UtilityPanel.qml:3246
 msgctxt "Spectrum"
 msgid "SAVED COLORS · NEWEST FIRST"
 msgstr "CORES SALVAS · MAIS RECENTES PRIMEIRO"
 
-#: configs/spectrum-shell/RecorderPanel.qml:135
+#: configs/spectrum-shell/RecorderPanel.qml:139
 msgctxt "Spectrum"
 msgid "SCREEN RECORDER"
 msgstr "GRAVADOR DE TELA"
@@ -3614,7 +3659,7 @@ msgctxt "Spectrum"
 msgid "SCREENSAVER"
 msgstr "PROTETOR DE TELA"
 
-#: configs/spectrum-shell/ScreenshotPanel.qml:90
+#: configs/spectrum-shell/ScreenshotPanel.qml:83
 msgctxt "Spectrum"
 msgid "SCREENSHOT"
 msgstr "CAPTURA DE TELA"
@@ -3624,7 +3669,7 @@ msgctxt "Spectrum"
 msgid "SCROLL AMOUNT"
 msgstr "QUANTIDADE DE ROLAGEM"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2288
+#: configs/spectrum-shell/UtilityPanel.qml:2422
 msgctxt "Spectrum"
 msgid "SCROLLS"
 msgstr "PERGAMINHOS"
@@ -3644,17 +3689,17 @@ msgctxt "Spectrum"
 msgid "SET UP THIS COMPUTER"
 msgstr "CONFIGURAR ESTE COMPUTADOR"
 
-#: configs/spectrum-shell/ControlCenter.qml:222
+#: configs/spectrum-shell/ControlCenter.qml:219
 msgctxt "Spectrum"
 msgid "SHELL LAYOUT · ALL MONITORS"
 msgstr "POSIÇÃO DA BARRA · TODOS OS MONITORES"
 
-#: configs/spectrum-shell/UpdatePanel.qml:121
+#: configs/spectrum-shell/UpdatePanel.qml:125
 msgctxt "Spectrum"
 msgid "SPECTRUMOS UPDATES"
 msgstr "ATUALIZAÇÕES DO SPECTRUMOS"
 
-#: configs/spectrum-shell/UpdatePanel.qml:156
+#: configs/spectrum-shell/UpdatePanel.qml:160
 msgctxt "Spectrum"
 msgid "Safety checks passed"
 msgstr "Verificações de segurança aprovadas"
@@ -3664,7 +3709,7 @@ msgctxt "Spectrum"
 msgid "Save savings settings"
 msgstr "Salvar configurações de poupança"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2481
+#: configs/spectrum-shell/UtilityPanel.qml:2615
 msgctxt "Spectrum"
 msgid "Saved"
 msgstr "Salvo"
@@ -3674,13 +3719,14 @@ msgctxt "Spectrum"
 msgid "Saved changes require Apply. "
 msgstr "As alterações salvas exigem Aplicar. "
 
-#: configs/spectrum-shell/UtilityPanel.qml:229
-#: configs/spectrum-shell/WidgetActions.qml:22
+#: configs/spectrum-shell/UtilityPanel.qml:270
+#: configs/spectrum-shell/WidgetActions.qml:26
+#: scripts/unified-search-adapter:60
 msgctxt "Spectrum"
 msgid "Saved colors"
 msgstr "Cores salvas"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:180
+#: configs/spectrum-shell/AudioRecorderPanel.qml:184
 msgctxt "Spectrum"
 msgid "Saved · "
 msgstr "Salvo · "
@@ -3695,13 +3741,14 @@ msgctxt "Spectrum"
 msgid "Savings settings"
 msgstr "Configurações de poupança"
 
-#: configs/spectrum-shell/DisplayScaleControl.qml:13
+#: configs/spectrum-shell/DisplayScaleControl.qml:14
 msgctxt "Spectrum"
 msgid "Scaling · current "
 msgstr "Escala · atual "
 
-#: configs/spectrum-shell/UtilityPanel.qml:230
-#: configs/spectrum-shell/WidgetActions.qml:39
+#: configs/spectrum-shell/UtilityPanel.qml:271
+#: configs/spectrum-shell/WidgetActions.qml:43
+#: scripts/unified-search-adapter:69
 msgctxt "Spectrum"
 msgid "Screen recorder"
 msgstr "Gravador de tela"
@@ -3711,7 +3758,8 @@ msgctxt "Spectrum"
 msgid "Screen sharing authorization: "
 msgstr "Autorização para compartilhar tela: "
 
-#: configs/spectrum-shell/WidgetActions.qml:38
+#: configs/spectrum-shell/WidgetActions.qml:42
+#: scripts/unified-search-adapter:68
 msgctxt "Spectrum"
 msgid "Screenshot"
 msgstr "Captura de tela"
@@ -3721,7 +3769,7 @@ msgctxt "Spectrum"
 msgid "Search a type or extension: MKV, .mp4, PDF…"
 msgstr "Buscar tipo ou extensão: MKV, .mp4, PDF…"
 
-#: configs/spectrum-shell/Launcher.qml:159
+#: configs/spectrum-shell/Launcher.qml:163
 msgctxt "Spectrum"
 msgid "Search applications"
 msgstr "Buscar aplicativos"
@@ -3731,7 +3779,7 @@ msgctxt "Spectrum"
 msgid "Search applications and packages…"
 msgstr "Buscar aplicativos e pacotes…"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1351
+#: configs/spectrum-shell/UtilityPanel.qml:1422
 msgctxt "Spectrum"
 msgid "Search emoji by name"
 msgstr "Buscar emoji por nome"
@@ -3758,8 +3806,8 @@ msgctxt "Spectrum"
 msgid "Searching sources…"
 msgstr "Buscando fontes…"
 
-#: configs/spectrum-shell/FileSearch.qml:212
-#: configs/spectrum-shell/MagnetDownloads.qml:158
+#: configs/spectrum-shell/Launcher.qml:323
+#: configs/spectrum-shell/MagnetDownloads.qml:185
 #: configs/spectrum-shell/WeatherWidgetContent.qml:139
 msgctxt "Spectrum"
 msgid "Searching…"
@@ -3785,7 +3833,7 @@ msgctxt "Spectrum"
 msgid "Select a computer, then + to move it."
 msgstr "Selecione um computador e depois + para movê-lo."
 
-#: configs/spectrum-shell/UtilityPanel.qml:1773
+#: configs/spectrum-shell/UtilityPanel.qml:1895
 msgctxt "Spectrum"
 msgid "Select a project and start writing. Your note saves automatically."
 msgstr ""
@@ -3802,12 +3850,12 @@ msgctxt "Spectrum"
 msgid "Select an app to "
 msgstr "Selecione um aplicativo para "
 
-#: configs/spectrum-shell/UtilityPanel.qml:2735
+#: configs/spectrum-shell/UtilityPanel.qml:2869
 msgctxt "Spectrum"
 msgid "Select an item"
 msgstr "Selecione um item"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:115
+#: configs/spectrum-shell/AudioRecorderPanel.qml:116
 msgctxt "Spectrum"
 msgid "Selected device is unavailable"
 msgstr "O dispositivo selecionado está indisponível"
@@ -3854,7 +3902,7 @@ msgctxt "Spectrum"
 msgid "Send to "
 msgstr "Enviar para "
 
-#: configs/spectrum-shell/WidgetActions.qml:42
+#: configs/spectrum-shell/WidgetActions.qml:46
 msgctxt "Spectrum"
 msgid "Session"
 msgstr "Sessão"
@@ -3864,7 +3912,7 @@ msgctxt "Spectrum"
 msgid "Set up"
 msgstr "Configurar"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1605
+#: configs/spectrum-shell/UtilityPanel.qml:1727
 msgctxt "Spectrum"
 msgid "Set up Questline"
 msgstr "Configurar Questline"
@@ -3898,7 +3946,7 @@ msgctxt "Spectrum"
 msgid "Slower"
 msgstr "Mais lento"
 
-#: configs/spectrum-shell/RecorderPanel.qml:218
+#: configs/spectrum-shell/RecorderPanel.qml:222
 msgctxt "Spectrum"
 msgid "Small file"
 msgstr "Arquivo pequeno"
@@ -3928,7 +3976,7 @@ msgctxt "Spectrum"
 msgid "Spanish (Spain)"
 msgstr "Espanhol (Espanha)"
 
-#: configs/spectrum-shell/QuestlineHero.qml:109
+#: configs/spectrum-shell/QuestlineHero.qml:111
 msgctxt "Spectrum"
 msgid "Specialization"
 msgstr "Especialização"
@@ -3943,23 +3991,26 @@ msgctxt "Spectrum"
 msgid "Spectrum PCs"
 msgstr "PCs com Spectrum"
 
-#: configs/spectrum-shell/UtilityPanel.qml:234
-#: configs/spectrum-shell/WallpaperBrowser.qml:174
+#: configs/spectrum-shell/UtilityPanel.qml:275
+#: configs/spectrum-shell/WallpaperBrowser.qml:30
+#: configs/spectrum-shell/WallpaperBrowser.qml:205
 msgctxt "Spectrum"
 msgid "Spectrumize me"
 msgstr "Spectrumize-me"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2409
+#: configs/spectrum-shell/UtilityPanel.qml:2543
 msgctxt "Spectrum"
 msgid "Sprout"
 msgstr "Broto"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2415
+#: configs/spectrum-shell/UtilityPanel.qml:2549
 msgctxt "Spectrum"
 msgid "Stage "
 msgstr "Estágio "
 
 #: configs/spectrum-shell/HotKeyEditor.qml:232
+#: configs/spectrum-shell/NightColor.qml:63
+#: configs/spectrum-shell/TimerControls.qml:90
 #: configs/spectrum-ukvm/UkvmPage.qml:273
 msgctxt "Spectrum"
 msgid "Start"
@@ -3976,7 +4027,7 @@ msgctxt "Spectrum"
 msgid "Start receiving to find devices"
 msgstr "Inicie o recebimento para buscar dispositivos"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:291
+#: configs/spectrum-shell/AudioRecorderPanel.qml:295
 msgctxt "Spectrum"
 msgid "Start recording"
 msgstr "Iniciar gravação"
@@ -3994,22 +4045,22 @@ msgctxt "Spectrum"
 msgid "Starting…"
 msgstr "Iniciando…"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2183
+#: configs/spectrum-shell/UtilityPanel.qml:2305
 msgctxt "Spectrum"
 msgid "Status: "
 msgstr "Estado: "
 
-#: configs/spectrum-shell/QuestlineCalendar.qml:231
+#: configs/spectrum-shell/QuestlineCalendar.qml:325
 msgctxt "Spectrum"
 msgid "Step · "
 msgstr "Etapa · "
 
-#: configs/spectrum-shell/UtilityPanel.qml:2828
+#: configs/spectrum-shell/UtilityPanel.qml:2962
 msgctxt "Spectrum"
 msgid "Steps  ·  "
 msgstr "Etapas ·  "
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:256
+#: configs/spectrum-shell/AudioRecorderPanel.qml:260
 msgctxt "Spectrum"
 msgid "Stereo"
 msgstr "Estéreo"
@@ -4035,12 +4086,12 @@ msgctxt "Spectrum"
 msgid "Stop all"
 msgstr "Parar tudo"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:291
+#: configs/spectrum-shell/AudioRecorderPanel.qml:295
 msgctxt "Spectrum"
 msgid "Stop and save"
 msgstr "Parar e salvar"
 
-#: configs/spectrum-shell/RecorderPanel.qml:326
+#: configs/spectrum-shell/RecorderPanel.qml:330
 msgctxt "Spectrum"
 msgid "Stop and save recording"
 msgstr "Parar e salvar gravação"
@@ -4055,7 +4106,7 @@ msgctxt "Spectrum"
 msgid "Stopped · Stop restores Wi-Fi"
 msgstr "Parado · Parar restaura o Wi-Fi"
 
-#: configs/spectrum-shell/UtilityPanel.qml:3130
+#: configs/spectrum-shell/UtilityPanel.qml:3326
 msgctxt "Spectrum"
 msgid "Symbols"
 msgstr "Símbolos"
@@ -4096,12 +4147,12 @@ msgctxt "Spectrum"
 msgid "System updates"
 msgstr "Atualizações do sistema"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2403
+#: configs/spectrum-shell/UtilityPanel.qml:2537
 msgctxt "Spectrum"
 msgid "THE EVERGROWTH"
 msgstr "O CRESCIMENTO ETERNO"
 
-#: configs/spectrum-shell/ControlCenter.qml:136
+#: configs/spectrum-shell/ControlCenter.qml:133
 msgctxt "Spectrum"
 msgid "THEME COLORS"
 msgstr "CORES DO TEMA"
@@ -4111,12 +4162,12 @@ msgctxt "Spectrum"
 msgid "TOP"
 msgstr "TOPO"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2289
+#: configs/spectrum-shell/UtilityPanel.qml:2423
 msgctxt "Spectrum"
 msgid "TREASURY ENTRIES"
 msgstr "LANÇAMENTOS DA TESOURARIA"
 
-#: configs/spectrum-shell/BarWidget.qml:121
+#: configs/spectrum-shell/BarWidget.qml:118
 msgctxt "Spectrum"
 msgid "TYPOGRAPHY"
 msgstr "TIPOGRAFIA"
@@ -4126,7 +4177,7 @@ msgctxt "Spectrum"
 msgid "Task"
 msgstr "Tarefa"
 
-#: configs/spectrum-shell/QuestlineCalendar.qml:231
+#: configs/spectrum-shell/QuestlineCalendar.qml:325
 msgctxt "Spectrum"
 msgid "Task · "
 msgstr "Tarefa · "
@@ -4136,12 +4187,12 @@ msgctxt "Spectrum"
 msgid "Tasks · "
 msgstr "Tarefas · "
 
-#: configs/spectrum-shell/BarWidget.qml:874
+#: configs/spectrum-shell/BarWidget.qml:880
 msgctxt "Spectrum"
 msgid "Temperature"
 msgstr "Temperatura"
 
-#: configs/spectrum-shell/ControlCenter.qml:279
+#: configs/spectrum-shell/ControlCenter.qml:296
 msgctxt "Spectrum"
 msgid "This monitor"
 msgstr "Este monitor"
@@ -4166,13 +4217,13 @@ msgctxt "Spectrum"
 msgid "To account"
 msgstr "Conta de destino"
 
-#: configs/spectrum-shell/QuestlineCalendar.qml:82
-#: configs/spectrum-shell/UtilityPanel.qml:2061
+#: configs/spectrum-shell/QuestlineCalendar.qml:169
+#: configs/spectrum-shell/UtilityPanel.qml:2183
 msgctxt "Spectrum"
 msgid "Today"
 msgstr "Hoje"
 
-#: configs/spectrum-shell/QuestlineCalendar.qml:170
+#: configs/spectrum-shell/QuestlineCalendar.qml:264
 msgctxt "Spectrum"
 msgid "Today / overdue"
 msgstr "Hoje / atrasadas"
@@ -4182,12 +4233,12 @@ msgctxt "Spectrum"
 msgid "Toggle requests: "
 msgstr "Solicitações de ativação: "
 
-#: configs/spectrum-shell/UtilityPanel.qml:2067
+#: configs/spectrum-shell/UtilityPanel.qml:2189
 msgctxt "Spectrum"
 msgid "Tomorrow"
 msgstr "Amanhã"
 
-#: configs/spectrum-shell/ControlCenter.qml:230
+#: configs/spectrum-shell/ControlCenter.qml:228
 msgctxt "Spectrum"
 msgid "Top bar"
 msgstr "Barra superior"
@@ -4211,7 +4262,7 @@ msgstr ""
 "A topologia precisa de atenção. Selecione o computador afetado para remover "
 "sua posição."
 
-#: configs/spectrum-shell/UtilityPanel.qml:2442
+#: configs/spectrum-shell/UtilityPanel.qml:2576
 msgctxt "Spectrum"
 msgid "Total waterings  "
 msgstr "Total de regas  "
@@ -4241,9 +4292,10 @@ msgctxt "Spectrum"
 msgid "Turn reminders off"
 msgstr "Desativar lembretes"
 
-#: configs/spectrum-shell/BarControls.qml:26
-#: configs/spectrum-shell/UtilityPanel.qml:246
-#: configs/spectrum-shell/WidgetActions.qml:33
+#: configs/spectrum-shell/BarControls.qml:28
+#: configs/spectrum-shell/UtilityPanel.qml:289
+#: configs/spectrum-shell/WidgetActions.qml:37
+#: scripts/unified-search-adapter:48
 msgctxt "Spectrum"
 msgid "Typography"
 msgstr "Tipografia"
@@ -4280,9 +4332,9 @@ msgid "Unavailable"
 msgstr "Indisponível"
 
 #: configs/spectrum-shell/QuestlineOverviewColumn.qml:55
-#: configs/spectrum-shell/UtilityPanel.qml:2704
-#: configs/spectrum-shell/UtilityPanel.qml:2704
-#: configs/spectrum-shell/UtilityPanel.qml:2748
+#: configs/spectrum-shell/UtilityPanel.qml:2838
+#: configs/spectrum-shell/UtilityPanel.qml:2838
+#: configs/spectrum-shell/UtilityPanel.qml:2882
 msgctxt "Spectrum"
 msgid "Unfiled"
 msgstr "Sem categoria"
@@ -4292,18 +4344,18 @@ msgctxt "Spectrum"
 msgid "Unknown"
 msgstr "Desconhecido"
 
-#: configs/spectrum-shell/LevelIndicator.qml:222
+#: configs/spectrum-shell/LevelIndicator.qml:220
 msgctxt "Spectrum"
 msgid "Unknown artist"
 msgstr "Artista desconhecido"
 
-#: configs/spectrum-shell/LevelIndicator.qml:212
+#: configs/spectrum-shell/LevelIndicator.qml:210
 #: configs/spectrum-shell/MediaState.qml:29
 msgctxt "Spectrum"
 msgid "Unknown track"
 msgstr "Faixa desconhecida"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:139
+#: configs/spectrum-shell/AudioRecorderPanel.qml:140
 msgctxt "Spectrum"
 msgid "Unmute"
 msgstr "Ativar som"
@@ -4313,15 +4365,15 @@ msgctxt "Spectrum"
 msgid "Unpair"
 msgstr "Desparear"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2409
+#: configs/spectrum-shell/UtilityPanel.qml:2543
 msgctxt "Spectrum"
 msgid "Unplanted"
 msgstr "Não plantado"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1816
-#: configs/spectrum-shell/UtilityPanel.qml:1823
-#: configs/spectrum-shell/UtilityPanel.qml:2697
-#: configs/spectrum-shell/UtilityPanel.qml:2735
+#: configs/spectrum-shell/UtilityPanel.qml:1938
+#: configs/spectrum-shell/UtilityPanel.qml:1945
+#: configs/spectrum-shell/UtilityPanel.qml:2831
+#: configs/spectrum-shell/UtilityPanel.qml:2869
 msgctxt "Spectrum"
 msgid "Untitled"
 msgstr "Sem título"
@@ -4336,17 +4388,17 @@ msgctxt "Spectrum"
 msgid "Up"
 msgstr "Subir"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2330
+#: configs/spectrum-shell/UtilityPanel.qml:2464
 msgctxt "Spectrum"
 msgid "Upcoming tasks"
 msgstr "Próximas tarefas"
 
-#: configs/spectrum-shell/UpdatePanel.qml:210
+#: configs/spectrum-shell/UpdatePanel.qml:214
 msgctxt "Spectrum"
 msgid "Update Arch + SpectrumOS packages"
 msgstr "Atualizar pacotes do Arch + SpectrumOS"
 
-#: configs/spectrum-shell/UpdatePanel.qml:137
+#: configs/spectrum-shell/UpdatePanel.qml:141
 msgctxt "Spectrum"
 msgid ""
 "Update Arch and SpectrumOS packages together. Update everything also "
@@ -4357,12 +4409,12 @@ msgstr ""
 "inclui pacotes AUR se o Paru estiver instalado, além dos aplicativos Flatpak"
 " do sistema e do usuário."
 
-#: configs/spectrum-shell/UtilityPanel.qml:1695
+#: configs/spectrum-shell/UtilityPanel.qml:1817
 msgctxt "Spectrum"
 msgid "Update Questline to enable editing and tree care here."
 msgstr "Atualize o Questline para ativar a edição e o cuidado da árvore aqui."
 
-#: configs/spectrum-shell/UpdatePanel.qml:210
+#: configs/spectrum-shell/UpdatePanel.qml:214
 msgctxt "Spectrum"
 msgid "Update everything"
 msgstr "Atualizar tudo"
@@ -4378,13 +4430,14 @@ msgstr ""
 " e depois encerre a sessão e entre novamente. As barreiras parciais nas "
 "bordas externas do Hyprland continuam sendo uma limitação da plataforma."
 
-#: configs/spectrum-shell/UtilityPanel.qml:1326
-#: configs/spectrum-shell/WidgetActions.qml:25
+#: configs/spectrum-shell/UtilityPanel.qml:1397
+#: configs/spectrum-shell/WidgetActions.qml:29
+#: scripts/unified-search-adapter:55
 msgctxt "Spectrum"
 msgid "Updates"
 msgstr "Atualizações"
 
-#: configs/spectrum-shell/BarWidget.qml:875
+#: configs/spectrum-shell/BarWidget.qml:881
 msgctxt "Spectrum"
 msgid "Uptime"
 msgstr "Tempo ligado"
@@ -4425,12 +4478,12 @@ msgstr ""
 "Usa a cor de destaque do sistema com um contorno escuro. Alguns aplicativos "
 "atualizam o cursor ao serem reabertos."
 
-#: configs/spectrum-shell/RecorderPanel.qml:218
+#: configs/spectrum-shell/RecorderPanel.qml:222
 msgctxt "Spectrum"
 msgid "VIDEO QUALITY"
 msgstr "QUALIDADE DE VÍDEO"
 
-#: configs/spectrum-shell/RecorderPanel.qml:167
+#: configs/spectrum-shell/RecorderPanel.qml:171
 msgctxt "Spectrum"
 msgid "VIDEO SOURCE"
 msgstr "FONTE DE VÍDEO"
@@ -4454,7 +4507,7 @@ msgstr ""
 "Veja o desktop deste computador. Ele deve permitir a visualização da tela; "
 "clique no desktop para controlá-lo."
 
-#: configs/spectrum-shell/LevelIndicator.qml:281
+#: configs/spectrum-shell/LevelIndicator.qml:279
 msgctxt "Spectrum"
 msgid "Volume"
 msgstr "Volume"
@@ -4464,17 +4517,17 @@ msgctxt "Spectrum"
 msgid "WALLPAPER FILTERS"
 msgstr "FILTROS DO PAPEL DE PAREDE"
 
-#: configs/spectrum-shell/BarWidget.qml:121
+#: configs/spectrum-shell/BarWidget.qml:118
 msgctxt "Spectrum"
 msgid "WEATHER"
 msgstr "CLIMA"
 
-#: configs/spectrum-shell/BarWidget.qml:605
+#: configs/spectrum-shell/BarWidget.qml:611
 msgctxt "Spectrum"
 msgid "WI-FI"
 msgstr "WI-FI"
 
-#: configs/spectrum-shell/ControlCenter.qml:192
+#: configs/spectrum-shell/ControlCenter.qml:189
 msgctxt "Spectrum"
 msgid "WINDOW LAYOUT"
 msgstr "LAYOUT DAS JANELAS"
@@ -4504,19 +4557,20 @@ msgctxt "Spectrum"
 msgid "Wallpaper filters unavailable"
 msgstr "Filtros do papel de parede indisponíveis"
 
-#: configs/spectrum-shell/UtilityPanel.qml:248
-#: configs/spectrum-shell/WidgetActions.qml:26
+#: configs/spectrum-shell/UtilityPanel.qml:292
+#: configs/spectrum-shell/WidgetActions.qml:30
+#: scripts/unified-search-adapter:71
 msgctxt "Spectrum"
 msgid "Wallpapers"
 msgstr "Papéis de parede"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2457
+#: configs/spectrum-shell/UtilityPanel.qml:2591
 msgctxt "Spectrum"
 msgid "Water tree"
 msgstr "Regar árvore"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2437
-#: configs/spectrum-shell/UtilityPanel.qml:2457
+#: configs/spectrum-shell/UtilityPanel.qml:2571
+#: configs/spectrum-shell/UtilityPanel.qml:2591
 msgctxt "Spectrum"
 msgid "Watered today"
 msgstr "Regado hoje"
@@ -4526,25 +4580,27 @@ msgctxt "Spectrum"
 msgid "Wayland backend ready"
 msgstr "Motor do Wayland pronto"
 
-#: configs/spectrum-shell/BarControls.qml:25
-#: configs/spectrum-shell/Dashboard.qml:143
-#: configs/spectrum-shell/UtilityPanel.qml:249
-#: configs/spectrum-shell/WidgetActions.qml:34
+#: configs/spectrum-shell/BarControls.qml:27
+#: configs/spectrum-shell/Dashboard.qml:165
+#: configs/spectrum-shell/MultimediaBar.qml:197
+#: configs/spectrum-shell/UtilityPanel.qml:293
+#: configs/spectrum-shell/WidgetActions.qml:38
+#: scripts/unified-search-adapter:50
 msgctxt "Spectrum"
 msgid "Weather"
 msgstr "Clima"
 
-#: configs/spectrum-shell/RecorderPanel.qml:217
+#: configs/spectrum-shell/RecorderPanel.qml:221
 msgctxt "Spectrum"
 msgid "WebM"
 msgstr "WebM"
 
-#: configs/spectrum-shell/RecorderPanel.qml:254
+#: configs/spectrum-shell/RecorderPanel.qml:258
 msgctxt "Spectrum"
 msgid "WebM uses VP9 + Opus. Encoding may use more CPU."
 msgstr "WebM usa VP9 + Opus. A codificação pode usar mais CPU."
 
-#: configs/spectrum-shell/ControlCenter.qml:154
+#: configs/spectrum-shell/ControlCenter.qml:151
 msgctxt "Spectrum"
 msgid "Weighted regions"
 msgstr "Regiões ponderadas"
@@ -4554,27 +4610,27 @@ msgctxt "Spectrum"
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
 
-#: configs/spectrum-shell/BarWidget.qml:564 installer/live-shell.qml:199
+#: configs/spectrum-shell/BarWidget.qml:570 installer/live-shell.qml:199
 msgctxt "Spectrum"
 msgid "Wi-Fi off"
 msgstr "Wi-Fi desligado"
 
-#: configs/spectrum-shell/BarWidget.qml:564 installer/live-shell.qml:199
+#: configs/spectrum-shell/BarWidget.qml:570 installer/live-shell.qml:199
 msgctxt "Spectrum"
 msgid "Wi-Fi on"
 msgstr "Wi-Fi ligado"
 
-#: configs/spectrum-shell/ControlCenter.qml:271
+#: configs/spectrum-shell/ControlCenter.qml:269
 msgctxt "Spectrum"
 msgid "Widget bounce: "
 msgstr "Salto dos widgets: "
 
-#: configs/spectrum-shell/RecorderPanel.qml:178
+#: configs/spectrum-shell/RecorderPanel.qml:182
 msgctxt "Spectrum"
 msgid "Window"
 msgstr "Janela"
 
-#: configs/spectrum-shell/QuestlineCalendar.qml:169
+#: configs/spectrum-shell/QuestlineCalendar.qml:263
 msgctxt "Spectrum"
 msgid "Within 3 days"
 msgstr "Nos próximos 3 dias"
@@ -4586,12 +4642,12 @@ msgctxt "Spectrum"
 msgid "Working…"
 msgstr "Trabalhando…"
 
-#: configs/spectrum-shell/DisplayWidgetContent.qml:82
+#: configs/spectrum-shell/DisplayWidgetContent.qml:83
 msgctxt "Spectrum"
 msgid "Workspaces on this display"
 msgstr "Áreas de trabalho nesta tela"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2002
+#: configs/spectrum-shell/UtilityPanel.qml:2124
 msgctxt "Spectrum"
 msgid "XP per completion"
 msgstr "XP por conclusão"
@@ -4606,12 +4662,12 @@ msgctxt "Spectrum"
 msgid "Yes"
 msgstr "Sim"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2409
+#: configs/spectrum-shell/UtilityPanel.qml:2543
 msgctxt "Spectrum"
 msgid "Young Entling"
 msgstr "Ent jovem"
 
-#: configs/spectrum-shell/QuestlineHero.qml:44
+#: configs/spectrum-shell/QuestlineHero.qml:46
 msgctxt "Spectrum"
 msgid "Your Questline character and class progression."
 msgstr "Seu personagem do Questline e sua progressão de classe."
@@ -4621,24 +4677,24 @@ msgctxt "Spectrum"
 msgid "Your Questline music folder"
 msgstr "Sua pasta de música do Questline"
 
-#: configs/spectrum-shell/QuestlineCharacterHeader.qml:16
-#: configs/spectrum-shell/QuestlineHero.qml:30
+#: configs/spectrum-shell/QuestlineCharacterHeader.qml:18
+#: configs/spectrum-shell/QuestlineHero.qml:32
 msgctxt "Spectrum"
 msgid "Your hero"
 msgstr "Seu herói"
 
-#: configs/spectrum-shell/shell.qml:2187
-#: configs/spectrum-shell/VerticalBar.qml:154
+#: configs/spectrum-shell/shell.qml:2319
+#: configs/spectrum-shell/VerticalBar.qml:174
 msgctxt "Spectrum"
 msgid "active"
 msgstr "ativo"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2769
+#: configs/spectrum-shell/UtilityPanel.qml:2903
 msgctxt "Spectrum"
 msgid "anytime"
 msgstr "a qualquer momento"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1940
+#: configs/spectrum-shell/UtilityPanel.qml:2062
 msgctxt "Spectrum"
 msgid "chronicle"
 msgstr "crônica"
@@ -4648,13 +4704,13 @@ msgctxt "Spectrum"
 msgid "control playback"
 msgstr "controlar a reprodução"
 
-#: configs/spectrum-shell/AudioDeviceControl.qml:17
+#: configs/spectrum-shell/AudioDeviceControl.qml:19
 msgctxt "Spectrum"
 msgid "default"
 msgstr "padrão"
 
-#: configs/spectrum-shell/shell.qml:2187
-#: configs/spectrum-shell/VerticalBar.qml:154
+#: configs/spectrum-shell/shell.qml:2319
+#: configs/spectrum-shell/VerticalBar.qml:174
 msgctxt "Spectrum"
 msgid "empty"
 msgstr "vazio"
@@ -4674,8 +4730,8 @@ msgctxt "Spectrum"
 msgid "not initialized"
 msgstr "não inicializado"
 
-#: configs/spectrum-shell/shell.qml:2187
-#: configs/spectrum-shell/VerticalBar.qml:154
+#: configs/spectrum-shell/shell.qml:2319
+#: configs/spectrum-shell/VerticalBar.qml:174
 msgctxt "Spectrum"
 msgid "occupied"
 msgstr "ocupado"
@@ -4690,12 +4746,12 @@ msgctxt "Spectrum"
 msgid "profile"
 msgstr "perfil"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1940
+#: configs/spectrum-shell/UtilityPanel.qml:2062
 msgctxt "Spectrum"
 msgid "scroll"
 msgstr "pergaminho"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1940
+#: configs/spectrum-shell/UtilityPanel.qml:2062
 msgctxt "Spectrum"
 msgid "sidequest"
 msgstr "missão secundária"
@@ -4710,8 +4766,8 @@ msgctxt "Spectrum"
 msgid "stop playback"
 msgstr "parar a reprodução"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1894
-#: configs/spectrum-shell/UtilityPanel.qml:1940
+#: configs/spectrum-shell/UtilityPanel.qml:2016
+#: configs/spectrum-shell/UtilityPanel.qml:2062
 msgctxt "Spectrum"
 msgid "task"
 msgstr "tarefa"
@@ -4722,7 +4778,7 @@ msgctxt "Spectrum"
 msgid "this peer"
 msgstr "este computador"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1940
+#: configs/spectrum-shell/UtilityPanel.qml:2062
 msgctxt "Spectrum"
 msgid "treasury entry"
 msgstr "lançamento da tesouraria"
@@ -4763,7 +4819,7 @@ msgctxt "Spectrum"
 msgid "← Results"
 msgstr "← Resultados"
 
-#: configs/spectrum-shell/AudioRecorderPanel.qml:180
+#: configs/spectrum-shell/AudioRecorderPanel.qml:184
 msgctxt "Spectrum"
 msgid "● Recording · "
 msgstr "● Gravando · "
@@ -4853,7 +4909,7 @@ msgctxt "Spectrum"
 msgid "Angle"
 msgstr "Ângulo"
 
-#: configs/spectrum-shell/UtilityPanel.qml:171
+#: configs/spectrum-shell/UtilityPanel.qml:212
 msgctxt "Spectrum"
 msgid "AppImage Manager"
 msgstr "Gerenciador de AppImages"
@@ -4878,7 +4934,7 @@ msgctxt "Spectrum"
 msgid "Archives"
 msgstr "Arquivos compactados"
 
-#: configs/spectrum-shell/UtilityPanel.qml:173
+#: configs/spectrum-shell/UtilityPanel.qml:213
 msgctxt "Spectrum"
 msgid "Area screenshot"
 msgstr "Captura de área"
@@ -4941,7 +4997,7 @@ msgctxt "Spectrum"
 msgid "Categories"
 msgstr "Categorias"
 
-#: configs/spectrum-shell/UtilityPanel.qml:179
+#: configs/spectrum-shell/UtilityPanel.qml:219
 msgctxt "Spectrum"
 msgid "Change window arrangement"
 msgstr "Alterar organização das janelas"
@@ -4956,7 +5012,7 @@ msgctxt "Spectrum"
 msgid "Checking Wayland backend…"
 msgstr "Verificando motor do Wayland…"
 
-#: configs/spectrum-shell/shell.qml:26
+#: configs/spectrum-shell/shell.qml:27
 msgctxt "Spectrum"
 msgid "Checking display brightness…"
 msgstr "Verificando brilho das telas…"
@@ -4971,7 +5027,7 @@ msgctxt "Spectrum"
 msgid "Chronicles"
 msgstr "Crônicas"
 
-#: configs/spectrum-shell/UtilityPanel.qml:180
+#: configs/spectrum-shell/UtilityPanel.qml:220
 msgctxt "Spectrum"
 msgid "Clear notifications"
 msgstr "Limpar notificações"
@@ -5031,17 +5087,17 @@ msgctxt "Spectrum"
 msgid "Could not prepare screensaver branding."
 msgstr "Não foi possível preparar o logotipo do protetor de tela."
 
-#: configs/spectrum-shell/UtilityPanel.qml:985
+#: configs/spectrum-shell/UtilityPanel.qml:1053
 msgctxt "Spectrum"
 msgid "Could not read Questline status."
 msgstr "Não foi possível ler o estado do Questline."
 
-#: configs/spectrum-shell/BreakReminderState.qml:67
+#: configs/spectrum-shell/BreakReminderState.qml:95
 msgctxt "Spectrum"
 msgid "Could not read break reminder settings."
 msgstr "Não foi possível ler as configurações dos lembretes de pausa."
 
-#: configs/spectrum-shell/shell.qml:574 configs/spectrum-shell/shell.qml:579
+#: configs/spectrum-shell/shell.qml:620 configs/spectrum-shell/shell.qml:625
 msgctxt "Spectrum"
 msgid "Could not read display brightness."
 msgstr "Não foi possível ler o brilho das telas."
@@ -5061,7 +5117,7 @@ msgctxt "Spectrum"
 msgid "Could not read screensaver settings."
 msgstr "Não foi possível ler as configurações do protetor de tela."
 
-#: configs/spectrum-shell/FileSearch.qml:109
+#: configs/spectrum-shell/Launcher.qml:81
 msgctxt "Spectrum"
 msgid "Could not read search results."
 msgstr "Não foi possível ler os resultados da busca."
@@ -5135,7 +5191,7 @@ msgctxt "Spectrum"
 msgid "Could not start the search location helper."
 msgstr "Não foi possível iniciar o assistente de local de busca."
 
-#: configs/spectrum-shell/BreakReminderState.qml:24
+#: configs/spectrum-shell/BreakReminderState.qml:32
 msgctxt "Spectrum"
 msgid "Counting active desk time"
 msgstr "Contando tempo ativo na mesa"
@@ -5190,7 +5246,7 @@ msgctxt "Spectrum"
 msgid "Detailed"
 msgstr "Detalhado"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1214
+#: configs/spectrum-shell/UtilityPanel.qml:1282
 msgctxt "Spectrum"
 msgid "Device search returned an invalid response."
 msgstr "A busca de dispositivos retornou uma resposta inválida."
@@ -5210,7 +5266,7 @@ msgctxt "Spectrum"
 msgid "Disconnected"
 msgstr "Desconectado"
 
-#: configs/spectrum-shell/UtilityPanel.qml:184
+#: configs/spectrum-shell/UtilityPanel.qml:225
 msgctxt "Spectrum"
 msgid "Dismiss latest notification"
 msgstr "Dispensar última notificação"
@@ -5225,7 +5281,7 @@ msgctxt "Spectrum"
 msgid "Down"
 msgstr "Baixo"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:27
+#: configs/spectrum-shell/MagnetDownloads.qml:28
 msgctxt "Spectrum"
 msgid "Downloading"
 msgstr "Baixando"
@@ -5245,7 +5301,7 @@ msgctxt "Spectrum"
 msgid "Email"
 msgstr "E-mail"
 
-#: configs/spectrum-shell/UtilityPanel.qml:186
+#: configs/spectrum-shell/UtilityPanel.qml:227
 msgctxt "Spectrum"
 msgid "Emoji picker"
 msgstr "Seletor de emoji"
@@ -5280,7 +5336,7 @@ msgctxt "Spectrum"
 msgid "Enter a value and both units"
 msgstr "Insira um valor e as duas unidades"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:27
+#: configs/spectrum-shell/MagnetDownloads.qml:28
 msgctxt "Spectrum"
 msgid "Error"
 msgstr "Erro"
@@ -5320,7 +5376,7 @@ msgctxt "Spectrum"
 msgid "File types"
 msgstr "Tipos de arquivo"
 
-#: configs/spectrum-shell/UtilityPanel.qml:189
+#: configs/spectrum-shell/UtilityPanel.qml:213
 msgctxt "Spectrum"
 msgid "Find files"
 msgstr "Buscar arquivos"
@@ -5330,27 +5386,27 @@ msgctxt "Spectrum"
 msgid "Focus"
 msgstr "Foco"
 
-#: configs/spectrum-shell/UtilityPanel.qml:190
+#: configs/spectrum-shell/UtilityPanel.qml:230
 msgctxt "Spectrum"
 msgid "Focus shell bar"
 msgstr "Focar barra do shell"
 
-#: configs/spectrum-shell/UtilityPanel.qml:192
+#: configs/spectrum-shell/UtilityPanel.qml:232
 msgctxt "Spectrum"
 msgid "Focus window down"
 msgstr "Focar janela abaixo"
 
-#: configs/spectrum-shell/UtilityPanel.qml:193
+#: configs/spectrum-shell/UtilityPanel.qml:233
 msgctxt "Spectrum"
 msgid "Focus window left"
 msgstr "Focar janela à esquerda"
 
-#: configs/spectrum-shell/UtilityPanel.qml:194
+#: configs/spectrum-shell/UtilityPanel.qml:234
 msgctxt "Spectrum"
 msgid "Focus window right"
 msgstr "Focar janela à direita"
 
-#: configs/spectrum-shell/UtilityPanel.qml:195
+#: configs/spectrum-shell/UtilityPanel.qml:235
 msgctxt "Spectrum"
 msgid "Focus window up"
 msgstr "Focar janela acima"
@@ -5385,12 +5441,13 @@ msgctxt "Spectrum"
 msgid "Hero"
 msgstr "Herói"
 
-#: configs/spectrum-shell/UtilityPanel.qml:196
+#: configs/spectrum-shell/UtilityPanel.qml:236
+#: scripts/unified-search-adapter:62
 msgctxt "Spectrum"
 msgid "HotKey"
 msgstr "HotKey"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1255
+#: configs/spectrum-shell/UtilityPanel.qml:1323
 msgctxt "Spectrum"
 msgid "HotKey service returned an invalid response."
 msgstr "O serviço HotKey retornou uma resposta inválida."
@@ -5445,7 +5502,8 @@ msgctxt "Spectrum"
 msgid "LoFi Radio"
 msgstr "Rádio LoFi"
 
-#: configs/spectrum-shell/BreakReminderState.qml:24
+#: configs/spectrum-shell/BreakReminderState.qml:32
+#: configs/spectrum-shell/NightColor.qml:136
 msgctxt "Spectrum"
 msgid "Loading…"
 msgstr "Carregando…"
@@ -5502,62 +5560,62 @@ msgctxt "Spectrum"
 msgid "Monthly"
 msgstr "Mensal"
 
-#: configs/spectrum-shell/UtilityPanel.qml:202
+#: configs/spectrum-shell/UtilityPanel.qml:242
 msgctxt "Spectrum"
 msgid "More widgets"
 msgstr "Mais widgets"
 
-#: configs/spectrum-shell/UtilityPanel.qml:203
+#: configs/spectrum-shell/UtilityPanel.qml:243
 msgctxt "Spectrum"
 msgid "Mouse Settings"
 msgstr "Configurações do mouse"
 
-#: configs/spectrum-shell/UtilityPanel.qml:204
+#: configs/spectrum-shell/UtilityPanel.qml:244
 msgctxt "Spectrum"
 msgid "Move window down"
 msgstr "Mover janela para baixo"
 
-#: configs/spectrum-shell/UtilityPanel.qml:205
+#: configs/spectrum-shell/UtilityPanel.qml:245
 msgctxt "Spectrum"
 msgid "Move window left"
 msgstr "Mover janela para a esquerda"
 
-#: configs/spectrum-shell/UtilityPanel.qml:206
+#: configs/spectrum-shell/UtilityPanel.qml:246
 msgctxt "Spectrum"
 msgid "Move window right"
 msgstr "Mover janela para a direita"
 
-#: configs/spectrum-shell/UtilityPanel.qml:207
+#: configs/spectrum-shell/UtilityPanel.qml:247
 msgctxt "Spectrum"
 msgid "Move window to workspace 1"
 msgstr "Mover janela para a área de trabalho 1"
 
-#: configs/spectrum-shell/UtilityPanel.qml:208
+#: configs/spectrum-shell/UtilityPanel.qml:248
 msgctxt "Spectrum"
 msgid "Move window to workspace 2"
 msgstr "Mover janela para a área de trabalho 2"
 
-#: configs/spectrum-shell/UtilityPanel.qml:209
+#: configs/spectrum-shell/UtilityPanel.qml:249
 msgctxt "Spectrum"
 msgid "Move window to workspace 3"
 msgstr "Mover janela para a área de trabalho 3"
 
-#: configs/spectrum-shell/UtilityPanel.qml:210
+#: configs/spectrum-shell/UtilityPanel.qml:250
 msgctxt "Spectrum"
 msgid "Move window to workspace 4"
 msgstr "Mover janela para a área de trabalho 4"
 
-#: configs/spectrum-shell/UtilityPanel.qml:211
+#: configs/spectrum-shell/UtilityPanel.qml:251
 msgctxt "Spectrum"
 msgid "Move window to workspace 5"
 msgstr "Mover janela para a área de trabalho 5"
 
-#: configs/spectrum-shell/UtilityPanel.qml:212
+#: configs/spectrum-shell/UtilityPanel.qml:252
 msgctxt "Spectrum"
 msgid "Move window to workspace 6"
 msgstr "Mover janela para a área de trabalho 6"
 
-#: configs/spectrum-shell/UtilityPanel.qml:213
+#: configs/spectrum-shell/UtilityPanel.qml:253
 msgctxt "Spectrum"
 msgid "Move window up"
 msgstr "Mover janela para cima"
@@ -5567,7 +5625,7 @@ msgctxt "Spectrum"
 msgid "Multimedia"
 msgstr "Multimídia"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:26
+#: configs/spectrum-shell/MagnetDownloads.qml:27
 msgctxt "Spectrum"
 msgid "Music"
 msgstr "Música"
@@ -5587,12 +5645,12 @@ msgctxt "Spectrum"
 msgid "Needs approval"
 msgstr "Precisa de autorização"
 
-#: configs/spectrum-shell/UtilityPanel.qml:215
+#: configs/spectrum-shell/UtilityPanel.qml:255
 msgctxt "Spectrum"
 msgid "New Questline task"
 msgstr "Nova tarefa do Questline"
 
-#: configs/spectrum-shell/UtilityPanel.qml:216
+#: configs/spectrum-shell/UtilityPanel.qml:256
 msgctxt "Spectrum"
 msgid "Next window"
 msgstr "Próxima janela"
@@ -5623,7 +5681,7 @@ msgctxt "Spectrum"
 msgid "Not set"
 msgstr "Não definido"
 
-#: configs/spectrum-shell/UtilityPanel.qml:217
+#: configs/spectrum-shell/UtilityPanel.qml:258
 msgctxt "Spectrum"
 msgid "Notification history"
 msgstr "Histórico de notificações"
@@ -5653,7 +5711,7 @@ msgctxt "Spectrum"
 msgid "Paid"
 msgstr "Pago"
 
-#: configs/spectrum-shell/BreakReminderState.qml:24
+#: configs/spectrum-shell/BreakReminderState.qml:32
 msgctxt "Spectrum"
 msgid "Paused for your current activity"
 msgstr "Pausado pela sua atividade atual"
@@ -5673,12 +5731,12 @@ msgctxt "Spectrum"
 msgid "Persistent"
 msgstr "Persistente"
 
-#: configs/spectrum-shell/UtilityPanel.qml:219
+#: configs/spectrum-shell/UtilityPanel.qml:260
 msgctxt "Spectrum"
 msgid "Pick colors until Escape"
 msgstr "Selecionar cores até pressionar Escape"
 
-#: configs/spectrum-shell/UtilityPanel.qml:220
+#: configs/spectrum-shell/UtilityPanel.qml:261
 msgctxt "Spectrum"
 msgid "Pin floating window across workspaces"
 msgstr "Fixar janela flutuante em todas as áreas"
@@ -5693,7 +5751,7 @@ msgctxt "Spectrum"
 msgid "Power"
 msgstr "Potência"
 
-#: configs/spectrum-shell/UtilityPanel.qml:221
+#: configs/spectrum-shell/UtilityPanel.qml:262
 msgctxt "Spectrum"
 msgid "Power profiles"
 msgstr "Perfis de energia"
@@ -5708,22 +5766,23 @@ msgctxt "Spectrum"
 msgid "Pressure"
 msgstr "Pressão"
 
-#: configs/spectrum-shell/UtilityPanel.qml:222
+#: configs/spectrum-shell/UtilityPanel.qml:263
 msgctxt "Spectrum"
 msgid "Previous window"
 msgstr "Janela anterior"
 
-#: configs/spectrum-shell/UtilityPanel.qml:223
+#: configs/spectrum-shell/UtilityPanel.qml:264
+#: scripts/unified-search-adapter:36
 msgctxt "Spectrum"
 msgid "Questline"
 msgstr "Questline"
 
-#: configs/spectrum-shell/UtilityPanel.qml:951
+#: configs/spectrum-shell/UtilityPanel.qml:1017
 msgctxt "Spectrum"
 msgid "Questline action failed."
 msgstr "A ação do Questline falhou."
 
-#: configs/spectrum-shell/UtilityPanel.qml:224
+#: configs/spectrum-shell/UtilityPanel.qml:265
 msgctxt "Spectrum"
 msgid "Quick note in Questline"
 msgstr "Nota rápida no Questline"
@@ -5743,7 +5802,7 @@ msgctxt "Spectrum"
 msgid "Reconnecting"
 msgstr "Reconectando"
 
-#: configs/spectrum-shell/BreakReminderState.qml:24
+#: configs/spectrum-shell/BreakReminderState.qml:32
 msgctxt "Spectrum"
 msgid "Reminders are off"
 msgstr "Lembretes desativados"
@@ -5753,22 +5812,22 @@ msgctxt "Spectrum"
 msgid "Required Wayland backend missing"
 msgstr "Motor necessário do Wayland ausente"
 
-#: configs/spectrum-shell/UtilityPanel.qml:225
+#: configs/spectrum-shell/UtilityPanel.qml:266
 msgctxt "Spectrum"
 msgid "Resize window down"
 msgstr "Redimensionar janela para baixo"
 
-#: configs/spectrum-shell/UtilityPanel.qml:226
+#: configs/spectrum-shell/UtilityPanel.qml:267
 msgctxt "Spectrum"
 msgid "Resize window left"
 msgstr "Redimensionar janela para a esquerda"
 
-#: configs/spectrum-shell/UtilityPanel.qml:227
+#: configs/spectrum-shell/UtilityPanel.qml:268
 msgctxt "Spectrum"
 msgid "Resize window right"
 msgstr "Redimensionar janela para a direita"
 
-#: configs/spectrum-shell/UtilityPanel.qml:228
+#: configs/spectrum-shell/UtilityPanel.qml:269
 msgctxt "Spectrum"
 msgid "Resize window up"
 msgstr "Redimensionar janela para cima"
@@ -5814,7 +5873,7 @@ msgctxt "Spectrum"
 msgid "Scientific"
 msgstr "Científica"
 
-#: configs/spectrum-shell/UtilityPanel.qml:231
+#: configs/spectrum-shell/UtilityPanel.qml:272
 msgctxt "Spectrum"
 msgid "Screenshot menu"
 msgstr "Menu de capturas de tela"
@@ -5829,8 +5888,9 @@ msgctxt "Spectrum"
 msgid "Scrolls"
 msgstr "Pergaminhos"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:113
-#: configs/spectrum-shell/MagnetDownloads.qml:158
+#: configs/spectrum-shell/Launcher.qml:236
+#: configs/spectrum-shell/MagnetDownloads.qml:130
+#: configs/spectrum-shell/MagnetDownloads.qml:185
 #: configs/spectrum-shell/WeatherWidgetContent.qml:139
 msgctxt "Spectrum"
 msgid "Search"
@@ -5866,7 +5926,7 @@ msgctxt "Spectrum"
 msgid "Service unavailable"
 msgstr "Serviço indisponível"
 
-#: configs/spectrum-shell/UtilityPanel.qml:232
+#: configs/spectrum-shell/UtilityPanel.qml:273
 msgctxt "Spectrum"
 msgid "Session controls"
 msgstr "Controles da sessão"
@@ -5913,17 +5973,18 @@ msgctxt "Spectrum"
 msgid "Spacious"
 msgstr "Amplo"
 
-#: configs/spectrum-shell/UtilityPanel.qml:233
+#: configs/spectrum-shell/UtilityPanel.qml:274
+#: scripts/unified-search-adapter:64
 msgctxt "Spectrum"
 msgid "SpectrumDrop"
 msgstr "SpectrumDrop"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1186
+#: configs/spectrum-shell/UtilityPanel.qml:1254
 msgctxt "Spectrum"
 msgid "SpectrumDrop returned an invalid response."
 msgstr "O SpectrumDrop retornou uma resposta inválida."
 
-#: configs/spectrum-shell/UtilityPanel.qml:235
+#: configs/spectrum-shell/UtilityPanel.qml:276
 msgctxt "Spectrum"
 msgid "SpectrumOS updates"
 msgstr "Atualizações do SpectrumOS"
@@ -5973,32 +6034,32 @@ msgctxt "Spectrum"
 msgid "Success"
 msgstr "Sucesso"
 
-#: configs/spectrum-shell/UtilityPanel.qml:236
+#: configs/spectrum-shell/UtilityPanel.qml:277
 msgctxt "Spectrum"
 msgid "Switch to workspace 1"
 msgstr "Mudar para a área de trabalho 1"
 
-#: configs/spectrum-shell/UtilityPanel.qml:237
+#: configs/spectrum-shell/UtilityPanel.qml:278
 msgctxt "Spectrum"
 msgid "Switch to workspace 2"
 msgstr "Mudar para a área de trabalho 2"
 
-#: configs/spectrum-shell/UtilityPanel.qml:238
+#: configs/spectrum-shell/UtilityPanel.qml:279
 msgctxt "Spectrum"
 msgid "Switch to workspace 3"
 msgstr "Mudar para a área de trabalho 3"
 
-#: configs/spectrum-shell/UtilityPanel.qml:239
+#: configs/spectrum-shell/UtilityPanel.qml:280
 msgctxt "Spectrum"
 msgid "Switch to workspace 4"
 msgstr "Mudar para a área de trabalho 4"
 
-#: configs/spectrum-shell/UtilityPanel.qml:240
+#: configs/spectrum-shell/UtilityPanel.qml:281
 msgctxt "Spectrum"
 msgid "Switch to workspace 5"
 msgstr "Mudar para a área de trabalho 5"
 
-#: configs/spectrum-shell/UtilityPanel.qml:241
+#: configs/spectrum-shell/UtilityPanel.qml:282
 msgctxt "Spectrum"
 msgid "Switch to workspace 6"
 msgstr "Mudar para a área de trabalho 6"
@@ -6013,7 +6074,7 @@ msgctxt "Spectrum"
 msgid "Syncing"
 msgstr "Sincronizando"
 
-#: configs/spectrum-shell/BreakReminderState.qml:24
+#: configs/spectrum-shell/BreakReminderState.qml:32
 msgctxt "Spectrum"
 msgid "Taking a break"
 msgstr "Fazendo uma pausa"
@@ -6023,7 +6084,7 @@ msgctxt "Spectrum"
 msgid "Tasks"
 msgstr "Tarefas"
 
-#: configs/spectrum-shell/UtilityPanel.qml:242
+#: configs/spectrum-shell/UtilityPanel.qml:283
 msgctxt "Spectrum"
 msgid "Terminal"
 msgstr "Terminal"
@@ -6048,7 +6109,7 @@ msgctxt "Spectrum"
 msgid "Thin"
 msgstr "Fino"
 
-#: configs/spectrum-shell/UtilityPanel.qml:326
+#: configs/spectrum-shell/UtilityPanel.qml:386
 msgctxt "Spectrum"
 msgid "This due item is no longer available. Refresh the dashboard calendar."
 msgstr ""
@@ -6060,7 +6121,7 @@ msgctxt "Spectrum"
 msgid "Time"
 msgstr "Tempo"
 
-#: configs/spectrum-shell/UtilityPanel.qml:243
+#: configs/spectrum-shell/UtilityPanel.qml:284
 msgctxt "Spectrum"
 msgid "Time and region"
 msgstr "Hora e região"
@@ -6070,12 +6131,12 @@ msgctxt "Spectrum"
 msgid "Title"
 msgstr "Título"
 
-#: configs/spectrum-shell/UtilityPanel.qml:244
+#: configs/spectrum-shell/UtilityPanel.qml:286
 msgctxt "Spectrum"
 msgid "Toggle floating window"
 msgstr "Alternar janela flutuante"
 
-#: configs/spectrum-shell/UtilityPanel.qml:245
+#: configs/spectrum-shell/UtilityPanel.qml:287
 msgctxt "Spectrum"
 msgid "Toggle fullscreen"
 msgstr "Alternar tela cheia"
@@ -6105,7 +6166,7 @@ msgctxt "Spectrum"
 msgid "Uncategorized"
 msgstr "Sem categoria"
 
-#: configs/spectrum-shell/UtilityPanel.qml:247
+#: configs/spectrum-shell/UtilityPanel.qml:291
 msgctxt "Spectrum"
 msgid "UniversalKVM"
 msgstr "UniversalKVM"
@@ -6130,7 +6191,7 @@ msgctxt "Spectrum"
 msgid "Videos"
 msgstr "Vídeos"
 
-#: configs/spectrum-shell/UtilityPanel.qml:886
+#: configs/spectrum-shell/UtilityPanel.qml:947
 msgctxt "Spectrum"
 msgid "Wait for the current operation to finish."
 msgstr "Aguarde a operação atual terminar."
@@ -6185,22 +6246,22 @@ msgctxt "Spectrum"
 msgid "   ·   Remote control: "
 msgstr "   · Controle remoto: "
 
-#: configs/spectrum-shell/UpdatePanel.qml:148
+#: configs/spectrum-shell/UpdatePanel.qml:152
 msgctxt "Spectrum"
 msgid " SpectrumOS package update(s) ready on Stable."
 msgstr " atualização(ões) de pacotes SpectrumOS disponíveis no Stable."
 
-#: configs/spectrum-shell/QuestlineHero.qml:64
+#: configs/spectrum-shell/QuestlineHero.qml:66
 msgctxt "Spectrum"
 msgid " XP to level "
 msgstr " XP para o nível "
 
-#: configs/spectrum-shell/QuestlineHero.qml:64
+#: configs/spectrum-shell/QuestlineHero.qml:66
 msgctxt "Spectrum"
 msgid " XP · "
 msgstr " XP · "
 
-#: configs/spectrum-shell/QuestlineCalendar.qml:190
+#: configs/spectrum-shell/QuestlineCalendar.qml:284
 msgctxt "Spectrum"
 msgid " due"
 msgstr " com vencimento"
@@ -6215,7 +6276,7 @@ msgctxt "Spectrum"
 msgid "Color copied"
 msgstr "Cor copiada"
 
-#: configs/spectrum-shell/QuestlineCalendar.qml:199
+#: configs/spectrum-shell/QuestlineCalendar.qml:293
 msgctxt "Spectrum"
 msgid "Could not load Questline due dates."
 msgstr "Não foi possível carregar os vencimentos do Questline."
@@ -6254,7 +6315,7 @@ msgctxt "Spectrum"
 msgid "Look at something about 6 metres away for 20 seconds."
 msgstr "Olhe para algo a cerca de 6 metros de distância por 20 segundos."
 
-#: configs/spectrum-shell/QuestlineCalendar.qml:200
+#: configs/spectrum-shell/QuestlineCalendar.qml:294
 msgctxt "Spectrum"
 msgid "No tasks or steps due on this day."
 msgstr "Nenhuma tarefa ou etapa vence neste dia."
@@ -6264,7 +6325,7 @@ msgctxt "Spectrum"
 msgid "Questline Focus"
 msgstr "Foco do Questline"
 
-#: configs/spectrum-shell/QuestlineCalendar.qml:199
+#: configs/spectrum-shell/QuestlineCalendar.qml:293
 msgctxt "Spectrum"
 msgid "Questline due dates are unavailable."
 msgstr "Os vencimentos do Questline estão indisponíveis."
@@ -6289,22 +6350,22 @@ msgctxt "Spectrum"
 msgid "Send failed: "
 msgstr "Falha ao enviar: "
 
-#: configs/spectrum-shell/UpdatePanel.qml:149
+#: configs/spectrum-shell/UpdatePanel.qml:153
 msgctxt "Spectrum"
 msgid "SpectrumOS packages are up to date on Stable."
 msgstr "Os pacotes do SpectrumOS estão atualizados no Stable."
 
-#: configs/spectrum-shell/UpdatePanel.qml:146
+#: configs/spectrum-shell/UpdatePanel.qml:150
 msgctxt "Spectrum"
 msgid "Stable check runs shortly."
 msgstr "A verificação do Stable começará em breve."
 
-#: configs/spectrum-shell/UpdatePanel.qml:145
+#: configs/spectrum-shell/UpdatePanel.qml:149
 msgctxt "Spectrum"
 msgid "Stable check unavailable. Try Check again."
 msgstr "Verificação do Stable indisponível. Clique em Verificar novamente."
 
-#: configs/spectrum-shell/UpdatePanel.qml:147
+#: configs/spectrum-shell/UpdatePanel.qml:151
 msgctxt "Spectrum"
 msgid "Stable notifications require the SpectrumOS Stable repository."
 msgstr "As notificações do Stable exigem o repositório Stable do SpectrumOS."
@@ -6385,7 +6446,7 @@ msgctxt "Weather"
 msgid "Variable"
 msgstr "Variável"
 
-#: configs/spectrum-shell/QuestlineHero.qml:113
+#: configs/spectrum-shell/QuestlineHero.qml:115
 msgctxt "Spectrum"
 msgid " day streak · Best "
 msgstr " dias seguidos · Melhor "
@@ -6395,17 +6456,17 @@ msgctxt "Spectrum"
 msgid " minutes"
 msgstr " minutos"
 
-#: configs/spectrum-shell/QuestlineHero.qml:112
+#: configs/spectrum-shell/QuestlineHero.qml:114
 msgctxt "Spectrum"
 msgid " scrolls written\n"
 msgstr " pergaminhos escritos\n"
 
-#: configs/spectrum-shell/QuestlineHero.qml:111
+#: configs/spectrum-shell/QuestlineHero.qml:113
 msgctxt "Spectrum"
 msgid " tasks completed\n"
 msgstr " tarefas concluídas\n"
 
-#: configs/spectrum-shell/UtilityPanel.qml:610
+#: configs/spectrum-shell/UtilityPanel.qml:668
 msgctxt "Spectrum"
 msgid "Account: "
 msgstr "Conta: "
@@ -6415,7 +6476,7 @@ msgctxt "Spectrum"
 msgid "Add sequence and register shortcut"
 msgstr "Adicionar sequência e registrar atalho"
 
-#: configs/spectrum-shell/UtilityPanel.qml:610
+#: configs/spectrum-shell/UtilityPanel.qml:668
 msgctxt "Spectrum"
 msgid "Category: "
 msgstr "Categoria: "
@@ -6430,12 +6491,12 @@ msgctxt "Spectrum"
 msgid "Choose files to send"
 msgstr "Escolher arquivos para enviar"
 
-#: configs/spectrum-shell/QuestlineHero.qml:109
+#: configs/spectrum-shell/QuestlineHero.qml:111
 msgctxt "Spectrum"
 msgid "Choose your specialization in Questline"
 msgstr "Escolha sua especialização no Questline"
 
-#: configs/spectrum-shell/QuestlineHero.qml:108
+#: configs/spectrum-shell/QuestlineHero.qml:110
 msgctxt "Spectrum"
 msgid "Class details are unavailable in this Questline version."
 msgstr ""
@@ -6446,13 +6507,13 @@ msgctxt "Spectrum"
 msgid "Clear the form for a new sequence"
 msgstr "Limpar o formulário para uma nova sequência"
 
-#: configs/spectrum-shell/UtilityPanel.qml:606
+#: configs/spectrum-shell/UtilityPanel.qml:664
 msgctxt "Spectrum"
 msgid "Default account"
 msgstr "Conta padrão"
 
 #: configs/spectrum-shell/QuestlineEntryEditor.qml:44
-#: configs/spectrum-shell/UtilityPanel.qml:607
+#: configs/spectrum-shell/UtilityPanel.qml:665
 msgctxt "Spectrum"
 msgid "Default category"
 msgstr "Categoria padrão"
@@ -6462,7 +6523,7 @@ msgctxt "Spectrum"
 msgid "Describe the schedule"
 msgstr "Descreva a programação"
 
-#: configs/spectrum-shell/QuestlineHero.qml:114
+#: configs/spectrum-shell/QuestlineHero.qml:116
 msgctxt "Spectrum"
 msgid "Hero since "
 msgstr "Herói desde "
@@ -6491,6 +6552,7 @@ msgid "Receive for "
 msgstr "Receber por "
 
 #: configs/spectrum-shell/HotKeyEditor.qml:190
+#: configs/spectrum-shell/WebApps.qml:289
 msgctxt "Spectrum"
 msgid "Save changes"
 msgstr "Salvar alterações"
@@ -6500,7 +6562,7 @@ msgctxt "Spectrum"
 msgid "Stop receiving"
 msgstr "Parar de receber"
 
-#: configs/spectrum-shell/UtilityPanel.qml:611
+#: configs/spectrum-shell/UtilityPanel.qml:669
 msgctxt "Spectrum"
 msgid "To account: "
 msgstr "Conta de destino: "
@@ -6515,7 +6577,7 @@ msgctxt "Spectrum"
 msgid "Unfiled / no campaign"
 msgstr "Sem categoria / sem campanha"
 
-#: configs/spectrum-shell/QuestlineHero.qml:109
+#: configs/spectrum-shell/QuestlineHero.qml:111
 msgctxt "Spectrum"
 msgid "Unlocks at level 10"
 msgstr "Desbloqueia no nível 10"
@@ -6525,7 +6587,7 @@ msgctxt "Spectrum"
 msgid "YYYY-MM-DD"
 msgstr "AAAA-MM-DD"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2134
+#: configs/spectrum-shell/UtilityPanel.qml:2256
 msgctxt "Calendar"
 msgid "F"
 msgstr "Se"
@@ -6535,7 +6597,7 @@ msgctxt "Calendar"
 msgid "Fri"
 msgstr "Sex"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2134
+#: configs/spectrum-shell/UtilityPanel.qml:2256
 msgctxt "Calendar"
 msgid "M"
 msgstr "S"
@@ -6545,7 +6607,7 @@ msgctxt "Calendar"
 msgid "Mon"
 msgstr "Seg"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2134
+#: configs/spectrum-shell/UtilityPanel.qml:2256
 msgctxt "Calendar"
 msgid "Sa"
 msgstr "Sá"
@@ -6555,7 +6617,7 @@ msgctxt "Calendar"
 msgid "Sat"
 msgstr "Sáb"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2134
+#: configs/spectrum-shell/UtilityPanel.qml:2256
 msgctxt "Calendar"
 msgid "Su"
 msgstr "Do"
@@ -6565,7 +6627,7 @@ msgctxt "Calendar"
 msgid "Sun"
 msgstr "Dom"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2134
+#: configs/spectrum-shell/UtilityPanel.qml:2256
 msgctxt "Calendar"
 msgid "Th"
 msgstr "Qi"
@@ -6575,7 +6637,7 @@ msgctxt "Calendar"
 msgid "Thu"
 msgstr "Qui"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2134
+#: configs/spectrum-shell/UtilityPanel.qml:2256
 msgctxt "Calendar"
 msgid "Tu"
 msgstr "Te"
@@ -6585,7 +6647,7 @@ msgctxt "Calendar"
 msgid "Tue"
 msgstr "Ter"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2134
+#: configs/spectrum-shell/UtilityPanel.qml:2256
 msgctxt "Calendar"
 msgid "W"
 msgstr "Qu"
@@ -6660,9 +6722,10 @@ msgctxt "Spectrum"
 msgid "Key sequence"
 msgstr "Sequência de teclas"
 
-#: configs/spectrum-shell/BarControls.qml:29
-#: configs/spectrum-shell/shell.qml:2362
-#: configs/spectrum-shell/VerticalBar.qml:516
+#: configs/spectrum-shell/BarControls.qml:31
+#: configs/spectrum-shell/MultimediaBar.qml:197
+#: configs/spectrum-shell/shell.qml:2496
+#: configs/spectrum-shell/VerticalBar.qml:541
 msgctxt "Spectrum"
 msgid "More bar controls"
 msgstr "Mais controles da barra"
@@ -6995,8 +7058,8 @@ msgctxt "Spectrum"
 msgid "Graphics"
 msgstr "Gráficos"
 
-#: configs/spectrum-shell/BarControls.qml:22
-#: configs/spectrum-shell/BarControls.qml:36 installer/live-shell.qml:121
+#: configs/spectrum-shell/BarControls.qml:24
+#: configs/spectrum-shell/BarControls.qml:38 installer/live-shell.qml:121
 #: installer/spectrum-installer:117 installer/spectrum-live-welcome:63
 msgctxt "Spectrum"
 msgid "Install SpectrumOS"
@@ -7677,13 +7740,13 @@ msgctxt "Spectrum"
 msgid "SpectrumOS packages"
 msgstr "Pacotes do SpectrumOS"
 
-#: configs/spectrum-shell/UtilityPanel.qml:2532
+#: configs/spectrum-shell/UtilityPanel.qml:2666
 msgctxt "Spectrum"
 msgid " days in a row"
 msgstr " dias seguidos"
 
-#: configs/spectrum-shell/BreakReminderState.qml:24
-#: configs/spectrum-shell/MagnetDownloads.qml:345
+#: configs/spectrum-shell/BreakReminderState.qml:32
+#: configs/spectrum-shell/MagnetDownloads.qml:374
 msgctxt "Spectrum"
 msgid " min remaining"
 msgstr " min restantes"
@@ -7712,7 +7775,7 @@ msgctxt "Spectrum"
 msgid "Add weather location"
 msgstr "Adicionar local do clima"
 
-#: configs/spectrum-shell/BreakReminderState.qml:24
+#: configs/spectrum-shell/BreakReminderState.qml:32
 msgctxt "Spectrum"
 msgid "Break · "
 msgstr "Pausa · "
@@ -7737,17 +7800,17 @@ msgctxt "Spectrum"
 msgid "Could not save this city. Try again."
 msgstr "Não foi possível salvar esta cidade. Tente novamente."
 
-#: configs/spectrum-shell/UtilityPanel.qml:2548
+#: configs/spectrum-shell/UtilityPanel.qml:2682
 msgctxt "Spectrum"
 msgid "Delete sidequest"
 msgstr "Excluir missão secundária"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1823
+#: configs/spectrum-shell/UtilityPanel.qml:1945
 msgctxt "Spectrum"
 msgid "Discard draft: "
 msgstr "Descartar rascunho: "
 
-#: configs/spectrum-shell/UtilityPanel.qml:2538
+#: configs/spectrum-shell/UtilityPanel.qml:2672
 msgctxt "Spectrum"
 msgid "Edit sidequest"
 msgstr "Editar missão secundária"
@@ -7759,12 +7822,12 @@ msgstr ""
 "A identidade mudou. Verifique o outro computador, remova o pareamento e "
 "pareie novamente."
 
-#: configs/spectrum-shell/UtilityPanel.qml:199
+#: configs/spectrum-shell/UtilityPanel.qml:239
 msgctxt "Spectrum"
 msgid "Lock computer"
 msgstr "Bloquear computador"
 
-#: configs/spectrum-shell/UtilityPanel.qml:201
+#: configs/spectrum-shell/UtilityPanel.qml:241
 msgctxt "Spectrum"
 msgid "Monitor screenshot"
 msgstr "Captura de tela do monitor"
@@ -7774,7 +7837,7 @@ msgctxt "Spectrum"
 msgid "No cities found. Try another search."
 msgstr "Nenhuma cidade encontrada. Tente outra busca."
 
-#: configs/spectrum-shell/UtilityPanel.qml:1709
+#: configs/spectrum-shell/UtilityPanel.qml:1831
 msgctxt "Spectrum"
 msgid "No results"
 msgstr "Nenhum resultado"
@@ -7826,7 +7889,7 @@ msgctxt "Spectrum"
 msgid "Remote control"
 msgstr "Controle remoto"
 
-#: configs/spectrum-shell/UtilityPanel.qml:1558
+#: configs/spectrum-shell/UtilityPanel.qml:1680
 msgctxt "Spectrum"
 msgid "Search all Questline…"
 msgstr "Buscar em todo o Questline…"
@@ -7842,7 +7905,7 @@ msgctxt "Spectrum"
 msgid "Snooze 10 minutes"
 msgstr "Adiar por 10 minutos"
 
-#: configs/spectrum-shell/BreakReminderState.qml:24
+#: configs/spectrum-shell/BreakReminderState.qml:32
 msgctxt "Spectrum"
 msgid "Starting in a moment…"
 msgstr "Iniciando em instantes…"
@@ -7857,12 +7920,12 @@ msgctxt "Spectrum"
 msgid "This computer is being controlled remotely"
 msgstr "Este computador está sendo controlado remotamente"
 
-#: configs/spectrum-shell/UtilityPanel.qml:459
+#: configs/spectrum-shell/UtilityPanel.qml:519
 msgctxt "Spectrum"
 msgid "This step's task is no longer available."
 msgstr "A tarefa desta etapa não está mais disponível."
 
-#: configs/spectrum-shell/UtilityPanel.qml:250
+#: configs/spectrum-shell/UtilityPanel.qml:295
 msgctxt "Spectrum"
 msgid "Window screenshot"
 msgstr "Captura de tela da janela"
@@ -7927,7 +7990,7 @@ msgctxt "Spectrum"
 msgid "Free"
 msgstr "Grátis"
 
-#: configs/spectrum-shell/BarWidget.qml:121
+#: configs/spectrum-shell/BarWidget.qml:118
 msgctxt "Spectrum"
 msgid "IGOR WARDROBE"
 msgstr "GUARDA-ROUPA DO IGOR"
@@ -7937,7 +8000,8 @@ msgctxt "Spectrum"
 msgid "Igor outfit settings are unavailable."
 msgstr "As configurações de trajes do Igor estão indisponíveis."
 
-#: configs/spectrum-shell/WidgetActions.qml:12
+#: configs/spectrum-shell/WidgetActions.qml:13
+#: scripts/unified-search-adapter:73
 msgctxt "Spectrum"
 msgid "Igor wardrobe"
 msgstr "Guarda-roupa do Igor"
@@ -8165,7 +8229,7 @@ msgid "You can install SpectrumOS at any time using the button on the bar."
 msgstr ""
 "Você pode instalar o SpectrumOS a qualquer momento usando o botão na barra."
 
-#: configs/spectrum-shell/UtilityPanel.qml:3186
+#: configs/spectrum-shell/UtilityPanel.qml:3382
 msgctxt "Spectrum"
 msgid "Password copied"
 msgstr "Senha copiada"
@@ -8204,116 +8268,117 @@ msgstr ""
 "Taxas de câmbio indisponíveis. Conecte-se à internet para salvar taxas e "
 "usá-las sem conexão."
 
-#: configs/spectrum-shell/MagnetDownloads.qml:212
+#: configs/spectrum-shell/Launcher.qml:328
+#: configs/spectrum-shell/MagnetDownloads.qml:239
 msgctxt "Spectrum"
 msgid " results"
 msgstr " resultados"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:260
+#: configs/spectrum-shell/MagnetDownloads.qml:287
 msgctxt "Spectrum"
 msgid " seeders"
 msgstr " semeadores"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:269
+#: configs/spectrum-shell/MagnetDownloads.qml:296
 msgctxt "Spectrum"
 msgid "Added"
 msgstr "Adicionado"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:26
+#: configs/spectrum-shell/MagnetDownloads.qml:27
 msgctxt "Spectrum"
 msgid "Anime"
 msgstr "Anime"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:379
+#: configs/spectrum-shell/MagnetDownloads.qml:421
 msgctxt "Spectrum"
 msgid "Confirm removal"
 msgstr "Confirmar remoção"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:72
-#: configs/spectrum-shell/MagnetDownloads.qml:86
-#: configs/spectrum-shell/MagnetDownloads.qml:87
+#: configs/spectrum-shell/MagnetDownloads.qml:85
+#: configs/spectrum-shell/MagnetDownloads.qml:99
+#: configs/spectrum-shell/MagnetDownloads.qml:100
 msgctxt "Spectrum"
 msgid "Could not contact Magnet"
 msgstr "Não foi possível conectar ao Magnet"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:158
-#: configs/spectrum-shell/MagnetDownloads.qml:269
+#: configs/spectrum-shell/MagnetDownloads.qml:185
+#: configs/spectrum-shell/MagnetDownloads.qml:296
 msgctxt "Spectrum"
 msgid "Download"
 msgstr "Baixar"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:78
+#: configs/spectrum-shell/MagnetDownloads.qml:91
 msgctxt "Spectrum"
 msgid "Download added. It will continue in the background."
 msgstr "Download adicionado. Ele continuará em segundo plano."
 
-#: configs/spectrum-shell/MagnetDownloads.qml:286
+#: configs/spectrum-shell/MagnetDownloads.qml:313
 msgctxt "Spectrum"
 msgid "Downloads continue when this panel closes."
 msgstr "Os downloads continuam quando este painel é fechado."
 
-#: configs/spectrum-shell/MagnetDownloads.qml:26
+#: configs/spectrum-shell/MagnetDownloads.qml:27
 msgctxt "Spectrum"
 msgid "Games"
 msgstr "Jogos"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:286
+#: configs/spectrum-shell/MagnetDownloads.qml:313
 msgctxt "Spectrum"
 msgid "Install Magnet to search and download torrents."
 msgstr "Instale o Magnet para buscar e baixar torrents."
 
-#: configs/spectrum-shell/MagnetDownloads.qml:81
+#: configs/spectrum-shell/MagnetDownloads.qml:94
 msgctxt "Spectrum"
 msgid "Invalid response from Magnet"
 msgstr "Resposta inválida do Magnet"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:101
+#: configs/spectrum-shell/MagnetDownloads.qml:118
 msgctxt "Spectrum"
 msgid "Invalid search response from Magnet"
 msgstr "Resposta de busca inválida do Magnet"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:26
+#: configs/spectrum-shell/MagnetDownloads.qml:27
 msgctxt "Spectrum"
 msgid "Movies"
 msgstr "Filmes"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:423
+#: configs/spectrum-shell/MagnetDownloads.qml:466
 msgctxt "Spectrum"
 msgid "No downloads yet. Use the Search tab to add one."
 msgstr "Ainda não há downloads. Use a aba Buscar para adicionar um."
 
-#: configs/spectrum-shell/MagnetDownloads.qml:212
+#: configs/spectrum-shell/MagnetDownloads.qml:239
 msgctxt "Spectrum"
 msgid "No results found. Try another search or category."
 msgstr "Nenhum resultado encontrado. Tente outra busca ou categoria."
 
-#: configs/spectrum-shell/MagnetDownloads.qml:131
+#: configs/spectrum-shell/MagnetDownloads.qml:158
 msgctxt "Spectrum"
 msgid "Open terminal"
 msgstr "Abrir terminal"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:26
+#: configs/spectrum-shell/MagnetDownloads.qml:27
 msgctxt "Spectrum"
 msgid "Other"
 msgstr "Outros"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:433
+#: configs/spectrum-shell/MagnetDownloads.qml:476
 msgctxt "Spectrum"
 msgid "Removing a download keeps its files."
 msgstr "Remover um download mantém seus arquivos."
 
-#: configs/spectrum-shell/MagnetDownloads.qml:292
+#: configs/spectrum-shell/MagnetDownloads.qml:319
 msgctxt "Spectrum"
 msgid "Resume saved"
 msgstr "Retomar salvos"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:98
-#: configs/spectrum-shell/MagnetDownloads.qml:105
+#: configs/spectrum-shell/MagnetDownloads.qml:115
+#: configs/spectrum-shell/MagnetDownloads.qml:122
 msgctxt "Spectrum"
 msgid "Search failed"
 msgstr "A busca falhou"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:212
+#: configs/spectrum-shell/MagnetDownloads.qml:239
 msgctxt "Spectrum"
 msgid ""
 "Search here to download without opening the terminal. Leave the search empty"
@@ -8327,12 +8392,12 @@ msgctxt "Spectrum"
 msgid "Search torrents or paste a magnet link"
 msgstr "Busque torrents ou cole um link magnet"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:212
+#: configs/spectrum-shell/MagnetDownloads.qml:239
 msgctxt "Spectrum"
 msgid "Searching sources… This may take up to 45 seconds."
 msgstr "Buscando nas fontes… Isso pode levar até 45 segundos."
 
-#: configs/spectrum-shell/MagnetDownloads.qml:286
+#: configs/spectrum-shell/MagnetDownloads.qml:313
 msgctxt "Spectrum"
 msgid ""
 "The download service is idle. Search to add a download, or resume saved "
@@ -8341,27 +8406,27 @@ msgstr ""
 "O serviço de downloads está inativo. Busque para adicionar um download ou "
 "retome os downloads salvos."
 
-#: configs/spectrum-shell/MagnetDownloads.qml:221
+#: configs/spectrum-shell/MagnetDownloads.qml:248
 msgctxt "Spectrum"
 msgid "Unavailable sources: "
 msgstr "Fontes indisponíveis: "
 
-#: configs/spectrum-shell/MagnetDownloads.qml:27
+#: configs/spectrum-shell/MagnetDownloads.qml:28
 msgctxt "Spectrum"
 msgid "Finding peers"
 msgstr "Buscando pares"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:27
+#: configs/spectrum-shell/MagnetDownloads.qml:28
 msgctxt "Spectrum"
 msgid "Seeding"
 msgstr "Semeando"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:27
+#: configs/spectrum-shell/MagnetDownloads.qml:28
 msgctxt "Spectrum"
 msgid "Finished"
 msgstr "Concluído"
 
-#: configs/spectrum-shell/UtilityPanel.qml:200
+#: configs/spectrum-shell/UtilityPanel.qml:240
 msgctxt "Spectrum"
 msgid "Magnet"
 msgstr "Magnet"
@@ -8430,23 +8495,23 @@ msgctxt "Spectrum"
 msgid "View settings"
 msgstr "Ver configurações"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:395
+#: configs/spectrum-shell/MagnetDownloads.qml:438
 msgctxt "Spectrum"
 msgid "Confirm file deletion"
 msgstr "Confirmar exclusão de arquivos"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:395
+#: configs/spectrum-shell/MagnetDownloads.qml:438
 msgctxt "Spectrum"
 msgid "Delete files"
 msgstr "Excluir arquivos"
 
-#: configs/spectrum-shell/MagnetDownloads.qml:412
+#: configs/spectrum-shell/MagnetDownloads.qml:455
 msgctxt "Spectrum"
 msgid ""
 "This permanently deletes the downloaded files and removes the download."
 msgstr "Isso exclui permanentemente os arquivos baixados e remove o download."
 
-#: configs/spectrum-shell/MagnetDownloads.qml:170
+#: configs/spectrum-shell/MagnetDownloads.qml:197
 msgctxt "Spectrum"
 msgid "Top 100"
 msgstr "Top 100"
@@ -8575,7 +8640,7 @@ msgstr ""
 "A hora automática sincroniza o relógio. O fuso horário é configurado "
 "separadamente."
 
-#: configs/spectrum-shell/BarWidget.qml:680
+#: configs/spectrum-shell/BarWidget.qml:686
 msgctxt "Spectrum"
 msgid "Change password"
 msgstr "Alterar senha"
@@ -8599,7 +8664,7 @@ msgctxt "Spectrum"
 msgid "Detecting time zone…"
 msgstr "Detectando fuso horário…"
 
-#: configs/spectrum-shell/BarWidget.qml:513
+#: configs/spectrum-shell/BarWidget.qml:519
 msgctxt "Spectrum"
 msgid "Saved connection settings"
 msgstr "Configurações de conexões salvas"
@@ -8625,3 +8690,899 @@ msgid ""
 msgstr ""
 "Usa seu IP público pelo ipapi.co. Com uma VPN, a localização detectada pode "
 "ser a do servidor. Selecione Aplicar para confirmar."
+
+#: configs/spectrum-shell/ControlCenter.qml:229
+msgctxt "Spectrum"
+msgid "Bottom bar"
+msgstr "Barra inferior"
+
+#: configs/spectrum-shell/ControlCenter.qml:231
+msgctxt "Spectrum"
+msgid "Right bar"
+msgstr "Barra direita"
+
+#: configs/spectrum-shell/DisplayScaleControl.qml:40
+msgctxt "Spectrum"
+msgid "Scale options match the current display mode."
+msgstr "As opções de escala correspondem ao modo atual da tela."
+
+#: configs/spectrum-shell/BreakReminderState.qml:32
+msgctxt "Spectrum"
+msgid "Break snoozed"
+msgstr "Pausa adiada"
+
+#: configs/spectrum-shell/BreakReminderState.qml:32
+msgctxt "Spectrum"
+msgid "Break starts in "
+msgstr "A pausa começa em "
+
+#: scripts/spectrum-breaks:51
+msgctxt "Spectrum"
+msgid "Break starts in 10 seconds"
+msgstr "A pausa começa em 10 segundos"
+
+#: configs/spectrum-shell/BreakReminders.qml:95
+msgctxt "Spectrum"
+msgid ""
+"Enforced breaks block mouse and keyboard for three minutes, including during"
+" calls. A warning appears 10 seconds before each break. Snooze for 5, 10 or "
+"30 minutes, up to twice per break. Otherwise, games, calls and Do Not "
+"Disturb pause reminders."
+msgstr ""
+"As pausas obrigatórias bloqueiam o mouse e o teclado por três minutos, "
+"inclusive durante chamadas. Um aviso aparece 10 segundos antes de cada "
+"pausa. Você pode adiá-la por 5, 10 ou 30 minutos, até duas vezes por pausa. "
+"Com esta opção desativada, jogos, chamadas e Não perturbe suspendem os "
+"lembretes."
+
+#: configs/spectrum-shell/BreakReminders.qml:68
+msgctxt "Spectrum"
+msgid "Enforced breaks: off"
+msgstr "Pausas obrigatórias: desativadas"
+
+#: configs/spectrum-shell/BreakReminders.qml:68
+msgctxt "Spectrum"
+msgid "Enforced breaks: on"
+msgstr "Pausas obrigatórias: ativadas"
+
+#: configs/spectrum-shell/BreakOverlay.qml:60
+msgctxt "Spectrum"
+msgid "Mouse and keyboard return when the timer finishes."
+msgstr "O mouse e o teclado voltam a funcionar quando o tempo termina."
+
+#: scripts/spectrum-breaks:52
+msgctxt "Spectrum"
+msgid "Mouse and keyboard will pause for three minutes."
+msgstr "O mouse e o teclado serão pausados por três minutos."
+
+#: scripts/spectrum-breaks:53
+msgctxt "Spectrum"
+msgid "No snoozes remaining."
+msgstr "Não é possível adiar esta pausa novamente."
+
+#: configs/spectrum-shell/BreakOverlay.qml:54
+msgctxt "Spectrum"
+msgid "Rest your eyes, stretch and change position."
+msgstr "Descanse os olhos, alongue-se e mude de posição."
+
+#: configs/spectrum-shell/BreakReminders.qml:83 scripts/spectrum-breaks:50
+msgctxt "Spectrum"
+msgid "Snooze"
+msgstr "Adiar"
+
+#: configs/spectrum-shell/BreakOverlay.qml:42
+msgctxt "Spectrum"
+msgid "Time for a break"
+msgstr "Hora de uma pausa"
+
+#: scripts/spectrum-breaks:53
+msgctxt "Spectrum"
+msgid "snoozes remaining."
+msgstr "adiamentos restantes."
+
+#: configs/spectrum-shell/BreakReminders.qml:96
+msgctxt "Spectrum"
+msgid ""
+"Blocks input for 3 minutes.\n"
+"10-second warning. Snooze twice."
+msgstr ""
+"Bloqueia mouse e teclado por 3 minutos.\n"
+"Aviso 10 s antes. Pode adiar duas vezes."
+
+#: configs/spectrum-shell/ControlCenter.qml:280
+msgctxt "Spectrum"
+msgid "Gamemode: off"
+msgstr "Modo jogo: desativado"
+
+#: configs/spectrum-shell/ControlCenter.qml:280
+msgctxt "Spectrum"
+msgid "Gamemode: on"
+msgstr "Modo jogo: ativado"
+
+#: configs/spectrum-shell/UtilityPanel.qml:288
+msgctxt "Spectrum"
+msgid "Toggle gamemode"
+msgstr "Ativar ou desativar modo jogo"
+
+#: configs/spectrum-shell/UtilityPanel.qml:1563
+msgctxt "Spectrum"
+msgid "No matching shortcuts"
+msgstr "Nenhum atalho encontrado"
+
+#: configs/spectrum-shell/UtilityPanel.qml:1422
+msgctxt "Spectrum"
+msgid "Search shortcuts or keys"
+msgstr "Buscar atalhos ou teclas"
+
+#: configs/spectrum-shell/WebApps.qml:203
+msgctxt "Spectrum"
+msgid "App name"
+msgstr "Nome do app"
+
+#: configs/spectrum-shell/WebApps.qml:190
+msgctxt "Spectrum"
+msgid "Change icon"
+msgstr "Alterar ícone"
+
+#: configs/spectrum-shell/WebApps.qml:111
+msgctxt "Spectrum"
+msgid "Choose a web app icon"
+msgstr "Escolha um ícone para o app web"
+
+#: configs/spectrum-shell/WebApps.qml:78
+msgctxt "Spectrum"
+msgid "Could not complete the web app operation."
+msgstr "Não foi possível concluir a operação do app web."
+
+#: configs/spectrum-shell/WebApps.qml:106
+msgctxt "Spectrum"
+msgid "Could not start the Web Apps helper."
+msgstr "Não foi possível iniciar o auxiliar de Apps web."
+
+#: configs/spectrum-shell/WebApps.qml:289
+msgctxt "Spectrum"
+msgid "Create web app"
+msgstr "Criar app web"
+
+#: configs/spectrum-shell/WebApps.qml:112
+msgctxt "Spectrum"
+msgid "Images (*.png *.jpg *.jpeg *.webp *.ico *.svg)"
+msgstr "Imagens (*.png *.jpg *.jpeg *.webp *.ico *.svg)"
+
+#: configs/spectrum-shell/WebApps.qml:148
+msgctxt "Spectrum"
+msgid "Inspecting website…"
+msgstr "Verificando site…"
+
+#: configs/spectrum-shell/WebApps.qml:309
+msgctxt "Spectrum"
+msgid "No web apps yet. Enter a URL to get started."
+msgstr "Você ainda não tem apps web. Insira uma URL para começar."
+
+#: configs/spectrum-shell/WebApps.qml:206
+msgctxt "Spectrum"
+msgid "Other allowed domains, separated by commas"
+msgstr "Outros domínios permitidos, separados por vírgulas"
+
+#: configs/spectrum-shell/WebApps.qml:148
+msgctxt "Spectrum"
+msgid "Preview website"
+msgstr "Prévia do site"
+
+#: configs/spectrum-shell/WebApps.qml:366
+msgctxt "Spectrum"
+msgid "Remove this app and its saved sign-in data?"
+msgstr "Remover este app e os dados de login salvos?"
+
+#: configs/spectrum-shell/WebApps.qml:70
+msgctxt "Spectrum"
+msgid "The Web Apps helper did not respond. Try again."
+msgstr "O auxiliar de Apps web não respondeu. Tente novamente."
+
+#: configs/spectrum-shell/WebApps.qml:96
+msgctxt "Spectrum"
+msgid "The Web Apps helper returned an invalid response."
+msgstr "O auxiliar de Apps web retornou uma resposta inválida."
+
+#: configs/spectrum-shell/WebApps.qml:216
+msgctxt "Spectrum"
+msgid ""
+"The main domain and its subdomains stay in the app. Other links open in your"
+" browser. Add sign-in domains here if needed."
+msgstr ""
+"O domínio principal e seus subdomínios ficam no app. Outros links abrem no "
+"navegador. Adicione aqui os domínios de login, se necessário."
+
+#: configs/spectrum-shell/WebApps.qml:117
+msgctxt "Spectrum"
+msgid "Turn a website into an app with its own sign-in session."
+msgstr "Transforme um site em um app com sua própria sessão."
+
+#: configs/spectrum-shell/UtilityPanel.qml:294
+#: configs/spectrum-shell/UtilityPanel.qml:1397
+#: configs/spectrum-shell/WidgetActions.qml:9
+#: scripts/unified-search-adapter:54
+msgctxt "Spectrum"
+msgid "Web Apps"
+msgstr "Apps web"
+
+#: configs/spectrum-shell/WebApps.qml:302
+msgctxt "Spectrum"
+msgid "Your web apps"
+msgstr "Seus apps web"
+
+#: configs/spectrum-shell/WebApps.qml:271
+msgctxt "Spectrum"
+msgid "Additional domains for legacy embedded apps"
+msgstr "Domínios adicionais para apps incorporados antigos"
+
+#: configs/spectrum-shell/WebApps.qml:281
+msgctxt "Spectrum"
+msgid ""
+"Each web app has its own browser profile. Sign-in windows share that app’s "
+"session, independently of your normal browser."
+msgstr ""
+"Cada app web tem seu próprio perfil de navegador. As janelas de login "
+"compartilham a sessão desse app, independentemente do navegador normal."
+
+#: configs/spectrum-shell/BarExtras.qml:20
+msgctxt "Spectrum"
+msgid "Launcher"
+msgstr "Lançador"
+
+#: configs/spectrum-shell/MagnetDownloads.qml:62
+#: configs/spectrum-shell/MagnetDownloads.qml:149
+msgctxt "Spectrum"
+msgid "Open torrent file"
+msgstr "Abrir arquivo torrent"
+
+#: configs/spectrum-shell/MagnetDownloads.qml:174
+msgctxt "Spectrum"
+msgid "Search, paste a magnet link, or enter a .torrent path"
+msgstr "Pesquise, cole um link magnet ou informe o caminho de um .torrent"
+
+#: configs/spectrum-shell/MagnetDownloads.qml:63
+msgctxt "Spectrum"
+msgid "Torrent files (*.torrent)"
+msgstr "Arquivos torrent (*.torrent)"
+
+#: configs/spectrum-shell/QuestlineSettings.qml:120
+msgctxt "Spectrum"
+msgid "Daily target (glasses)"
+msgstr "Meta diária (copos)"
+
+#: configs/spectrum-shell/QuestlineSettings.qml:112
+msgctxt "Spectrum"
+msgid "Enable hydration reminders"
+msgstr "Ativar lembretes de hidratação"
+
+#: configs/spectrum-shell/QuestlineSettings.qml:156
+msgctxt "Spectrum"
+msgid ""
+"Hours use the 24-hour clock. Equal start and end hours mean all day. Select "
+"at least one Oath weekday."
+msgstr ""
+"Os horários usam o formato de 24 horas. Início e fim iguais significam o dia"
+" todo. Selecione pelo menos um dia da semana para o juramento."
+
+#: configs/spectrum-shell/QuestlineSettings.qml:107
+msgctxt "Spectrum"
+msgid "Hydration configuration"
+msgstr "Configuração de hidratação"
+
+#: configs/spectrum-shell/QuestlineSettings.qml:123
+msgctxt "Spectrum"
+msgid "Hydration end hour"
+msgstr "Horário final da hidratação"
+
+#: configs/spectrum-shell/QuestlineSettings.qml:122
+msgctxt "Spectrum"
+msgid "Hydration start hour"
+msgstr "Horário inicial da hidratação"
+
+#: configs/spectrum-shell/QuestlineSettings.qml:48
+msgctxt "Spectrum"
+msgid "Oath calendar"
+msgstr "Calendário do juramento"
+
+#: configs/spectrum-shell/QuestlineSettings.qml:148
+msgctxt "Spectrum"
+msgid "Pause hydration reminders during focus"
+msgstr "Pausar lembretes de hidratação durante o foco"
+
+#: configs/spectrum-shell/QuestlineSettings.qml:121
+msgctxt "Spectrum"
+msgid "Reminder interval (minutes)"
+msgstr "Intervalo dos lembretes (minutos)"
+
+#: configs/spectrum-shell/QuestlineSettings.qml:170
+msgctxt "Spectrum"
+msgid "Reset changes"
+msgstr "Redefinir alterações"
+
+#: configs/spectrum-shell/QuestlineSettings.qml:163
+msgctxt "Spectrum"
+msgid "Save settings"
+msgstr "Salvar configurações"
+
+#: configs/spectrum-shell/QuestlineSettings.qml:95
+msgctxt "Spectrum"
+msgid "Show quests up to"
+msgstr "Mostrar missões até"
+
+#: configs/spectrum-shell/QuestlineSettings.qml:71
+msgctxt "Spectrum"
+msgid "Streak end hour"
+msgstr "Horário final da sequência"
+
+#: configs/spectrum-shell/QuestlineSettings.qml:70
+msgctxt "Spectrum"
+msgid "Streak start hour"
+msgstr "Horário inicial da sequência"
+
+#: configs/spectrum-shell/AudioApplicationControls.qml:66
+msgctxt "Spectrum"
+msgid "Input device"
+msgstr "Dispositivo de entrada"
+
+#: configs/spectrum-shell/AudioApplicationControls.qml:32
+msgctxt "Spectrum"
+msgid "No apps playing audio"
+msgstr "Nenhum aplicativo reproduzindo áudio"
+
+#: configs/spectrum-shell/AudioApplicationControls.qml:32
+msgctxt "Spectrum"
+msgid "No apps recording audio"
+msgstr "Nenhum aplicativo gravando áudio"
+
+#: configs/spectrum-shell/AudioApplicationControls.qml:66
+msgctxt "Spectrum"
+msgid "Output device"
+msgstr "Dispositivo de saída"
+
+#: configs/spectrum-shell/AudioApplicationControls.qml:26
+msgctxt "Spectrum"
+msgid "Playback"
+msgstr "Reprodução"
+
+#: configs/spectrum-shell/AudioApplicationControls.qml:26
+msgctxt "Spectrum"
+msgid "Recording"
+msgstr "Gravação"
+
+#: configs/spectrum-shell/TimerControls.qml:14
+msgctxt "Spectrum"
+msgid "Countdown"
+msgstr "Contagem regressiva"
+
+#: configs/spectrum-shell/TimerControls.qml:49
+msgctxt "Spectrum"
+msgid "Hours"
+msgstr "Horas"
+
+#: configs/spectrum-shell/TimerControls.qml:106
+#: configs/spectrum-shell/TimerControls.qml:133
+msgctxt "Spectrum"
+msgid "Lap"
+msgstr "Volta"
+
+#: configs/spectrum-shell/TimerControls.qml:51
+msgctxt "Spectrum"
+msgid "Seconds"
+msgstr "Segundos"
+
+#: configs/spectrum-shell/TimerControls.qml:14
+msgctxt "Spectrum"
+msgid "Stopwatch"
+msgstr "Cronômetro"
+
+#: configs/spectrum-shell/shell.qml:217
+#: configs/spectrum-shell/UtilityPanel.qml:285
+#: configs/spectrum-shell/UtilityPanel.qml:1397
+#: configs/spectrum-shell/WidgetActions.qml:14
+#: scripts/unified-search-adapter:66
+msgctxt "Spectrum"
+msgid "Timer"
+msgstr "Temporizador"
+
+#: configs/spectrum-shell/shell.qml:217
+#: configs/spectrum-shell/TimerControls.qml:40
+msgctxt "Spectrum"
+msgid "Time’s up!"
+msgstr "O tempo acabou!"
+
+#: configs/spectrum-shell/WebApps.qml:221
+msgctxt "Spectrum"
+msgid "Automatic"
+msgstr "Automático"
+
+#: configs/spectrum-shell/WebApps.qml:213
+msgctxt "Spectrum"
+msgid "Browser"
+msgstr "Navegador"
+
+#: configs/spectrum-shell/WebApps.qml:261
+msgctxt "Spectrum"
+msgid ""
+"Each browser keeps its own sign-in data. Changing browsers may require "
+"signing in again."
+msgstr ""
+"Cada navegador mantém seus próprios dados de sessão. Ao trocar de navegador,"
+" talvez seja necessário entrar novamente."
+
+#: configs/spectrum-shell/AudioDeviceControl.qml:76
+#: configs/spectrum-shell/AudioDeviceControl.qml:88
+msgctxt "Spectrum"
+msgid "Balance"
+msgstr "Balanço"
+
+#: configs/spectrum-shell/AudioDeviceControl.qml:116
+msgctxt "Spectrum"
+msgid "Center"
+msgstr "Centralizar"
+
+#: configs/spectrum-shell/AudioDeviceControl.qml:133
+msgctxt "Spectrum"
+msgid "Left/right balance unavailable"
+msgstr "Balanço esquerdo/direito indisponível"
+
+#: configs/spectrum-shell/NightColor.qml:144
+msgctxt "Spectrum"
+msgid "Applying…"
+msgstr "Aplicando…"
+
+#: configs/spectrum-shell/ClipboardHistory.qml:61
+msgctxt "Spectrum"
+msgid "Capturing text and PNG images on this PC."
+msgstr "Salvando textos e imagens PNG neste computador."
+
+#: configs/spectrum-shell/ClipboardHistory.qml:75
+msgctxt "Spectrum"
+msgid "Change and clear"
+msgstr "Alterar e limpar"
+
+#: configs/spectrum-shell/ClipboardHistory.qml:74
+msgctxt "Spectrum"
+msgid "Changing persistence clears existing history."
+msgstr "Alterar a persistência limpa o histórico atual."
+
+#: configs/spectrum-shell/ClipboardHistory.qml:58
+msgctxt "Spectrum"
+msgid "Clear history"
+msgstr "Limpar histórico"
+
+#: configs/spectrum-shell/UtilityPanel.qml:221
+#: configs/spectrum-shell/UtilityPanel.qml:1397
+#: configs/spectrum-shell/WidgetActions.qml:19
+#: scripts/unified-search-adapter:39
+msgctxt "Spectrum"
+msgid "Clipboard history"
+msgstr "Histórico da área de transferência"
+
+#: configs/spectrum-shell/ClipboardHistory.qml:61
+msgctxt "Spectrum"
+msgid "Clipboard watcher is not running."
+msgstr "O serviço da área de transferência não está em execução."
+
+#: configs/spectrum-shell/NightColor.qml:96
+#: configs/spectrum-shell/NightColor.qml:106
+msgctxt "Spectrum"
+msgid "Color temperature"
+msgstr "Temperatura de cor"
+
+#: configs/spectrum-shell/ClipboardHistory.qml:35
+msgctxt "Spectrum"
+msgid "Copied. Paste in your application."
+msgstr "Copiado. Cole no seu aplicativo."
+
+#: configs/spectrum-shell/BackendRequest.qml:32
+msgctxt "Spectrum"
+msgid "Could not read the helper response."
+msgstr "Não foi possível ler a resposta do serviço."
+
+#: configs/spectrum-shell/ClipboardHistory.qml:82
+msgctxt "Spectrum"
+msgid "Delete all"
+msgstr "Excluir tudo"
+
+#: configs/spectrum-shell/ClipboardHistory.qml:81
+msgctxt "Spectrum"
+msgid ""
+"Delete all history, including pins? The current clipboard stays available."
+msgstr ""
+"Excluir todo o histórico, incluindo os itens fixados? O conteúdo atual da "
+"área de transferência continuará disponível."
+
+#: configs/spectrum-shell/Launcher.qml:295 scripts/unified-search-adapter:196
+msgctxt "Spectrum"
+msgid "Desktop tools"
+msgstr "Ferramentas da área de trabalho"
+
+#: configs/spectrum-shell/NightColor.qml:48
+msgctxt "Spectrum"
+msgid "Enable Night Color"
+msgstr "Ativar cor noturna"
+
+#: configs/spectrum-shell/NightColor.qml:79
+msgctxt "Spectrum"
+msgid "End"
+msgstr "Fim"
+
+#: configs/spectrum-shell/Launcher.qml:281
+msgctxt "Spectrum"
+msgid ""
+"Files use your saved search folder · = for calculations · Enter to open or "
+"copy a result"
+msgstr ""
+"Os arquivos usam a pasta de pesquisa salva · = para calcular · Enter para "
+"abrir ou copiar um resultado"
+
+#: configs/spectrum-shell/ClipboardHistory.qml:61
+msgctxt "Spectrum"
+msgid "History is paused."
+msgstr "O histórico está pausado."
+
+#: configs/spectrum-shell/ClipboardHistory.qml:66
+msgctxt "Spectrum"
+msgid "Keep history after signing out"
+msgstr "Manter o histórico ao sair da sessão"
+
+#: configs/spectrum-shell/NightColor.qml:60
+msgctxt "Spectrum"
+msgid "Local time · 24-hour format. Turn off scheduling for warmth all day."
+msgstr ""
+"Hora local · Formato de 24 horas. Desative o agendamento para usar cores "
+"quentes o dia todo."
+
+#: configs/spectrum-shell/NightColor.qml:133
+msgctxt "Spectrum"
+msgid "Lower values are warmer. Changes apply to all displays after Apply."
+msgstr ""
+"Valores menores são mais quentes. As alterações afetam todas as telas ao "
+"selecionar Aplicar."
+
+#: configs/spectrum-shell/UtilityPanel.qml:257
+#: configs/spectrum-shell/UtilityPanel.qml:1397
+#: configs/spectrum-shell/WidgetActions.qml:20
+#: scripts/unified-search-adapter:40
+msgctxt "Spectrum"
+msgid "Night Color"
+msgstr "Cor noturna"
+
+#: configs/spectrum-shell/NightColor.qml:87
+msgctxt "Spectrum"
+msgid "Night Color end time"
+msgstr "Horário de término da cor noturna"
+
+#: configs/spectrum-shell/NightColor.qml:137
+msgctxt "Spectrum"
+msgid "Night Color is enabled but its service is not running."
+msgstr "A cor noturna está ativada, mas seu serviço não está em execução."
+
+#: configs/spectrum-shell/NightColor.qml:138
+msgctxt "Spectrum"
+msgid "Night Color is off."
+msgstr "A cor noturna está desativada."
+
+#: configs/spectrum-shell/NightColor.qml:71
+msgctxt "Spectrum"
+msgid "Night Color start time"
+msgstr "Horário de início da cor noturna"
+
+#: configs/spectrum-shell/ClipboardHistory.qml:139
+msgctxt "Spectrum"
+msgid "No clipboard items. Copy something to get started."
+msgstr "Nenhum item no histórico. Copie algo para começar."
+
+#: configs/spectrum-shell/NightColor.qml:139
+msgctxt "Spectrum"
+msgid "Normal colors until the next scheduled start."
+msgstr "Cores normais até o próximo início agendado."
+
+#: configs/spectrum-shell/Launcher.qml:295
+msgctxt "Spectrum"
+msgid "Open windows"
+msgstr "Janelas abertas"
+
+#: configs/spectrum-shell/ClipboardHistory.qml:57
+msgctxt "Spectrum"
+msgid "Pause history"
+msgstr "Pausar histórico"
+
+#: configs/spectrum-shell/ClipboardHistory.qml:120
+msgctxt "Spectrum"
+msgid "Pin"
+msgstr "Fixar"
+
+#: configs/spectrum-shell/ClipboardHistory.qml:57
+msgctxt "Spectrum"
+msgid "Resume history"
+msgstr "Retomar histórico"
+
+#: configs/spectrum-shell/Launcher.qml:259
+msgctxt "Spectrum"
+msgid "Search apps, windows, files, tasks…"
+msgstr "Pesquisar aplicativos, janelas, arquivos, tarefas…"
+
+#: configs/spectrum-shell/ClipboardHistory.qml:89
+msgctxt "Spectrum"
+msgid "Search clipboard history"
+msgstr "Pesquisar no histórico da área de transferência"
+
+#: configs/spectrum-shell/Launcher.qml:254
+msgctxt "Spectrum"
+msgid "Search source"
+msgstr "Fonte de pesquisa"
+
+#: configs/spectrum-shell/ClipboardHistory.qml:140
+msgctxt "Spectrum"
+msgid ""
+"Session-only by default · 100 items · 2 MiB per item. Sensitive hints are "
+"honored when supplied by the source application."
+msgstr ""
+"Somente durante a sessão por padrão · 100 itens · 2 MiB por item. As "
+"indicações de conteúdo sensível são respeitadas quando fornecidas pelo "
+"aplicativo de origem."
+
+#: configs/spectrum-shell/Launcher.qml:80
+msgctxt "Spectrum"
+msgid "Some search sources are unavailable:"
+msgstr "Algumas fontes de pesquisa estão indisponíveis:"
+
+#: configs/spectrum-shell/BackendRequest.qml:23
+msgctxt "Spectrum"
+msgid "The helper did not respond. Try again."
+msgstr "O serviço não respondeu. Tente novamente."
+
+#: configs/spectrum-shell/BackendRequest.qml:31
+msgctxt "Spectrum"
+msgid "The operation failed."
+msgstr "A operação falhou."
+
+#: configs/spectrum-shell/UtilityPanel.qml:374
+msgctxt "Spectrum"
+msgid ""
+"This search result is no longer available in the active Questline profile."
+msgstr "Este resultado não está mais disponível no perfil ativo do Questline."
+
+#: configs/spectrum-shell/UtilityPanel.qml:290
+#: configs/spectrum-shell/WidgetActions.qml:21
+msgctxt "Spectrum"
+msgid "Unified search"
+msgstr "Pesquisa unificada"
+
+#: configs/spectrum-shell/ClipboardHistory.qml:120
+msgctxt "Spectrum"
+msgid "Unpin"
+msgstr "Desafixar"
+
+#: configs/spectrum-shell/NightColor.qml:56
+msgctxt "Spectrum"
+msgid "Use a daily schedule"
+msgstr "Usar um agendamento diário"
+
+#: configs/spectrum-shell/NightColor.qml:139
+msgctxt "Spectrum"
+msgid "Warm colors are scheduled now."
+msgstr "Cores quentes estão agendadas para agora."
+
+#: configs/spectrum-shell/NightColor.qml:136
+msgctxt "Spectrum"
+msgid "hyprsunset is not installed."
+msgstr "hyprsunset não está instalado."
+
+#: scripts/unified-search-adapter:53
+msgctxt "Spectrum"
+msgid "AppImages"
+msgstr "AppImages"
+
+#: scripts/unified-search-adapter:38
+msgctxt "Spectrum"
+msgid "New Scroll"
+msgstr "Nova nota"
+
+#: scripts/unified-search-adapter:37
+msgctxt "Spectrum"
+msgid "New task"
+msgstr "Nova tarefa"
+
+#: configs/spectrum-shell/QuestlineCalendar.qml:284
+msgctxt "Spectrum"
+msgid " items"
+msgstr " itens"
+
+#: configs/spectrum-shell/QuestlineCalendar.qml:143
+msgctxt "Spectrum"
+msgid "Add a calendar in Evolution to show appointments here."
+msgstr "Adicione um calendário no Evolution para mostrar compromissos aqui."
+
+#: configs/spectrum-shell/QuestlineCalendar.qml:66
+msgctxt "Spectrum"
+msgid "All day"
+msgstr "Dia inteiro"
+
+#: configs/spectrum-shell/QuestlineCalendar.qml:325
+msgctxt "Spectrum"
+msgid "Appointment · "
+msgstr "Compromisso · "
+
+#: configs/spectrum-shell/QuestlineCalendar.qml:94
+msgctxt "Spectrum"
+msgid "Calendars"
+msgstr "Calendários"
+
+#: configs/spectrum-shell/EvolutionCalendarState.qml:17
+msgctxt "Spectrum"
+msgid ""
+"Could not read Evolution calendars. Open Evolution to check your accounts."
+msgstr ""
+"Não foi possível ler os calendários do Evolution. Abra o Evolution para "
+"verificar suas contas."
+
+#: configs/spectrum-shell/QuestlineCalendar.qml:140
+msgctxt "Spectrum"
+msgid ""
+"Evolution calendars are unavailable. Questline deadlines are still shown."
+msgstr ""
+"Os calendários do Evolution estão indisponíveis. Os prazos do Questline "
+"continuam sendo exibidos."
+
+#: configs/spectrum-shell/QuestlineCalendar.qml:139
+msgctxt "Spectrum"
+msgid "Loading appointments…"
+msgstr "Carregando compromissos…"
+
+#: configs/spectrum-shell/QuestlineCalendar.qml:292
+#: configs/spectrum-shell/QuestlineCalendar.qml:294
+msgctxt "Spectrum"
+msgid "No appointments or deadlines on this day."
+msgstr "Nenhum compromisso ou prazo neste dia."
+
+#: configs/spectrum-shell/QuestlineCalendar.qml:104
+msgctxt "Spectrum"
+msgid "Open Evolution"
+msgstr "Abrir Evolution"
+
+#: configs/spectrum-shell/QuestlineCalendar.qml:142
+msgctxt "Spectrum"
+msgid "Showing a limited agenda. Open Evolution for all appointments."
+msgstr ""
+"Exibindo uma agenda limitada. Abra o Evolution para ver todos os "
+"compromissos."
+
+#: configs/spectrum-shell/QuestlineCalendar.qml:141
+msgctxt "Spectrum"
+msgid ""
+"Some calendars could not be read. Open Evolution to check your accounts."
+msgstr ""
+"Não foi possível ler alguns calendários. Abra o Evolution para verificar "
+"suas contas."
+
+#: configs/spectrum-shell/QuestlineCalendar.qml:50
+msgctxt "Spectrum"
+msgid "Untitled appointment"
+msgstr "Compromisso sem título"
+
+#: scripts/unified-search-adapter:155
+msgctxt "Spectrum"
+msgid "File"
+msgstr "Arquivo"
+
+#: configs/spectrum-shell/Launcher.qml:295
+msgctxt "Spectrum"
+msgid "Files & folders"
+msgstr "Arquivos e pastas"
+
+#: configs/spectrum-shell/Launcher.qml:80
+msgctxt "Spectrum"
+msgid "Files & folders (index is preparing or unavailable)"
+msgstr "Arquivos e pastas (índice em preparação ou indisponível)"
+
+#: configs/spectrum-shell/Launcher.qml:323
+msgctxt "Spectrum"
+msgid ""
+"Files and folders across your computer · = for calculations · Enter to open "
+"or copy"
+msgstr ""
+"Arquivos e pastas do computador · = para calcular · Enter para abrir ou "
+"copiar"
+
+#: configs/spectrum-shell/UtilityPanel.qml:161
+msgctxt "Spectrum"
+msgid "All shortcuts"
+msgstr "Todos os atalhos"
+
+#: configs/spectrum-shell/UtilityPanel.qml:168
+msgctxt "Spectrum"
+msgid "Appearance"
+msgstr "Aparência"
+
+#: configs/spectrum-shell/UtilityPanel.qml:162
+msgctxt "Spectrum"
+msgid "Apps & search"
+msgstr "Aplicativos e busca"
+
+#: configs/spectrum-shell/UtilityPanel.qml:166
+msgctxt "Spectrum"
+msgid "Capture & recording"
+msgstr "Capturas e gravação"
+
+#: configs/spectrum-shell/UtilityPanel.qml:165
+msgctxt "Spectrum"
+msgid "Productivity"
+msgstr "Produtividade"
+
+#: configs/spectrum-shell/UtilityPanel.qml:169
+msgctxt "Spectrum"
+msgid "Session & notifications"
+msgstr "Sessão e notificações"
+
+#: configs/spectrum-shell/UtilityPanel.qml:167
+msgctxt "Spectrum"
+msgid "System & devices"
+msgstr "Sistema e dispositivos"
+
+#: configs/spectrum-shell/UtilityPanel.qml:163
+msgctxt "Spectrum"
+msgid "Windows"
+msgstr "Janelas"
+
+#: configs/spectrum-shell/UtilityPanel.qml:164
+msgctxt "Spectrum"
+msgid "Workspaces"
+msgstr "Áreas de trabalho"
+
+#: configs/spectrum-shell/Launcher.qml:323
+msgctxt "Spectrum"
+msgid "← / → choose a browser · Enter opens the favorite"
+msgstr "← / → escolha um navegador · Enter abre o favorito"
+
+#: configs/spectrum-shell/BarExtras.qml:116
+msgctxt "Spectrum"
+msgid "No matching widgets"
+msgstr "Nenhum widget encontrado"
+
+#: configs/spectrum-shell/BarExtras.qml:62
+msgctxt "Spectrum"
+msgid "Search widgets…"
+msgstr "Buscar widgets…"
+
+#: configs/spectrum-shell/BarExtras.qml:108
+msgctxt "Spectrum"
+msgid "↑ / ↓ to choose · Enter to open"
+msgstr "↑ / ↓ para escolher · Enter para abrir"
+
+#: configs/spectrum-shell/BarExtras.qml:24
+#: configs/spectrum-shell/BarExtras.qml:169
+msgctxt "Spectrum"
+msgid "Not assigned"
+msgstr "Não atribuído"
+
+#: configs/spectrum-shell/MagnetDownloads.qml:392
+msgctxt "Spectrum"
+msgid "Download again"
+msgstr "Baixar novamente"
+
+#: configs/spectrum-shell/MagnetDownloads.qml:382
+msgctxt "Spectrum"
+msgid ""
+"Downloaded files are missing or unavailable. Automatic downloading is "
+"blocked."
+msgstr ""
+"Os arquivos baixados estão ausentes ou indisponíveis. O download automático "
+"está bloqueado."
+
+#: configs/spectrum-shell/MagnetDownloads.qml:28
+msgctxt "Spectrum"
+msgid "Files not found"
+msgstr "Arquivos não encontrados"
+
+#: configs/spectrum-shell/NotificationCenter.qml:130
+msgctxt "Spectrum"
+msgid "Sounds: off"
+msgstr "Sons: desativados"
+
+#: configs/spectrum-shell/NotificationCenter.qml:130
+msgctxt "Spectrum"
+msgid "Sounds: on"
+msgstr "Sons: ativados"

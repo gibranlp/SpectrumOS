@@ -6,6 +6,8 @@ GridLayout {
     required property var theme
     property string profile: "standard"
     property bool vertical: false
+    property string currentTime: Qt.formatDateTime(new Date(), "HH:mm")
+    readonly property bool clockVisible: ["detailed", "multimedia"].includes(profile)
     property var trayItems: []
     property var panelWindow: null
     property var batteryDevice: null
@@ -28,7 +30,7 @@ GridLayout {
         audio:qsTranslate("Spectrum", "Audio"), notifications:qsTranslate("Spectrum", "Notifications"),
         extras:qsTranslate("Spectrum", "More bar controls")})
     signal chosen(string action)
-    columns: vertical ? 1 : actions.length + tray.count
+    columns: vertical ? 1 : actions.length + tray.count + (clockVisible ? 1 : 0)
     columnSpacing: 8
     rowSpacing: 5
 
@@ -99,6 +101,28 @@ GridLayout {
                 onActivated: controls.chosen(entry.modelData === "battery-level" ? "battery" : entry.modelData)
             }
         }
+    }
+    Text {
+        id: clock
+        objectName: "bar-profile-clock"
+        visible: controls.clockVisible
+        Layout.alignment: controls.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
+        text: controls.currentTime
+        color: controls.theme.colors.foreground
+        font { family: controls.theme.fontFamily; pixelSize: controls.vertical ? Math.max(9, controls.theme.fontSize - 3) : controls.theme.fontSize; bold: true }
+        Accessible.name: qsTranslate("Spectrum", "Time & region")
+        KeyboardAction {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onActivated: controls.chosen("time")
+        }
+    }
+    function clockState(): var {
+        const first = tray.count ? tray.itemAt(0) : null;
+        return {visible: clock.visible, text: clock.text, vertical: vertical,
+            position: vertical ? clock.y : clock.x,
+            end: vertical ? clock.y + clock.height : clock.x + clock.width,
+            firstTray: first ? (vertical ? first.y : first.x) : null};
     }
     Repeater {
         id: tray

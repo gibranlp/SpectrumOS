@@ -171,20 +171,6 @@ color_picker() {
     notify-send --app-name="SpectrumOS" --icon="$swatch" --expire-time=3500 "Color copied" "$color"
 }
 
-file_search() {
-    local selected
-    local -a roots=()
-    local directory
-    for directory in Desktop Documents Downloads Music Pictures Videos; do
-        [[ -d $HOME/$directory ]] && roots+=("$HOME/$directory")
-    done
-    ((${#roots[@]} > 0)) || roots=("$HOME")
-    selected=$(find "${roots[@]}" -xdev -type f -not -path '*/.*' -print 2>/dev/null | \
-        /usr/lib/spectrumos/spectrum-shell-picker left --dmenu --prompt 'Files (Super+S)' || true)
-    [[ -n $selected && -f $selected ]] || return 0
-    uwsm app -- xdg-open "$selected"
-}
-
 emoji_picker() {
     local selected emoji
     selected=$(python - <<'PY' | /usr/lib/spectrumos/spectrum-shell-picker left --dmenu --prompt 'Emoji (Super+V)' || true
@@ -207,13 +193,13 @@ PY
 utilities_menu() {
     local choice
     choice=$(choose Utilities \
-        "File search (Super+S)" \
+        "Unified search (Super+D)" \
         "Calculator" \
         "Password generator (Super+G)" \
         "Color picker (Super+I)" \
         "Emoji picker (Super+V)")
     case $choice in
-        "File search"*) file_search ;;
+        "Unified search"*) /usr/lib/spectrumos/spectrum-shell-launcher ;;
         Calculator) calculator ;;
         "Password generator"*) password_generator ;;
         "Color picker"*) color_picker ;;
@@ -334,7 +320,7 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
         --utilities) utilities_menu ;;
         --calculator) exec /usr/lib/spectrumos/calculator-menu ;;
         --password) password_generator ;;
-        --search) file_search ;;
+        --search) /usr/lib/spectrumos/spectrum-shell-launcher ;;
         --emoji) emoji_picker ;;
         --color-picker)
             color_picker

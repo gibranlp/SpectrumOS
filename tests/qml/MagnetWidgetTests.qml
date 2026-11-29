@@ -85,6 +85,32 @@ ShellRoot {
                 root.step = 7;
             } else if (root.step === 7 && widget.tab === "downloads" && (widget.state.rows || []).length === 1) {
                 root.check(true, "pasted magnet queues directly");
+                widget.tab = "search";
+                query.text = "file:///tmp/Linux%20test.torrent";
+                root.check(widget.isTorrent(query.text), "torrent URI recognized");
+                root.check(root.find(widget, "magnet-search-submit").label === "Download", "torrent file changes action");
+                root.check(root.find(widget, "magnet-open-torrent") !== null, "file picker is available");
+                if(widget.busy) return;
+                widget.command(["status"]);
+                widget.submit();
+                root.check(widget.pendingAdds.length === 1, "import waits for active status request");
+                root.step = 8;
+            } else if(root.step === 8 && !widget.busy && widget.tab === "downloads" && widget.queuedMagnets.length === 3) {
+                root.check(widget.message.length > 0, "torrent import confirms download");
+                widget.active = false;
+                widget.state = {installed: true, running: false, rows: [{id: Math.pow(2,41), info_hash: "c".repeat(40), name: "Missing download", state: "MissingFiles", done: 0, total: 4096, down: 0, folder: "/tmp", error: "missing"}]};
+                root.step = 9;
+            } else if (root.step === 9 && !widget.busy) {
+                const retry = root.find(widget, "magnet-redownload");
+                if (!retry || !retry.visible) return;
+                root.check(retry.label === "Download again", "missing download has explicit retry");
+                root.check(!root.find(widget, "magnet-delete-files").visible, "missing download hides destructive file deletion");
+                root.check(root.find(widget, "magnet-remove").visible, "missing download can be removed while daemon is idle");
+                retry.activate();
+                widget.active = true;
+                root.step = 10;
+            } else if (root.step === 10 && !widget.busy && widget.state.rows[0].state === "Downloading") {
+                root.check(true, "explicit retry refreshes download status");
                 finish();
             }
         }

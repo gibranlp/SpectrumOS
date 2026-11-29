@@ -1,12 +1,15 @@
 # Hardware-independent Wayland/Hyprland desktop and general applications.
 base-devel
 cmake
+chromium
 ffmpeg
 fastfetch
 gamemode
 flatpak
 python-gobject
 evolution
+evolution-data-server
+libical
 brightnessctl
 ddcutil
 alacritty
@@ -24,6 +27,7 @@ gutenprint
 hypridle
 hyprland
 hyprlock
+hyprsunset
 hyprpicker
 htop
 ipp-usb
@@ -44,6 +48,7 @@ pipewire
 pipewire-alsa
 pipewire-jack
 pipewire-pulse
+plocate
 playerctl
 polkit-gnome
 cups
@@ -139,3 +144,7 @@ zenity
 
 spectrum-igor
 spectrum-magnet
+
+python-pyqt6-webengine
+
+xorg-xwayland

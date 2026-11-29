@@ -49,12 +49,15 @@ The Top 100 draws on the sources that report seeders: The Pirate Bay's top lists
 
 Press `tab` to switch to the Downloads pane, which shows progress, speed, peers and time left for each torrent.
 
+- `r` explicitly downloads missing files again
 - `p` pauses or resumes
 - `e` opens the folder
 - `c` removes a torrent from the list and keeps its files
 - `X` removes it and deletes its files
 
 You don't need to keep Magnet open. When you quit with `Q`, downloads keep going in a small background service. The service starts on its own when you open Magnet, and stops itself once everything has finished downloading. Paused and failed torrents don't keep it running. Anything left unfinished picks up where it left off the next time you open Magnet.
+
+Spectrum checks saved files before restoring downloads and monitors files while running. Deleted, moved, unavailable, or truncated selected files stop the torrent with a **Files not found** warning. They stay blocked across restarts until you explicitly choose **Download again** in the widget or press `r` in Downloads. Removing the entry keeps any remaining files. Retrying verifies existing files and downloads missing pieces. Paused or partial downloads with existing files continue to use normal resume behavior.
 
 Finished downloads keep seeding while Magnet is open, so the next person can find them too.
 

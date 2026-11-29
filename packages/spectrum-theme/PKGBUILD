@@ -1,5 +1,5 @@
 pkgname=spectrum-theme
-pkgver=1.0.1
+pkgver=1.0.2
 pkgrel=1
 pkgdesc="Semantic palette extraction and atomic theme generation for SpectrumOS"
 arch=(any)
@@ -8,11 +8,11 @@ license=(MIT)
 depends=(python ffmpeg imagemagick)
 optdepends=('matugen: Material color extraction backend')
 options=(!strip !debug)
-_source_revision=b041ce1f913a8628
+_source_revision=5f849fc5f0cf9d46
 _source_version=1.0.0
 _source_root="spectrumos-source-$_source_version"
 source=("spectrumos-source-$_source_version-$_source_revision.tar.zst")
-sha256sums=('70a32d5ec190c1bee480ce9011a376c7689b446a0d469d40b6f2191c7abdfc53')
+sha256sums=('f69f74adb233bb4519a6b5dffd600062bae7a687412c05b959947e46fa40a106')
 
 check() {
     local _theme_source="$srcdir/$_source_root/packages/spectrum-theme"

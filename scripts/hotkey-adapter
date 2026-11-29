@@ -320,6 +320,8 @@ class Engine:
     def wait_timeout(self, now):
         if self.keyboard.pending:
             return .005
+        if not self.active:
+            return 2.0
         deadline = min((state["next"] for state in self.active.values()), default=now+.2)
         return max(.001, min(.2, deadline-now))
 

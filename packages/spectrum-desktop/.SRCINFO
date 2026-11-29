@@ -1,6 +1,6 @@
 pkgbase = spectrum-desktop
 	pkgdesc = Integrated SpectrumOS desktop frontends and visual defaults
-	pkgver = 1.1.39
+	pkgver = 1.1.62
 	pkgrel = 1
 	url = https://spectrum.gibranlp.dev
 	arch = x86_64
@@ -23,10 +23,13 @@ pkgbase = spectrum-desktop
 	depends = bluez-utils
 	depends = brightnessctl
 	depends = cava
+	depends = chromium
 	depends = curl
 	depends = dbus
 	depends = ddcutil
 	depends = evolution
+	depends = evolution-data-server
+	depends = libical
 	depends = fastfetch
 	depends = ffmpeg
 	depends = flatpak
@@ -46,6 +49,7 @@ pkgbase = spectrum-desktop
 	depends = hypridle
 	depends = hyprland
 	depends = hyprlock
+	depends = hyprsunset
 	depends = kdeconnect
 	depends = ghostty
 	depends = kvantum
@@ -65,9 +69,11 @@ pkgbase = spectrum-desktop
 	depends = pipewire-jack
 	depends = pipewire-pulse
 	depends = playerctl
+	depends = plocate
 	depends = polkit-gnome
 	depends = python
 	depends = python-pillow
+	depends = python-pyqt6-webengine
 	depends = qt5-graphicaleffects
 	depends = qt5-quickcontrols2
 	depends = qt5-wayland
@@ -78,7 +84,7 @@ pkgbase = spectrum-desktop
 	depends = sddm
 	depends = slurp
 	depends = spectrum-base
-	depends = spectrum-hyprland>=1.0.6
+	depends = spectrum-hyprland>=1.0.12
 	depends = spectrum-plymouth
 	depends = spectrum-sddm
 	depends = spectrum-theme>=1.0.1
@@ -114,6 +120,7 @@ pkgbase = spectrum-desktop
 	depends = libheif
 	depends = uwsm
 	depends = vlc
+	depends = xorg-xwayland
 	depends = wayland
 	depends = libxkbcommon
 	depends = wf-recorder
@@ -127,8 +134,8 @@ pkgbase = spectrum-desktop
 	depends = quickshell>=0.3.0
 	depends = qt6-declarative
 	depends = gamemode
-	depends = spectrum-igor>=0.3.2
-	depends = spectrum-magnet>=0.1.0
+	depends = spectrum-igor>=0.3.7
+	depends = spectrum-magnet>=0.1.1
 	depends = fuse2
 	depends = squashfs-tools
 	depends = zenity
@@ -136,6 +143,7 @@ pkgbase = spectrum-desktop
 	depends = fakeroot
 	depends = python-gobject
 	depends = util-linux
+	depends = exo
 	depends = file-roller
 	depends = 7zip
 	depends = unrar
@@ -186,13 +194,13 @@ pkgbase = spectrum-desktop
 	backup = etc/xdg/mimeapps.list
 	backup = etc/xdg/xdg-terminals.list
 	backup = etc/xdg/fastfetch/config.jsonc
-	source = spectrumos-source-1.0.0-7d52fa1f33318056.tar.zst
-	source = questline-2.0.3-spectrum-hydration-96be4c0a326d57e4.tar.zst::https://spectrum.gibranlp.dev/sources/questline-2.0.3-spectrum-hydration-96be4c0a326d57e4.tar.zst
+	source = spectrumos-source-1.0.0-9756c317d7704515.tar.zst
+	source = questline-2.0.4-spectrum-release-be61dc84263877a5.tar.zst::https://spectrum.gibranlp.dev/sources/questline-2.0.4-spectrum-release-be61dc84263877a5.tar.zst
 	source = questline.LICENSE
-	source = stash-0.7.0-linux-x86_64::https://github.com/gibranlp/stash/releases/download/v0.7.0/stash-linux-x86_64
-	sha256sums = 1aaee07a445cbd4bec97e2241e42793cb4e5e28e7587e537c3f07d4e081c5677
-	sha256sums = 96be4c0a326d57e4478e8786d546a135ea86f112b11fa04a4d7d0a7e4d1a18e8
+	source = stash-1.0.2-linux-x86_64::https://github.com/gibranlp/stash/releases/download/v1.0.2/stash-linux-x86_64
+	sha256sums = d863d09783cbedaceff7ca0ad9671298a1bf8f6b9bf2fa63271f04d842a92671
+	sha256sums = be61dc84263877a5594cc1ca7067386b58b00d27ecb76504d023413e52ede728
 	sha256sums = 3efed6b0e985fae8682a49dce6785d829e37ce858a799e4b201e59fc14df1daa
-	sha256sums = 01c6f36216ea99770cf44979c756ae661ffb831acb3d9c1ba1af307e7e615802
+	sha256sums = f9e1407b0f9fb12040db8e9415f5b3baba584ca0ba0cc63a9b768e91971d6d1a
 
 pkgname = spectrum-desktop

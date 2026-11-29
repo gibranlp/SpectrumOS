@@ -10,6 +10,8 @@ Rectangle {
     property int leftEdgeInset: 0
     property int topAttachmentHeight: 0
     property int leftAttachmentWidth: 0
+    property int bottomAttachmentHeight: 0
+    property int rightAttachmentWidth: 0
     property int leftFrameThickness: geometry.frameThickness
     property int rightFrameThickness: geometry.frameThickness
     readonly property real joinRadius: Math.min(radius, width / 2, height / 2)
@@ -48,7 +50,7 @@ Rectangle {
     }
     Rectangle {
         x: surface.attachLeft ? -surface.leftAttachmentWidth : -surface.joinRadius
-        y: surface.height
+        y: surface.height + surface.bottomAttachmentHeight
         width: surface.width + (surface.attachLeft ? surface.leftAttachmentWidth : surface.joinRadius)
             + (surface.attachRight ? 0 : surface.joinRadius)
         height: surface.attachmentOverlap
@@ -73,12 +75,31 @@ Rectangle {
         MouseArea { anchors.fill: parent }
     }
     Rectangle {
-        x: surface.width
+        x: surface.width + surface.rightAttachmentWidth
         y: 0
         width: surface.attachmentOverlap
         height: surface.height
         color: surface.color
         visible: surface.attachRight
+    }
+
+    Rectangle {
+        x: 0
+        y: surface.height
+        width: surface.width
+        height: surface.bottomAttachmentHeight
+        color: surface.color
+        visible: surface.attachBottom && height > 0
+        MouseArea { anchors.fill: parent }
+    }
+    Rectangle {
+        x: surface.width
+        y: 0
+        width: surface.rightAttachmentWidth
+        height: surface.height
+        color: surface.color
+        visible: surface.attachRight && width > 0
+        MouseArea { anchors.fill: parent }
     }
 
     Rectangle {
@@ -130,7 +151,7 @@ Rectangle {
         curveRadius: surface.joinRadius
         visible: surface.attachBottom && !surface.attachLeft
         x: -width
-        y: surface.height - height
+        y: surface.height + surface.bottomAttachmentHeight - height
         frameThickness: 0
         mirrorX: true
         mirrorY: true
@@ -141,7 +162,7 @@ Rectangle {
         curveRadius: surface.joinRadius
         visible: surface.attachBottom && !surface.attachRight
         x: surface.width
-        y: surface.height - height
+        y: surface.height + surface.bottomAttachmentHeight - height
         frameThickness: 0
         mirrorY: true
         surfaceColor: surface.color
@@ -169,7 +190,8 @@ Rectangle {
         tapered: true
         curveRadius: surface.joinRadius
         visible: surface.attachRight && !surface.attachTop
-        x: surface.width - width
+        x: surface.width + surface.rightAttachmentWidth - width
+            + Math.min(surface.rightAttachmentWidth, frameThickness)
         y: -height + frameThickness
         frameThickness: surface.rightFrameThickness
         mirrorX: true
@@ -180,7 +202,8 @@ Rectangle {
         tapered: true
         curveRadius: surface.joinRadius
         visible: surface.attachRight && !surface.attachBottom
-        x: surface.width - width
+        x: surface.width + surface.rightAttachmentWidth - width
+            + Math.min(surface.rightAttachmentWidth, frameThickness)
         y: surface.height - frameThickness
         frameThickness: surface.rightFrameThickness
         mirrorX: true

@@ -1,0 +1,36 @@
+{
+  "release_date": "2026-11-22",
+  "removed_titles": {
+    "en": [
+      "Small widgets have a familiar home",
+      "Full-height panels stay on their own side",
+      "Centered tools stay centered",
+      "A handy clock in Detailed and Multimedia",
+      "Recording and updates in a consistent place",
+      "Visualizers balanced on both sides",
+      "Clearer tabs and familiar playback shortcuts",
+      "Website and download upkeep"
+    ],
+    "es": [
+      "Un lugar conocido para los widgets pequeños",
+      "Los paneles de altura completa conservan su lado",
+      "Las herramientas centradas siguen en su lugar",
+      "Un reloj a la mano en Detailed y Multimedia",
+      "Grabación y actualizaciones en un lugar consistente",
+      "Visualizadores equilibrados a ambos lados",
+      "Pestañas más claras y controles familiares",
+      "Mantenimiento del sitio y las descargas"
+    ]
+  },
+  "remaining_sections_each": 17,
+  "prior_releases_preserved": true,
+  "build_exit_code": 0,
+  "diff_check_exit_code": 0,
+  "site_preview_port": 8765,
+  "external_hashes": {
+    "src/content/en.json": "5ca205d698a4c84b0312e617311f6a4dac254763b504854d9f94612a9f666fca",
+    "src/content/es.json": "1a8a725f2815a343266a954e44e480ea3c6a7c59b97bb8f6feecf1a954c8d0bc",
+    "index.html": "9d271cdb728e3cfb8c934f08a29fb6cdabda14190e77aa4d9c301b169c3ac183",
+    "es/index.html": "bac37c777401ad8be94bc10f655dbb61a23a95f2cfd641e183e7b687bee290a7"
+  }
+}

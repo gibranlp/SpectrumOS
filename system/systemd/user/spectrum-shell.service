@@ -1,7 +1,8 @@
 [Unit]
 Description=SpectrumShell desktop session
 PartOf=graphical-session.target
-After=graphical-session.target
+Wants=spectrum-resource-monitor.service spectrum-clipboard.service spectrum-night-color.service
+After=graphical-session.target spectrum-resource-monitor.service
 StartLimitIntervalSec=30
 StartLimitBurst=3
 

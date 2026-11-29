@@ -1,0 +1,22 @@
+{
+  "src/main.rs": {
+    "before_sha256": "4fdcc325c68bf8848dce5c7647f08eb34339e38676704c1a5392c0bba5263ac2",
+    "after_sha256": "8e9e2603181d24f2a3d5a693055d455c87a1f2eab5a2d9505a5bf1370d609227"
+  },
+  "src/ipc.rs": {
+    "before_sha256": "076e1327ae76722256e11f9e9cd51c1feeb39671f41ed0688670553e36911452",
+    "after_sha256": "3ffd77f2546e8b4dad3bb9c67edb0e024f620d65fdab79e9960d6d5d87b2bf5c"
+  },
+  "src/audio/mod.rs": {
+    "before_sha256": "79996a2c323f2bd83fd56678ac68b58ab1d0d157810843228e5cae4cd07a47c6",
+    "after_sha256": "fc1f9e6e87b69428fa515d6cd1747cb315cca287bc3eeb889b709aafd8e50e74"
+  },
+  "src/app/mod.rs": {
+    "before_sha256": "ea386b088d85569129d1218ba8d1eda0fa39d3a5edd8889c7755f009a74a3364",
+    "after_sha256": "2769dc353daf966db61cc4a5214d5b83049a09ee75e720d63d7041ad152c98e4"
+  },
+  "src/discord/mod.rs": {
+    "before_sha256": "2fa5b0773b25608bde8693f16b68aac521acfb8102c793324f26e20ebd6c3d28",
+    "after_sha256": "f34bfdc2950c3c2078bcb1a10d6401fd4d53991dfacb1bd55ab90a4d868f4f70"
+  }
+}

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "artifact_version": "0.3.2",
+  "artifact_version": "0.3.7",
   "files": [
     "runtime/Spectrum/Igor/Desktop/AccountState.qml",
     "runtime/Spectrum/Igor/Desktop/WardrobeState.qml",
@@ -43,6 +43,16 @@
     "runtime/Spectrum/Igor/igor/winter-muff-left.png",
     "runtime/Spectrum/Igor/igor/winter-muff-right.png",
     "runtime/Spectrum/Igor/igor/winter-pompom.png",
-    "runtime/Spectrum/Igor/igor/winter-snow.png"
+    "runtime/Spectrum/Igor/igor/winter-snow.png",
+    "runtime/Spectrum/Igor/igor/detective-base.png",
+    "runtime/Spectrum/Igor/igor/detective-magnifier.png",
+    "runtime/Spectrum/Igor/igor/detective-big-eye.png",
+    "runtime/Spectrum/Igor/igor/star-trooper-accent.png",
+    "runtime/Spectrum/Igor/igor/star-trooper-base.png",
+    "runtime/Spectrum/Igor/igor/star-trooper-glow.png",
+    "runtime/Spectrum/Igor/igor/star-trooper-pauldron-stripes.png",
+    "runtime/Spectrum/Igor/igor/star-trooper-pauldrons.png",
+    "runtime/Spectrum/Igor/igor/star-trooper-scan.png",
+    "runtime/Spectrum/Igor/igor/pirate-base.png"
   ]
 }

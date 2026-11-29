@@ -2,6 +2,19 @@ local floatingClasses = "^(pavucontrol|blueman-manager|nm-connection-editor|xdg-
 local fileDialogTitles = "^(Save File|Open File|Select a File|Open Folder|Save As)$"
 local floatingTitles = "^(Picture-in-Picture|Save File|Open File|Select a File|Open Folder|Save As)$"
 
+hl.window_rule({
+    name = "spectrum-webapps-tiled",
+    match = { class = "^spectrum-webapp-[0-9a-f]{32}$" },
+    float = false,
+})
+-- Las vistas se incrustan en el host; no deben partir el mosaico durante su creación.
+hl.window_rule({
+    name = "spectrum-webapps-content",
+    match = { class = "^spectrum-webapp-content-[0-9a-f]{32}$" },
+    float = true,
+    no_initial_focus = true,
+    no_anim = true,
+})
 hl.window_rule({ name = "spectrum-floating-classes", match = { class = floatingClasses }, float = true })
 hl.window_rule({ name = "spectrum-floating-dialogs", match = { title = floatingTitles }, float = true })
 hl.window_rule({ name = "spectrum-modal-dialogs", match = { modal = true }, float = true, center = true })

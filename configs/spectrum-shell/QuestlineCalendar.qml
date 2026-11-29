@@ -7,12 +7,19 @@ ColumnLayout {
     required property var theme
     property var questline: ({available: false})
     property bool loaded: false
+    property var appointments: []
+    property var evolution: null
+    property bool sourcesExpanded: false
+    signal eventRequested(var event)
+    signal evolutionRequested()
     property date today: new Date()
     property date month: new Date(today.getFullYear(), today.getMonth(), 1)
     property string selectedDate: dateKey(today)
     readonly property int offset: (month.getDay() + 6) % 7
     readonly property int daysInMonth: new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
-    readonly property var entries: dueEntries()
+    readonly property var entries: dueEntries().concat(appointmentEntries()).sort((a,b) =>
+        a.date.localeCompare(b.date) || (a.kind === "event" ? a.all_day ? 0 : 1 : 2) - (b.kind === "event" ? b.all_day ? 0 : 1 : 2)
+        || (a.start || "").localeCompare(b.start || "") || a.title.localeCompare(b.title))
     readonly property var selectedEntries: entries.filter(item => item.date === selectedDate)
     signal itemRequested(string taskId, string stepId)
     spacing: 12
@@ -28,16 +35,35 @@ ColumnLayout {
         const tasks = (questline.tasks || []).filter(task => !task.completed);
         const parents = new Map(tasks.map(task => [task.id, task]));
         const result = tasks.filter(task => validDate(task.due_date)).map(task => ({
-            taskId: task.id, stepId: "", title: task.title, context: task.campaign || "Unfiled", date: task.due_date
+            kind: "task", taskId: task.id, stepId: "", title: task.title, context: task.campaign || "Unfiled", date: task.due_date
         }));
         for (const step of questline.steps || []) {
             const parent = parents.get(step.parent_task_id);
             if (parent && !step.completed && validDate(step.due_date)) result.push({
-                taskId: parent.id, stepId: step.id, title: step.title,
+                kind: "task", taskId: parent.id, stepId: step.id, title: step.title,
                 context: (parent.campaign || "Unfiled") + " · " + parent.title, date: step.due_date
             });
         }
         return result.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+    }
+    function appointmentEntries() {
+        return appointments.filter(item => validDate(item.date) && item.uid && item.source_uid).map(item => Object.assign({},item,{kind:"event",title:item.title || qsTranslate("Spectrum", "Untitled appointment"),context:item.calendar || ""}));
+    }
+    function entryColor(item): color {
+        return item.kind === "event" && /^#[0-9a-fA-F]{6}$/.test(item.color || "") ? item.color : dueColor(item.date);
+    }
+    function dayColors(key) {
+        const items = entries.filter(item => item.date === key);
+        const colors = [];
+        if (items.some(item => item.kind !== "event")) colors.push(String(dueColor(key)));
+        for (const item of items.filter(item => item.kind === "event")) {
+            const color = String(entryColor(item));
+            if (!colors.includes(color)) colors.push(color);
+        }
+        return colors.slice(0,3);
+    }
+    function eventTime(item): string {
+        return item.all_day ? qsTranslate("Spectrum", "All day") : item.start_text === item.end_text ? item.start_text : item.start_text + "–" + item.end_text;
     }
     function urgency(value): string {
         const parts = value.split("-").map(Number);
@@ -59,6 +85,67 @@ ColumnLayout {
         selectedDate = dateKey(month);
     }
     onSelectedDateChanged: agenda.contentY = 0
+
+    RowLayout {
+        visible: calendar.evolution !== null
+        Layout.fillWidth: true
+        ShellButton {
+            objectName: "calendar-sources-toggle"
+            label: qsTranslate("Spectrum", "Calendars") + (calendar.sourcesExpanded ? " ▴" : " ▾")
+            fontFamily: calendar.theme.fontFamily
+            fontSize: calendar.theme.fontSize
+            backgroundColor: calendar.theme.colors.surface_alt
+            foregroundColor: calendar.theme.colors.foreground
+            onClicked: calendar.sourcesExpanded = !calendar.sourcesExpanded
+        }
+        Item { Layout.fillWidth: true }
+        ShellButton {
+            objectName: "calendar-open-evolution"
+            label: qsTranslate("Spectrum", "Open Evolution")
+            fontFamily: calendar.theme.fontFamily
+            fontSize: calendar.theme.fontSize
+            backgroundColor: calendar.theme.colors.surface_alt
+            foregroundColor: calendar.theme.colors.foreground
+            onClicked: calendar.evolutionRequested()
+        }
+    }
+    Flow {
+        visible: calendar.sourcesExpanded && calendar.evolution !== null
+        Layout.fillWidth: true
+        spacing: 6
+        Repeater {
+            model: calendar.evolution ? calendar.evolution.calendars : []
+            ShellButton {
+                required property var modelData
+                objectName: "calendar-source-" + modelData.uid
+                label: (modelData.selected ? "✓ " : "○ ") + modelData.name
+                width: Math.min(implicitWidth,parent.width)
+                fontFamily: calendar.theme.fontFamily
+                fontSize: calendar.theme.fontSize - 1
+                enabled: calendar.evolution && !calendar.evolution.busy
+                backgroundColor: modelData.selected ? Qt.alpha(modelData.color,0.22) : calendar.theme.colors.surface_alt
+                foregroundColor: calendar.theme.colors.foreground
+                border.width: modelData.selected ? 1 : 0
+                border.color: modelData.color
+                Accessible.role: Accessible.CheckBox
+                Accessible.checked: modelData.selected
+                onClicked: calendar.evolution.select(modelData.uid,!modelData.selected)
+            }
+        }
+    }
+    Text {
+        Layout.fillWidth: true
+        visible: calendar.evolution !== null && text.length > 0
+        text: !calendar.evolution ? "" : calendar.evolution.error || ((calendar.evolution.busy || !calendar.evolution.loaded) ? qsTranslate("Spectrum", "Loading appointments…")
+            : !calendar.evolution.available ? qsTranslate("Spectrum", "Evolution calendars are unavailable. Questline deadlines are still shown.")
+            : calendar.evolution.failures.length ? qsTranslate("Spectrum", "Some calendars could not be read. Open Evolution to check your accounts.")
+            : calendar.evolution.limited ? qsTranslate("Spectrum", "Showing a limited agenda. Open Evolution for all appointments.")
+            : !calendar.evolution.calendars.length ? qsTranslate("Spectrum", "Add a calendar in Evolution to show appointments here.") : "")
+        textFormat: Text.PlainText
+        wrapMode: Text.Wrap
+        color: calendar.theme.colors.muted
+        font { family:calendar.theme.fontFamily; pixelSize:calendar.theme.fontSize - 2 }
+    }
 
     Rectangle {
         Layout.fillWidth: true
@@ -127,7 +214,8 @@ ColumnLayout {
                         readonly property int count: calendar.entries.filter(item => item.date === key).length
                         readonly property bool selected: valid && key === calendar.selectedDate
                         readonly property bool isToday: valid && key === calendar.dateKey(calendar.today)
-                        readonly property color markerColor: count ? calendar.dueColor(key) : calendar.theme.colors.accent
+                        readonly property var markerColors: calendar.dayColors(key)
+                        readonly property color markerColor: markerColors.length ? markerColors[0] : calendar.theme.colors.accent
                         objectName: "calendar-day-" + key
                         Layout.fillWidth: true
                         implicitHeight: Math.max(40, calendar.theme.fontSize + 26)
@@ -144,13 +232,19 @@ ColumnLayout {
                             color: cell.count ? cell.markerColor : calendar.theme.colors.foreground
                             font { family: calendar.theme.fontFamily; pixelSize: calendar.theme.fontSize + 1; bold: cell.isToday || cell.count > 0 }
                         }
-                        Rectangle {
+                        Row {
                             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 5 }
-                            width: cell.count > 1 ? 15 : 5
-                            height: 4
-                            radius: 2
-                            visible: cell.count > 0
-                            color: cell.markerColor
+                            spacing: 3
+                            Repeater {
+                                model: cell.markerColors
+                                Rectangle {
+                                    required property string modelData
+                                    width: 5
+                                    height: 4
+                                    radius: 2
+                                    color: modelData
+                                }
+                            }
                         }
                         KeyboardAction {
                             anchors.fill: parent
@@ -187,7 +281,7 @@ ColumnLayout {
     Text {
         Layout.fillWidth: true
         text: Qt.formatDate(new Date(Number(calendar.selectedDate.slice(0, 4)), Number(calendar.selectedDate.slice(5, 7)) - 1, Number(calendar.selectedDate.slice(8, 10)), 12), "dddd, d MMMM")
-            + (calendar.selectedEntries.length ? " · " + calendar.selectedEntries.length + qsTranslate("Spectrum", " due") : "")
+            + (calendar.selectedEntries.length ? " · " + calendar.selectedEntries.length + (calendar.evolution ? qsTranslate("Spectrum", " items") : qsTranslate("Spectrum", " due")) : "")
         color: calendar.theme.colors.foreground
         wrapMode: Text.WordWrap
         font { family: calendar.theme.fontFamily; pixelSize: calendar.theme.fontSize; bold: true }
@@ -195,9 +289,9 @@ ColumnLayout {
     Text {
         Layout.fillWidth: true
         visible: calendar.selectedEntries.length === 0
-        text: !calendar.loaded ? qsTranslate("Spectrum", "Loading due dates…") : !calendar.questline.available
+        text: calendar.evolution ? qsTranslate("Spectrum", "No appointments or deadlines on this day.") : !calendar.loaded ? qsTranslate("Spectrum", "Loading due dates…") : !calendar.questline.available
             ? (calendar.questline.error ? qsTranslate("Spectrum", "Could not load Questline due dates.") : qsTranslate("Spectrum", "Questline due dates are unavailable."))
-            : qsTranslate("Spectrum", "No tasks or steps due on this day.")
+            : calendar.evolution ? qsTranslate("Spectrum", "No appointments or deadlines on this day.") : qsTranslate("Spectrum", "No tasks or steps due on this day.")
         color: calendar.theme.colors.muted
         wrapMode: Text.WordWrap
         font { family: calendar.theme.fontFamily; pixelSize: calendar.theme.fontSize - 1 }
@@ -221,21 +315,23 @@ ColumnLayout {
             RowLayout {
                 anchors { fill: parent; margins: 9 }
                 spacing: 10
-                Rectangle { width: 4; Layout.fillHeight: true; radius: 2; color: calendar.dueColor(modelData.date) }
+                Rectangle { width: 4; Layout.fillHeight: true; radius: 2; color: calendar.entryColor(modelData) }
                 ColumnLayout {
                     id: agendaText
                     Layout.fillWidth: true
                     spacing: 3
                     Text {
                         Layout.fillWidth: true
-                        text: (modelData.stepId ? qsTranslate("Spectrum", "Step · ") : qsTranslate("Spectrum", "Task · ")) + modelData.title
+                        text: (modelData.kind === "event" ? qsTranslate("Spectrum", "Appointment · ") : modelData.stepId ? qsTranslate("Spectrum", "Step · ") : qsTranslate("Spectrum", "Task · ")) + modelData.title
+                        textFormat: Text.PlainText
                         elide: Text.ElideRight
                         color: calendar.theme.colors.foreground
                         font { family: calendar.theme.fontFamily; pixelSize: calendar.theme.fontSize; bold: true }
                     }
                     Text {
                         Layout.fillWidth: true
-                        text: modelData.context
+                        text: modelData.kind === "event" ? [calendar.eventTime(modelData),modelData.calendar,modelData.location].filter(Boolean).join(" · ") : modelData.context
+                        textFormat: Text.PlainText
                         elide: Text.ElideRight
                         color: calendar.theme.colors.muted
                         font { family: calendar.theme.fontFamily; pixelSize: calendar.theme.fontSize - 2 }
@@ -246,7 +342,10 @@ ColumnLayout {
             KeyboardAction {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onActivated: calendar.itemRequested(modelData.taskId, modelData.stepId)
+                onActivated: {
+                    if (modelData.kind === "event") calendar.eventRequested(modelData);
+                    else calendar.itemRequested(modelData.taskId, modelData.stepId);
+                }
             }
         }
     }

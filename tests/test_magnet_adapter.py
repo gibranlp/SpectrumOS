@@ -41,11 +41,32 @@ class MagnetAdapterTests(unittest.TestCase):
                 result = adapter.main(args)
             finally:
                 thread.join(timeout=5)
+                adapter.socket_path().unlink(missing_ok=True)
             return result, received
 
     def test_idle_does_not_start_daemon(self):
         self.assertFalse(adapter.main(['status'])['running'])
         self.assertFalse(adapter.socket_path().exists())
+
+    def test_offline_missing_files_remain_visible_without_starting_daemon(self):
+        with patch.dict(os.environ, {'MAGNET_DATA_DIR': self.directory.name}), patch.object(adapter, 'ensure_daemon') as start:
+            row = {'id': 1 << 41, 'state': 'MissingFiles', 'name': 'Test'}
+            (Path(self.directory.name) / 'missing-files.json').write_text(json.dumps({'version': 1, 'entries': {'hash': {'row': row}}}))
+            result = adapter.main(['status'])
+            self.assertEqual(result['rows'], [row])
+            self.assertFalse(result['running'])
+            start.assert_not_called()
+
+    def test_redownload_is_an_explicit_command(self):
+        _, received = self.exchange(['redownload', str(1 << 41)], {})
+        self.assertEqual(received, [{'cmd': 'redownload', 'id': 1 << 41}])
+
+    def test_offline_remove_wakes_daemon_only_for_saved_missing_entry(self):
+        row = {'id': 1 << 41, 'state': 'MissingFiles'}
+        with patch.object(adapter, 'saved_missing_rows', return_value=[row]), patch.object(adapter, 'ensure_daemon') as start, patch.object(adapter, 'request', side_effect=[FileNotFoundError(), {}]) as request:
+            self.assertTrue(adapter.main(['remove', str(1 << 41)])['ok'])
+            start.assert_called_once()
+            self.assertEqual(request.call_args.args[0]['delete_files'], False)
 
     def test_status_preserves_progress_and_pending_ids(self):
         rows = [{'id': 1 << 40, 'state': 'Starting', 'done': 0, 'total': 0}]
@@ -117,6 +138,45 @@ class MagnetAdapterTests(unittest.TestCase):
             start.assert_called_once()
         self.assertEqual(result['id'], 1 << 40)
         self.assertEqual(received, [{'cmd': 'add', 'magnet': magnet, 'name': 'Example Linux'}])
+
+    def test_torrent_file_and_encoded_uri_use_add_file(self):
+        from pathlib import Path
+        torrent = Path(self.directory.name) / 'Linux space # & quote".torrent'
+        torrent.write_bytes(b'd4:infodee')
+        for value in (str(torrent), torrent.as_uri()):
+            with self.subTest(value=value), patch.object(adapter, 'ensure_daemon') as start:
+                result, received = self.exchange(['add', value], {'id': 7})
+                self.assertTrue(result['ok'])
+                self.assertEqual(received, [{'cmd': 'add_file', 'path': str(torrent)}])
+                start.assert_called_once()
+
+    def test_torrent_rejects_missing_nonlocal_and_wrong_file_before_start(self):
+        from pathlib import Path
+        text = Path(self.directory.name) / 'wrong.txt'
+        text.write_text('not a torrent')
+        with patch.object(adapter, 'ensure_daemon') as start:
+            for value in (str(text), str(text.with_suffix('.torrent')), 'file://remote/tmp/file.torrent',
+                          'https://example.org/file.torrent', 'file:///tmp/file.torrent?query'):
+                with self.subTest(value=value), self.assertRaises(ValueError):
+                    adapter.main(['add', value])
+            start.assert_not_called()
+
+    def test_desktop_open_queues_all_then_opens_downloads_widget(self):
+        magnet = 'magnet:?xt=urn:btih:' + 'c' * 40
+        with patch.object(adapter, 'ensure_daemon'), patch.object(adapter, 'request', return_value={'id': 9}) as request, \
+                patch.object(adapter.subprocess, 'run') as run:
+            result = adapter.main(['open', magnet, 'd' * 40])
+            self.assertEqual(result, {'ok': True, 'ids': [9, 9]})
+            self.assertEqual(request.call_count, 2)
+            self.assertEqual(run.call_args.args[0][-1], 'magnet-downloads')
+            self.assertTrue(run.call_args.kwargs['check'])
+
+    def test_desktop_open_validates_whole_batch_before_queueing(self):
+        with patch.object(adapter, 'ensure_daemon') as start, patch.object(adapter, 'request') as request:
+            with self.assertRaises(ValueError):
+                adapter.main(['open', 'a' * 40, 'https://example.org/not-a-torrent'])
+            start.assert_not_called()
+            request.assert_not_called()
 
     def test_invalid_magnet_does_not_start_daemon(self):
         with patch.object(adapter, 'ensure_daemon') as start:

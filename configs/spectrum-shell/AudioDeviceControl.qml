@@ -10,7 +10,9 @@ ColumnLayout {
     property var audioNode: (theme.audioNodes || []).find(node => node.name === device.name && !node.isStream && node.isSink === output && node.audio) || null
     readonly property bool volumeAvailable: !!(audioNode && audioNode.ready && audioNode.audio)
     property int previewPercent: -1
-    readonly property bool dragging: slider.pressed
+    property real previewBalance: NaN
+    Timer { id: balanceReset; interval: 2500; onTriggered: control.previewBalance = NaN }
+    readonly property bool dragging: slider.pressed || balanceSlider.pressed
     spacing: 3
     ShellButton {
         Layout.fillWidth: true
@@ -42,7 +44,7 @@ ColumnLayout {
             from: 0; to: 100; stepSize: 1
             enabled: !control.theme.actionBusy && typeof control.device.volume_percent === "number"
             Accessible.name: control.device.label + " volume"
-            Binding { target: slider; property: "value"; value: control.volumeAvailable ? Math.round(control.audioNode.audio.volume * 100) : control.previewPercent >= 0 ? control.previewPercent : control.device.volume_percent || 0; when: !slider.pressed && !control.theme.actionBusy && !control.theme.audioVolumeBusy; restoreMode: Binding.RestoreNone }
+            Binding { target: slider; property: "value"; value: control.volumeAvailable ? Math.round((control.audioNode.audio.volumes && control.audioNode.audio.volumes.length ? Math.max(...control.audioNode.audio.volumes) : control.audioNode.audio.volume) * 100) : control.previewPercent >= 0 ? control.previewPercent : control.device.volume_percent || 0; when: !slider.pressed && !control.theme.actionBusy && !control.theme.audioVolumeBusy; restoreMode: Binding.RestoreNone }
             onMoved: {
                 control.previewPercent = Math.round(value);
                 control.theme.setAudioVolume(control.output ? "sink" : "source", control.device.name, control.previewPercent);
@@ -67,4 +69,70 @@ ColumnLayout {
             font { family: control.theme.fontFamily; pixelSize: control.theme.fontSize - 1 }
         }
     }
+    RowLayout {
+        Layout.fillWidth: true
+        visible: control.device.balance_supported === true
+        Text {
+            text: qsTranslate("Spectrum", "Balance")
+            color: control.theme.colors.muted
+            font { family: control.theme.fontFamily; pixelSize: control.theme.fontSize - 2 }
+        }
+        Text { text: "L"; color: control.theme.colors.muted; font.pixelSize: control.theme.fontSize - 2 }
+        Controls.Slider {
+            id: balanceSlider
+            objectName: "device-balance"
+            Layout.fillWidth: true
+            implicitHeight: 30
+            from: -100; to: 100; stepSize: 1
+            enabled: !control.theme.actionBusy
+            Accessible.name: control.device.label + " " + qsTranslate("Spectrum", "Balance")
+            Binding { target: balanceSlider; property: "value"; value: Number.isFinite(control.previewBalance) ? control.previewBalance : control.device.balance_percent || 0; when: !balanceSlider.pressed && !control.theme.audioVolumeBusy; restoreMode: Binding.RestoreNone }
+            onMoved: {
+                control.previewBalance = Math.round(value);
+                balanceReset.restart();
+                control.theme.setAudioBalance(control.output ? "sink" : "source", control.device.name, control.previewBalance);
+            }
+            background: Rectangle {
+                x: balanceSlider.leftPadding; y: balanceSlider.topPadding + balanceSlider.availableHeight / 2 - 3
+                width: balanceSlider.availableWidth; height: 6; radius: 3
+                color: control.theme.colors.surface_alt
+                Rectangle {
+                    x: Math.min(parent.width / 2, parent.width * balanceSlider.visualPosition)
+                    width: Math.abs(parent.width * (balanceSlider.visualPosition - 0.5)); height: parent.height; radius: 3
+                    color: control.theme.colors.accent
+                }
+                Rectangle { anchors.centerIn: parent; width: 2; height: 10; color: control.theme.colors.muted }
+            }
+            handle: Rectangle {
+                x: balanceSlider.leftPadding + balanceSlider.visualPosition * (balanceSlider.availableWidth - width)
+                y: balanceSlider.topPadding + balanceSlider.availableHeight / 2 - height / 2
+                width: 14; height: 14; radius: 7
+                color: balanceSlider.activeFocus ? control.theme.colors.foreground : control.theme.colors.accent
+            }
+        }
+        Text { text: "R"; color: control.theme.colors.muted; font.pixelSize: control.theme.fontSize - 2 }
+        ShellButton {
+            objectName: "device-balance-center"
+            label: qsTranslate("Spectrum", "Center")
+            fontFamily: control.theme.fontFamily
+            fontSize: control.theme.fontSize - 2
+            backgroundColor: control.theme.colors.surface_alt
+            foregroundColor: control.theme.colors.foreground
+            enabled: !control.theme.actionBusy
+            onClicked: {
+                control.previewBalance = 0;
+                balanceReset.restart();
+                control.theme.setAudioBalance(control.output ? "sink" : "source", control.device.name, 0);
+            }
+        }
+    }
+    Text {
+        Layout.fillWidth: true
+        wrapMode: Text.WordWrap
+        visible: control.device.balance_supported === false
+        text: qsTranslate("Spectrum", "Left/right balance unavailable")
+        color: control.theme.colors.muted
+        font { family: control.theme.fontFamily; pixelSize: control.theme.fontSize - 2 }
+    }
+
 }

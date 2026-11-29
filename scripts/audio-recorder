@@ -118,7 +118,7 @@ def command(options: dict, audio: dict, output: Path) -> list[str]:
     if values["mode"] in ("output", "both"):
         names.append(next(row["monitor"] for row in audio["sinks"] if row["name"] == values["output"]))
     for name in names:
-        args += ["-thread_queue_size", "1024", "-f", "pulse", "-i", name]
+        args += ["-f", "pulse", "-i", name]
     if len(names) == 2:
         args += ["-filter_complex", "[0:a][1:a]amix=inputs=2:duration=shortest:normalize=0,alimiter=limit=0.95:level=0[a]", "-map", "[a]"]
     else:

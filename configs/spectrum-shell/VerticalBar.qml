@@ -14,7 +14,7 @@ PanelWindow {
     required property var theme
     ShellGeometry { id: geometry }
     property string barProfile: theme.barProfile
-    readonly property var islandSegments: leftIslands.segments
+    readonly property var islandSegments: barProfile === "multimedia" ? multimediaLayout.segments : leftIslands.segments
     required property var monitor
     required property var network
     required property var overview
@@ -26,7 +26,9 @@ PanelWindow {
     property bool keyboardActive: false
     signal keyboardDismissed()
     focusable: keyboardActive
+    function clockState(): var { return profileControls.clockState(); }
     function focusFirst(): void {
+        if (barProfile === "multimedia") { multimediaLayout.focusFirst(); return; }
         contents.forceActiveFocus();
         navigation.move(true);
     }
@@ -54,7 +56,7 @@ PanelWindow {
     signal mediaRequested(string action)
 
     screen: targetScreen
-    anchors { top: true; bottom: true; left: true }
+    anchors { top: true; bottom: true; left: bar.theme.barPosition !== "right"; right: bar.theme.barPosition === "right" }
     implicitWidth: 52
     implicitHeight: targetScreen ? targetScreen.height : 0
     exclusionMode: ExclusionMode.Ignore
@@ -63,14 +65,16 @@ PanelWindow {
     surfaceFormat.opaque: false
     color: theme.barStyle === "islands" ? "transparent" : theme.colors.surface
 
-    mask: BarInputRegion { backdrop: leftIslands; islands: bar.theme.barStyle === "islands" }
+    mask: BarInputRegion { backdrop: bar.barProfile === "multimedia" ? multimediaLayout : leftIslands; islands: bar.theme.barStyle === "islands" }
 
     BarIslands {
         id: leftIslands
+        reversed: bar.theme.barPosition === "right"
         anchors.fill: parent
         horizontal: false
+        attachEnds: true
         padding: 10
-        visible: bar.theme.barStyle === "islands"
+        visible: bar.theme.barStyle === "islands" && bar.barProfile !== "multimedia"
         surfaceColor: bar.theme.colors.surface
         readonly property var lastWorkspace: workspaceRepeater.count ? workspaceRepeater.itemAt(workspaceRepeater.count - 1) : null
         groups: [
@@ -78,8 +82,23 @@ PanelWindow {
             { start: contents.y + windowTitleGroup.y, length: windowTitleGroup.height, visible: windowTitleGroup.visible },
             { start: contents.y + mediaGroup.y + mediaContent.y, length: mediaContent.height, visible: mediaGroup.visible },
             { start: contents.y + statsGroup.y + statsContent.y, length: Math.min(statsGroup.height, statsContent.height), visible: statsGroup.visible },
-            { start: contents.y + statusGroup.y, length: contents.y + (remoteControlIndicator.visible ? remoteControlIndicator.y + remoteControlIndicator.height : clockText.y + clockText.height) - (contents.y + statusGroup.y) }
+            { start: contents.y + statusGroup.y, length: Math.max(statusGroup.y + statusGroup.height, clockText.visible ? clockText.y + clockText.height : 0, remoteControlIndicator.visible ? remoteControlIndicator.y + remoteControlIndicator.height : 0) - statusGroup.y }
         ]
+    }
+
+    MultimediaBar {
+        id: multimediaLayout
+        currentTime: bar.currentTime
+        anchors.fill: parent
+        visible: bar.barProfile === "multimedia"
+        active: visible && bar.active
+        vertical: true
+        theme: bar.theme
+        monitor: bar.monitor
+        screenName: bar.screen ? bar.screen.name : ""
+        onDismissed: bar.keyboardDismissed()
+        onChosen: action => bar.widgetRequested(action)
+        onMediaRequested: action => bar.mediaRequested(action)
     }
 
     Timer {
@@ -92,6 +111,7 @@ PanelWindow {
 
     ColumnLayout {
         id: contents
+        visible: bar.barProfile !== "multimedia"
         KeyboardNavigation { id: navigation }
         Keys.onEscapePressed: bar.keyboardDismissed()
         Keys.onPressed: event => {
@@ -103,7 +123,7 @@ PanelWindow {
                 event.accepted = true;
             }
         }
-        anchors { fill: parent; topMargin: 8; bottomMargin: geometry.frameThickness + geometry.curveRadius + 8 }
+        anchors { fill: parent; topMargin: 8; bottomMargin: bar.theme.barStyle === "islands" ? 8 : geometry.frameThickness + geometry.curveRadius + 8 }
         spacing: bar.theme.barStyle === "islands" ? 6 : 8
 
         Rectangle {
@@ -204,6 +224,9 @@ PanelWindow {
                     implicitWidth: 34
                     implicitHeight: 34
                     artUrl: bar.media.artUrl || ""
+                    vinyl: true
+                    spinning: bar.media.playing && !!bar.theme.mediaPlayer && /(^|[. _-])stash($|[. _-])/i.test([bar.theme.mediaPlayer.identity, bar.theme.mediaPlayer.desktopEntry, bar.theme.mediaPlayer.dbusName].join(" "))
+                    animationActive: bar.active && bar.theme.animationsEnabled !== false && bar.barProfile === "multimedia"
                     backgroundColor: bar.theme.colors.surface_alt
                     foregroundColor: bar.theme.colors.accent
                     KeyboardAction { anchors.fill: parent; onActivated: bar.dashboardRequested() }
@@ -357,6 +380,8 @@ PanelWindow {
             spacing: bar.theme.barStyle === "islands" ? 5 : 7
             HoverHandler { id: minimalStatusHover }
             BarControls {
+                id: profileControls
+                currentTime: bar.currentTime
                 visible: bar.theme.liveSession === true || bar.barProfile !== "minimal"
                 Layout.alignment: Qt.AlignHCenter
                 theme: bar.theme
@@ -592,6 +617,7 @@ PanelWindow {
 
         Text {
             id: clockText
+            visible: !["detailed", "multimedia"].includes(bar.barProfile)
             Layout.alignment: Qt.AlignHCenter
             text: bar.currentTime
             color: bar.theme.colors.muted

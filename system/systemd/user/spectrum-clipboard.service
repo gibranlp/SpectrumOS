@@ -1,0 +1,11 @@
+[Unit]
+Description=SpectrumOS private clipboard history
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/spectrumos/clipboard-adapter watch
+Restart=on-failure
+RestartSec=5
+UMask=0077

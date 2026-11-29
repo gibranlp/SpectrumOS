@@ -308,7 +308,7 @@ def configure_monitor(state: dict[str, dict], name: str) -> None:
         if selected:
             settings["mode"] = selected
     elif action.startswith("Scale"):
-        selected = choose("Display scale", ["1", "1.25", "1.5", "1.75", "2", "auto"])
+        selected = choose("Display scale", ["1", "1.1", "1.2", "1.25", "1.3", "1.4", "1.5", "1.6", "1.7", "1.75", "1.8", "1.9", "2", "auto"])
         if selected:
             settings["scale"] = "auto" if selected == "auto" else float(selected)
     elif action.startswith("Position"):
@@ -424,7 +424,7 @@ def cli_action(arguments: list[str]) -> None:
     previous = deepcopy(state)
     action, name, value = arguments[0], arguments[1], arguments[2]
     settings = state[name]
-    if action == "--scale" and value in ("1", "1.25", "1.5", "1.75", "2", "auto"):
+    if action == "--scale" and (value == "auto" or (value.replace(".", "", 1).isdigit() and 1 <= float(value) <= 2)):
         settings["scale"] = "auto" if value == "auto" else float(value)
     elif action == "--rotate" and value in ("0", "1", "2", "3"):
         settings["transform"] = int(value)

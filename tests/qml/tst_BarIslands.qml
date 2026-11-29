@@ -16,6 +16,8 @@ Item {
         name: "BarIslands"
         when: windowShown
         function init() {
+            backdrop.reversed = false;
+            backdrop.attachEnds = false;
             backdrop.horizontal = true;
             backdrop.width = 900;
             backdrop.height = 34;
@@ -24,6 +26,48 @@ Item {
         function islandItems() {
             return Array.from(backdrop.children).filter(item => item.objectName === "barIsland")
                 .sort((a, b) => backdrop.horizontal ? a.x - b.x : a.y - b.y);
+        }
+        function test_opposite_edges_mirror_only_the_contour_data() {
+            return [{tag:"bottom", horizontal:true}, {tag:"right", horizontal:false}];
+        }
+        function test_opposite_edges_mirror_only_the_contour(data) {
+            backdrop.horizontal = data.horizontal;
+            backdrop.width = data.horizontal ? 600 : 52;
+            backdrop.height = data.horizontal ? 34 : 600;
+            backdrop.surfaceColor = "#ffffff";
+            backdrop.groups = [{start:200,length:200}];
+            wait(60);
+            const original = grabImage(backdrop);
+            backdrop.reversed = true;
+            wait(60);
+            const mirrored = grabImage(backdrop);
+            for (let x = 0; x < backdrop.width; x += 3) {
+                for (let y = 0; y < backdrop.height; y += 3) {
+                    const reverseX = data.horizontal ? x : backdrop.width - 1 - x;
+                    const reverseY = data.horizontal ? backdrop.height - 1 - y : y;
+                    verify(Math.abs(original.red(x,y) - mirrored.red(reverseX,reverseY)) <= 3, "Pixel " + x + "," + y + " values " + original.red(x,y) + "," + mirrored.red(reverseX,reverseY));
+                }
+            }
+        }
+        function test_vertical_edge_islands_are_flush_and_square_data() {
+            return [{tag:"left",reversed:false},{tag:"right",reversed:true}];
+        }
+        function test_vertical_edge_islands_are_flush_and_square(data) {
+            backdrop.horizontal = false;
+            backdrop.width = 52;
+            backdrop.height = 600;
+            backdrop.reversed = data.reversed;
+            backdrop.attachEnds = true;
+            backdrop.groups = [{start:8,length:120},{start:440,length:130}];
+            compare(backdrop.segments[0].start, 0);
+            compare(backdrop.segments[1].end, 600);
+            wait(60);
+            const image = grabImage(backdrop);
+            for (const y of [0,1,598,599])
+                for (const x of [1,25,50])
+                    compare(image.pixel(x,y), backdrop.surfaceColor);
+            verify(backdrop.maskRect(0).y === 0);
+            compare(backdrop.maskRect(1).y + backdrop.maskRect(1).height, 600);
         }
         function test_title_resize_keeps_existing_curves_data() {
             return [{tag: "top", horizontal: true}, {tag: "left", horizontal: false}];

@@ -1,0 +1,214 @@
+--- a/src/audio/stash_library.rs
++++ b/src/audio/stash_library.rs
+@@ -1,6 +1,39 @@
+ use std::{sync::mpsc::{self, Receiver, SyncSender}, time::{Duration, Instant}};
+ use serde_json::{Value, json};
+ use crossterm::event::KeyCode;
++
++pub const RELEASES_URL: &str = "https://github.com/gibranlp/stash/releases/latest";
++
++pub fn download_url() -> &'static str {
++    match (std::env::consts::OS, std::env::consts::ARCH) {
++        ("linux", "x86_64") => "https://github.com/gibranlp/stash/releases/latest/download/stash-linux-x86_64",
++        ("macos", "aarch64") => "https://github.com/gibranlp/stash/releases/latest/download/stash-macos-arm64",
++        ("macos", "x86_64") => "https://github.com/gibranlp/stash/releases/latest/download/stash-macos-x86_64",
++        ("windows", "x86_64") => "https://github.com/gibranlp/stash/releases/latest/download/stash-windows-x86_64.exe",
++        _ => RELEASES_URL,
++    }
++}
++
++fn executable(path: &std::path::Path) -> bool {
++    if !path.is_file() { return false; }
++    #[cfg(unix)]
++    { use std::os::unix::fs::PermissionsExt; path.metadata().is_ok_and(|metadata| metadata.permissions().mode() & 0o111 != 0) }
++    #[cfg(not(unix))]
++    { true }
++}
++
++pub fn stash_binary() -> Option<std::path::PathBuf> {
++    if let Some(path) = std::env::var_os("STASH_BINARY") {
++        let path = std::path::PathBuf::from(path);
++        return executable(&path).then_some(path);
++    }
++    let name = if cfg!(target_os = "windows") { "stash.exe" } else { "stash" };
++    let mut candidates: Vec<std::path::PathBuf> = std::env::var_os("PATH").map(|paths| std::env::split_paths(&paths).map(|path|path.join(name)).collect()).unwrap_or_default();
++    if cfg!(unix) { candidates.extend(["/usr/bin/stash", "/usr/local/bin/stash"].map(std::path::PathBuf::from)); }
++    candidates.into_iter().find(|path|executable(path))
++}
++
++pub fn installed() -> bool { stash_binary().is_some() }
+ 
+ pub struct Library {
+     pub snapshot: Value,
+@@ -30,6 +63,7 @@
+ 
+ impl Library {
+     pub fn poll(&mut self) {
++        if !installed() { return; }
+         if let Some(receiver) = &self.response {
+             while let Ok((generation, result)) = receiver.try_recv() {
+                 if generation != self.generation { continue; }
+@@ -52,6 +86,7 @@
+     }
+ 
+     pub fn send(&mut self, action: &str, extra: Value) {
++        if !installed() && self.request.is_none() { return; }
+         if self.request.is_none() {
+             let (tx, rx) = mpsc::sync_channel::<(u64, Value)>(8);
+             let (result_tx, result_rx) = mpsc::channel();
+@@ -85,6 +120,9 @@
+     }
+ 
+     pub fn key(&mut self, key: KeyCode) -> bool {
++        if !installed() && self.request.is_none() {
++            return matches!(key, KeyCode::Enter | KeyCode::Up | KeyCode::Down | KeyCode::Left | KeyCode::Right | KeyCode::Char('d'|'g'|'f'|'r'|'o'|'p'|'n'|'b'|'s'|'j'|'k'|'h'|'l'|'/'|' '|'+'|'-'|'*'));
++        }
+         if self.editing {
+             match key {
+                 KeyCode::Esc => self.editing = false,
+@@ -221,7 +259,7 @@
+ fn exchange(_request: &Value) -> Result<Value, String> { Err("Stash integration requires Linux".to_string()) }
+ 
+ fn start_engine() -> Result<(), String> {
+-    let binary = std::env::var_os("STASH_BINARY").unwrap_or_else(|| "/usr/bin/stash".into());
++    let binary = stash_binary().ok_or_else(|| format!("Stash is not installed. Download it from {}", download_url()))?;
+     let mut command = std::process::Command::new(binary);
+     command.arg("--service").stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+     #[cfg(unix)]
+@@ -321,3 +359,26 @@
+         std::fs::remove_dir_all(root).unwrap();
+     }
+ }
++
++#[cfg(test)]
++mod install_detection_tests {
++    #[test]
++    fn installation_requires_an_executable_file_and_download_targets_the_official_repo() {
++        let root=std::env::temp_dir().join(format!("stash-detect-{}",uuid::Uuid::new_v4()));
++        std::fs::create_dir_all(&root).unwrap();
++        let binary=root.join("stash");
++        assert!(!super::executable(&binary));
++        assert!(!super::executable(&root));
++        std::fs::write(&binary,b"fixture").unwrap();
++        #[cfg(unix)]
++        {
++            use std::os::unix::fs::PermissionsExt;
++            std::fs::set_permissions(&binary,std::fs::Permissions::from_mode(0o644)).unwrap();
++            assert!(!super::executable(&binary));
++            std::fs::set_permissions(&binary,std::fs::Permissions::from_mode(0o755)).unwrap();
++        }
++        assert!(super::executable(&binary));
++        assert!(super::download_url().starts_with("https://github.com/gibranlp/stash/releases/latest"));
++        std::fs::remove_dir_all(root).unwrap();
++    }
++}
+--- a/src/audio/mpris_player.rs
++++ b/src/audio/mpris_player.rs
+@@ -1,7 +1,7 @@
+ pub fn uses_stash() -> bool {
+     stash_mode(
+         std::env::var("SPECTRUM_STASH_PLAYER").ok().as_deref(),
+-        cfg!(target_os = "linux") && std::path::Path::new("/usr/lib/spectrumos/stash-open").is_file(),
++        cfg!(target_os = "linux"),
+     )
+ }
+ 
+--- a/src/screens/soundscapes.rs
++++ b/src/screens/soundscapes.rs
+@@ -700,6 +700,24 @@
+         .border_style(Style::default().fg(theme.primary)).title(" Stash Library ");
+     let inner = block.inner(area);
+     f.render_widget(block, area);
++    if !crate::audio::stash_library::installed() {
++        let lines = vec![
++            Line::from(""),
++            Line::from(Span::styled("Stash is not installed", Style::default().fg(theme.primary).add_modifier(Modifier::BOLD))),
++            Line::from(""),
++            Line::from(compact_text("Get the music player from its official GitHub releases.",inner.width as usize)),
++            Line::from(Span::styled("[Enter / d] Download Stash", theme.primary_selected_style())),
++            Line::from(crate::audio::stash_library::download_url()),
++            Line::from(""),
++            Line::from("[g] Other downloads / GitHub releases"),
++            Line::from("Install Stash, then return here. Press r to check again."),
++        ];
++        f.render_widget(Paragraph::new(lines).style(Style::default().fg(theme.text)).wrap(ratatui::widgets::Wrap { trim:false }), inner);
++        return SoundscapesHitRegions {
++            source_list:Rect::default(),item_count:0,local_tracks:None,
++            folder_picker: (inner.height > 4).then_some(Rect { x:inner.x,y:inner.y+4,width:inner.width.min(26),height:1 }),
++        };
++    }
+     let library = &app.stash_library;
+     let snapshot = &library.snapshot;
+     let title = snapshot["title"].as_str().unwrap_or("Select a track and press Enter");
+--- a/src/app/mod.rs
++++ b/src/app/mod.rs
+@@ -5463,6 +5463,13 @@
+         };
+ 
+         if crate::audio::mpris_player::uses_stash() {
++            if !crate::audio::stash_library::installed() {
++                if mouse.kind == MouseEventKind::Down(MouseButton::Left)
++                    && regions.folder_picker.is_some_and(|button|HitRegions::contains(button,mouse.column,mouse.row)) {
++                    self.open_scroll_link(crate::audio::stash_library::download_url());
++                }
++                return;
++            }
+             if HitRegions::contains(regions.source_list, mouse.column, mouse.row) {
+                 match mouse.kind {
+                     MouseEventKind::Down(MouseButton::Left) => {
+@@ -6968,6 +6975,19 @@
+             && crate::audio::mpris_player::uses_stash()
+             && !key.modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SUPER)
+         {
++            if !crate::audio::stash_library::installed() {
++                match key.code {
++                    KeyCode::Enter | KeyCode::Char('d') => {
++                        self.open_scroll_link(crate::audio::stash_library::download_url());
++                        return Ok(());
++                    },
++                    KeyCode::Char('g') => {
++                        self.open_scroll_link(crate::audio::stash_library::RELEASES_URL);
++                        return Ok(());
++                    },
++                    _ => {},
++                }
++            }
+             if self.stash_library.key(key.code) { return Ok(()); }
+         }
+ 
+--- a/tests/stash_integration.rs
++++ b/tests/stash_integration.rs
+@@ -86,3 +86,33 @@
+         std::thread::sleep(Duration::from_millis(40));
+     }
+ }
++
++#[test]
++#[ignore = "requires a missing STASH_BINARY override and fake browser"]
++fn missing_stash_shows_github_download_and_opens_the_verified_link() {
++    use crossterm::event::{MouseEvent, MouseEventKind, MouseButton};
++    assert!(!questline::audio::stash_library::installed());
++    let root = std::env::temp_dir().join(format!("questline-stash-download-{}",uuid::Uuid::new_v4()));
++    std::fs::create_dir_all(&root).unwrap();
++    let mut app = App::new_headless(&root.join("profile.db")).unwrap();
++    app.active_screen=ActiveScreen::Soundscapes;app.modal_state=ModalType::None;
++    app.stash_library.poll();
++    assert!(app.stash_library.error.is_empty());
++    let mut terminal=Terminal::new(TestBackend::new(110,24)).unwrap();
++    terminal.draw(|frame| {
++        let regions=screens::soundscapes::draw(frame,&app,&Theme::default_theme(),frame.size());
++        assert_eq!(regions.item_count,0);assert!(regions.folder_picker.is_some());
++        app.hit_regions.soundscapes=Some(regions);
++    }).unwrap();
++    let text:String=terminal.backend().buffer().content.iter().map(|cell|cell.symbol()).collect();
++    assert!(text.contains("Stash is not installed"));
++    assert!(text.contains("Download Stash"));
++    assert!(text.contains("github.com/gibranlp/stash/releases/latest/download/stash-linux-x86_64"));
++    assert!(!text.contains("Starting Stash"));
++    for key in [KeyCode::Enter,KeyCode::Char('d'),KeyCode::Char('g')] {
++        app.handle_key_event(KeyEvent::new(key,KeyModifiers::NONE)).unwrap();
++    }
++    let button=app.hit_regions.soundscapes.unwrap().folder_picker.unwrap();
++    app.handle_mouse_event(MouseEvent { kind:MouseEventKind::Down(MouseButton::Left),column:button.x+2,row:button.y,modifiers:KeyModifiers::NONE }).unwrap();
++    drop(app);std::fs::remove_dir_all(root).unwrap();
++}

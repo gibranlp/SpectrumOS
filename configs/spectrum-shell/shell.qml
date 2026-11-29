@@ -9,6 +9,7 @@ import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Services.Notifications
 import "NotificationStyle.js" as NotificationStyle
+import "NotificationSound.js" as NotificationAudioPolicy
 import Quickshell.Wayland
 import Spectrum.I18n 1.0
 
@@ -34,7 +35,7 @@ ShellRoot {
     readonly property var audioNodes: Pipewire.nodes.values.filter(node => node.audio && !node.isStream)
     readonly property var volumeNode: Pipewire.defaultAudioSink
     readonly property bool volumeAvailable: !!(Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.ready && Pipewire.defaultAudioSink.audio)
-    readonly property int volumePercent: volumeAvailable ? Math.round(Pipewire.defaultAudioSink.audio.volume * 100) : 0
+    readonly property int volumePercent: volumeAvailable ? Math.round((Pipewire.defaultAudioSink.audio.volumes.length ? Math.max(...Pipewire.defaultAudioSink.audio.volumes) : Pipewire.defaultAudioSink.audio.volume) * 100) : 0
     readonly property bool volumeMuted: volumeAvailable && Pipewire.defaultAudioSink.audio.muted
     property bool volumeIndicatorArmed: false
     onVolumeNodeChanged: Qt.callLater(() => { volumeIndicatorArmed = false; volumeIndicatorUpdate.stop(); volumeIndicatorWarmup.restart(); })
@@ -102,7 +103,7 @@ ShellRoot {
     readonly property var mediaPlayers: mediaState.choices
     readonly property bool mediaChoiceRequired: mediaState.choiceRequired
     readonly property string mediaPendingAction: mediaState.pendingAction
-    AudioVolumeManager { id: audioVolume; onFailed: message => shell.actionError = message }
+    AudioVolumeManager { id: audioVolume; program: shell.backend("control-adapter"); onFailed: message => shell.actionError = message }
     readonly property bool audioVolumeBusy: audioVolume.busy
     MediaState { id: mediaState; onChoiceRequested: shell.openOnFocused("showMediaChooser") }
 
@@ -172,6 +173,8 @@ ShellRoot {
         focusActive: ["starting", "work", "paused"].includes(shell.focusState.phase)
     }
 
+    BreakOverlay { theme: shell; manager: breakReminders }
+
     IgorBridge {
         id: igorRoutine
         visitsEnabled: shell.igorEnabled && !shell.gamingActive && !screensaver.active
@@ -186,6 +189,10 @@ ShellRoot {
     }
     property bool widgetBounceEnabled: true
     property string barPosition: "left"
+    function barHeightForMonitor(name): real {
+        const bar = bars.instances.find(item => item.modelData.name === name);
+        return bar ? bar.implicitHeight : 34;
+    }
     property string barStyle: "full"
     StableUpdateMonitor { id: stableUpdateMonitor; backendDir: shell.backendDir }
     readonly property var stableUpdates: stableUpdateMonitor.status
@@ -204,6 +211,11 @@ ShellRoot {
     property var titleWindows: []
     property bool activeWindowRefreshPending: false
     property string currentDateTime: Qt.formatDateTime(new Date(), "ddd d MMM  HH:mm")
+    property alias timerController: simpleTimer
+    SimpleTimerState {
+        id: simpleTimer
+        onFinished: Quickshell.execDetached(["notify-send", "--app-name=SpectrumOS", "--hint=string:x-spectrum-sound:timer", qsTranslate("Spectrum", "Timer"), qsTranslate("Spectrum", "Time’s up!")])
+    }
     property var focusState: ({ phase: "idle", remaining: 1500, task: "", tasks: [] })
     property var waveSamples: []
     readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")
@@ -219,6 +231,15 @@ ShellRoot {
         imageSupported: true
         persistenceSupported: true
         onNotification:notification=>shell.acceptNotification(notification)
+    }
+    Instantiator {
+        model: notificationServer.trackedNotifications.values
+        delegate: NotificationLifecycle {
+            required property var modelData
+            notification: modelData
+            onRefreshed: notification => shell.acceptNotification(notification)
+            onClosed: (notification, reason) => shell.closeNotification(notification, reason)
+        }
     }
     QuestlineNotificationActions {
         id:questlineNotificationActions
@@ -236,6 +257,11 @@ ShellRoot {
     }
     function setNotificationBusy(id,busy): void {
         for(let i=0;i<toastModel.count;i++) if(toastModel.get(i).notificationId===id) toastModel.setProperty(i,"actionBusy",busy);
+    }
+    function expireNotification(id): void {
+        const notification = Array.from(notificationServer.trackedNotifications.values).find(item => item.id === id);
+        if (notification) notification.expire();
+        else shell.removeNotificationToasts(id);
     }
     function removeNotificationToasts(id): void {
         for(let i=toastModel.count-1;i>=0;i--) if(toastModel.get(i).notificationId===id) {
@@ -276,6 +302,14 @@ ShellRoot {
         }
     }
     QuestlineSound { id: questlineSounds; backendDir: shell.backendDir }
+    NotificationSound { id: notificationSounds; backendDir: shell.backendDir }
+
+    function closeNotification(notification, reason): void {
+        shell.removeNotificationToasts(notification.id);
+        if (notification.transient) shell.notificationHistory = shell.notificationHistory.filter(item => item.notificationId !== notification.id);
+        if (NotificationStyle.kind(notification) === "hydration" && reason !== NotificationCloseReason.Expired)
+            questlineNotificationActions.enqueue("dismiss_hydration_reminder", notification.id, NotificationStyle.token(notification));
+    }
 
     function acceptNotification(notification): void {
         if (notification.appName === "Questline" && (notification.hints || {})["x-questline-kind"] === "hydration-clear") {
@@ -286,10 +320,15 @@ ShellRoot {
             notification.tracked = false;
             return;
         }
+        const firstReceipt = !notification.tracked;
         notification.tracked=true;
         if(notification.appName==="Spectrum Volume")return;
+        if (firstReceipt) {
+            const sound = NotificationAudioPolicy.eventFor(notification, !notificationSounds.enabled || shell.doNotDisturb || shell.gamingActive);
+            if (sound) notificationSounds.play(sound);
+        }
         const kind=NotificationStyle.kind(notification);
-        if (["swarm", "hydration"].includes(kind) && !shell.notificationHistory.some(item => item.notificationId === notification.id))
+        if (notificationSounds.enabled && !shell.doNotDisturb && !shell.gamingActive && ["swarm", "hydration"].includes(kind) && !shell.notificationHistory.some(item => item.notificationId === notification.id))
             questlineSounds.play(kind);
         const token=NotificationStyle.token(notification);
         const id=notification.id;
@@ -298,16 +337,17 @@ ShellRoot {
                 if(old.id!==id && NotificationStyle.kind(old)==="hydration") old.expire();
             }
         }
-        removeNotificationToasts(id);
         const actions=JSON.stringify(NotificationStyle.actions(notification));
-        shell.notificationHistory=[{notification:notification,notificationId:id,appName:notification.appName,iconSource:shell.notificationIcon(notification),hints:notification.hints || {},summary:notification.summary,body:notification.body,questlineKind:kind,reminderToken:token,actions:[]},...shell.notificationHistory.filter(item=>item.notificationId!==id)].slice(0,50);
+        const archived = NotificationStyle.snapshot(notification, shell.notificationIcon(notification));
+        archived.actionsJson = "[]";
+        shell.notificationHistory=[archived,...shell.notificationHistory.filter(item=>item.notificationId!==id)].slice(0,50);
         const persistent=NotificationStyle.palette(notification,shell.colors).persistent || notification.expireTimeout===0;
         const timeout=notification.expireTimeout>0 ? notification.expireTimeout : 5000;
-        toastModel.append({toastId:++shell.nextToastId,notificationId:id,closing:false,closingAt:0,expiresAt:persistent?0:Date.now()+timeout,appName:notification.appName,iconSource:shell.notificationIcon(notification),summary:notification.summary,body:notification.body,questlineKind:kind,reminderToken:token,actionsJson:actions,actionBusy:false});
-        notification.closed.connect(reason=> {
-            shell.removeNotificationToasts(id);
-            if(kind==="hydration" && reason!==NotificationCloseReason.Expired) questlineNotificationActions.enqueue("dismiss_hydration_reminder",id,token);
-        });
+        const snapshot = {notificationId:id,closing:false,closingAt:0,expiresAt:persistent?0:Date.now()+timeout,breakWarning:(notification.hints || {})["x-spectrum-break"] === "warning",appName:notification.appName,iconSource:shell.notificationIcon(notification),summary:notification.summary,body:notification.body,questlineKind:kind,reminderToken:token,actionsJson:actions};
+        let existing = -1;
+        for (let i = 0; i < toastModel.count; i++) if (toastModel.get(i).notificationId === id) { existing = i; break; }
+        if (existing >= 0) toastModel.set(existing, snapshot);
+        else toastModel.append(Object.assign({toastId:++shell.nextToastId,actionBusy:false}, snapshot));
         while(toastModel.count>10) {
             let removable=-1;
             for(let i=0;i<toastModel.count;i++)if(toastModel.get(i).expiresAt>0){removable=i;break;}
@@ -362,7 +402,7 @@ ShellRoot {
     function refreshControls(page): void {
         if (page === "weather" && weatherProcess.running) weatherRefreshPending = true;
         const groups = {
-            audio: [audioProcess], wifi: [networkProcess], displays: [displayProcess], brightness: [brightnessProcess],
+            audio: [audioProcess], wifi: [networkProcess], displays: [displayProcess, workspaceAssignmentsProcess], brightness: [brightnessProcess],
             typography: [overviewProcess, keyboardLayoutProcess], battery: [overviewProcess],
             wallpapers: [themeProcess], dashboard: [], bluetooth: [], mouse: [], time: [],
             appimages: [], extras: [], weather: [weatherProcess]
@@ -436,6 +476,7 @@ ShellRoot {
     }
 
     function setAudioVolume(kind, target, percent): void { actionError = ""; audioVolume.setVolume(kind, target, percent); }
+    function setAudioBalance(kind, target, percent): void { actionError = ""; audioVolume.setBalance(kind, target, percent); }
 
     function cyclePerformanceMode(): void {
         const modes = performance.modes || ["power-saver", "balanced", "performance"];
@@ -501,8 +542,13 @@ ShellRoot {
     }
 
     function setBarPosition(position): void {
-        if ((position === "top" || position === "left") && !layoutActionProcess.running)
+        if (["top", "bottom", "left", "right"].includes(position) && !layoutActionProcess.running)
             layoutActionProcess.exec([backend("spectrum-shell-layout"), "set", position]);
+    }
+
+    function toggleGamemode(): void {
+        if (!layoutActionProcess.running)
+            layoutActionProcess.exec([backend("spectrum-shell-layout"), "set-gaming", gamingActive ? "off" : "on"]);
     }
 
     function leaveGaming(): void {
@@ -718,23 +764,16 @@ ShellRoot {
         } }
     }
 
-    Process {
-        id: gamingProcess
-        command: [shell.backend("spectrum-gaming-session")]
-        running: true
-        onExited: gamingRestart.restart()
-        stdout: SplitParser {
-            onRead: data => {
-                try { shell.gamingStatus = JSON.parse(data); }
-                catch (error) { console.warn("SpectrumShell gaming:", error); }
-            }
+    FileView {
+        path: Quickshell.env("XDG_RUNTIME_DIR") + "/spectrumos/gaming-status.json"
+        watchChanges: true
+        preload: true
+        printErrors: false
+        onFileChanged: reload()
+        onTextChanged: {
+            try { shell.gamingStatus = JSON.parse(text()); }
+            catch (error) { console.warn("SpectrumShell gaming:", error); }
         }
-    }
-
-    Timer {
-        id: gamingRestart
-        interval: 1000
-        onTriggered: if (!gamingProcess.running) gamingProcess.running = true
     }
 
     FileView {
@@ -752,7 +791,7 @@ ShellRoot {
                 const state = JSON.parse(text);
                 shell.gamingRequested = state.gaming_enabled === true;
                 shell.barStyle = state.bar_style || "full";
-                shell.barPosition = state.bar_position === "top" ? "top" : "left";
+                shell.barPosition = ["top", "bottom", "left", "right"].includes(state.bar_position) ? state.bar_position : "left";
                 shell.barProfile = state.bar_profile || "standard";
                 shell.barProfiles = state.bar_profiles || {};
                 shell.igorEnabled = state.igor_enabled !== false;
@@ -1040,7 +1079,7 @@ ShellRoot {
     }
 
     Timer {
-        interval: 1000
+        interval: ["starting", "work", "paused"].includes(shell.focusState.phase) ? 1000 : 30000
         running: true
         repeat: true
         onTriggered: focusFile.reload()
@@ -1083,11 +1122,21 @@ ShellRoot {
         onFileChanged: { reload(); if (!recorderProcess.running) recorderProcess.running = true; }
     }
 
-    Process {
-        id: networkMonitor
-        command: ["nmcli", "monitor"]
-        running: true
-        stdout: SplitParser { onRead: networkRefresh.restart() }
+    FileView {
+        property double networkRevision: -1
+        property string focusRevision: ""
+        path: Quickshell.env("XDG_RUNTIME_DIR") + "/spectrumos/session-status.json"
+        watchChanges: true
+        preload: true
+        printErrors: false
+        onFileChanged: reload()
+        onTextChanged: {
+            try {
+                const status = JSON.parse(text());
+                if (status.network_revision !== networkRevision) { networkRevision = status.network_revision; networkRefresh.restart(); }
+                if (status.focus_revision !== focusRevision) { focusRevision = status.focus_revision || ""; focusFile.reload(); }
+            } catch (error) {}
+        }
     }
 
     Timer {
@@ -1107,10 +1156,29 @@ ShellRoot {
             shell.currentDateTime = Qt.formatDateTime(new Date(), "ddd d MMM  HH:mm");
             paletteFile.reload();
             fontFile.reload();
-            for (const process of [overviewProcess, networkProcess, recorderProcess, audioRecorderProcess, performanceProcess,
-                                   idleProcess, keyboardLayoutProcess, workspaceIconsProcess, focusProcess])
+            for (const process of [performanceProcess, idleProcess])
                 if (!process.running) process.running = true;
-            if (!networkMonitor.running) networkMonitor.running = true;
+        }
+    }
+
+    Timer {
+        interval: 300000
+        running: true
+        repeat: true
+        onTriggered: {
+            for (const process of [networkProcess, recorderProcess, audioRecorderProcess, keyboardLayoutProcess, workspaceIconsProcess])
+                if (!process.running) process.running = true;
+        }
+    }
+    FileView {
+        path: shell.stateHome + "/spectrumos/typography/font-size"
+        watchChanges: true
+        preload: true
+        printErrors: false
+        onFileChanged: reload()
+        onTextChanged: {
+            const size = parseInt(text());
+            if (Number.isFinite(size)) shell.overview = Object.assign({}, shell.overview, {font_size: size + "px"});
         }
     }
 
@@ -1251,10 +1319,11 @@ ShellRoot {
         }
         function toggleSession(): void { shell.openOnFocused("toggleSession"); }
         function toggleDashboard(): void { shell.openOnFocused("toggleDashboard"); }
+        function calendarState(): string { return JSON.stringify(bars.instances.map(bar => bar.calendarState())); }
         function toggleScreenshot(): void { shell.openOnFocused("toggleScreenshot"); }
         function toggleAudioRecorder(): void { shell.openOnFocused("toggleAudioRecorder"); }
         function toggleRecorder(): void { shell.openOnFocused("toggleRecorder"); }
-        function toggleFileSearch(): void { shell.openOnFocused("toggleFileSearch"); }
+        function toggleFileSearch(): void { shell.openOnFocused("toggleLauncher"); }
         function toggleCalculator(): void { shell.openOnFocused("toggleCalculator"); }
         function togglePassword(): void { shell.openOnFocused("togglePassword"); }
         function toggleSpectrumDrop(): void { shell.openOnFocused("toggleSpectrumDrop"); }
@@ -1263,11 +1332,20 @@ ShellRoot {
         function toggleHotKey(): void { shell.openOnFocused("toggleHotKey"); }
         function toggleShortcuts(): void { shell.openOnFocused("toggleShortcuts"); }
         function toggleUpdates(): void { shell.openOnFocused("toggleUpdates"); }
+        function toggleTimer(): void { shell.openOnFocused("toggleTimer"); }
         function toggleFocusTimer(): void { shell.openOnFocused("toggleFocusTimer"); }
         function toggleBreakReminders(): void { shell.openOnFocused("toggleBreakReminders"); }
         function toggleMagnet(): void { shell.openOnFocused("toggleMagnet"); }
+        function openMagnetDownloads(): void { shell.openOnFocused("openMagnetDownloads"); }
         function toggleLocalServices(): void { shell.openOnFocused("toggleLocalServices"); }
         function toggleDefaultApps(): void { shell.openOnFocused("toggleDefaultApps"); }
+        function toggleWebApps(): void { shell.openOnFocused("toggleWebApps"); }
+        function toggleClipboard(): void { shell.openOnFocused("toggleClipboard"); }
+        function toggleNightColor(): void { shell.openOnFocused("toggleNightColor"); }
+        function openUnifiedQuestlineResult(value: string): void {
+            const target = shell.focusedBar();
+            if (target) target.openUnifiedQuestlineResult(value);
+        }
         function focusTimerState(): string {
             return JSON.stringify({phase: shell.focusState.phase, remaining: shell.focusState.remaining,
                 monitors: bars.instances.map(bar => bar.focusTimerState())});
@@ -1307,7 +1385,10 @@ ShellRoot {
         function toggleDesktopLogo(): void { shell.toggleDesktopLogo(); }
         function setDesktopLogoCorner(corner: string): void { shell.setDesktopLogoCorner(corner); }
         function setBarLeft(): void { shell.setBarPosition("left"); }
+        function setBarBottom(): void { shell.setBarPosition("bottom"); }
+        function setBarRight(): void { shell.setBarPosition("right"); }
         function leaveGaming(): void { shell.leaveGaming(); }
+        function toggleGamemode(): void { shell.toggleGamemode(); }
         function stableUpdateState(): string { return JSON.stringify({checking: shell.checkingStableUpdates, status: shell.stableUpdates}); }
         function checkStableUpdates(): void { shell.checkStableUpdates(); }
         function updatesState(): string { return JSON.stringify(bars.instances.map(bar => ({monitor: bar.modelData.name, expanded: bar.updatesOpen}))); }
@@ -1370,9 +1451,9 @@ ShellRoot {
             // El estilo guardado puede pedir transparencia después de crear la ventana.
             surfaceFormat.opaque: false
             color: shell.barStyle === "islands" ? "transparent" : shell.colors.surface
-            mask: BarInputRegion { backdrop: topIslands; islands: shell.barStyle === "islands"; hoverTarget: dashboardBarHover }
-            anchors { top: true; left: true; right: true }
-            visible: bar.barVisible && shell.barPosition === "top"
+            mask: BarInputRegion { backdrop: bar.barProfile === "multimedia" ? multimediaLayout : topIslands; islands: shell.barStyle === "islands"; hoverTarget: dashboardBarHover }
+            anchors { top: shell.barPosition !== "bottom"; bottom: shell.barPosition === "bottom"; left: true; right: true }
+            visible: bar.barVisible && ["top", "bottom"].includes(shell.barPosition)
 
             property bool keyboardActive: false
             focusable: keyboardActive
@@ -1410,7 +1491,7 @@ ShellRoot {
             PanelWindow {
                 id: focusCorner
                 screen: bar.modelData
-                anchors { top: true; right: true }
+                anchors { top: true; left: shell.barPosition === "right"; right: shell.barPosition !== "right" }
                 implicitWidth: shellFrame.curveRadius + cornerContents.implicitWidth + shellFrame.thickness
                 implicitHeight: shellFrame.thickness + 34 + shellFrame.curveRadius
                 exclusionMode: ExclusionMode.Ignore
@@ -1419,19 +1500,20 @@ ShellRoot {
                 color: "transparent"
                 focusable: false
                 visible: !shell.gamingActive && bar.barProfile !== "gaming"
-                    && (bar.barProfile === "minimal" || shell.barPosition === "left")
+                    && (["minimal", "multimedia"].includes(bar.barProfile) || ["left", "right"].includes(shell.barPosition))
                     && (cornerFocus.active || shell.recording.active || shell.audioRecording.active
-                        || (bar.barProfile === "minimal" && ukvmControl.active))
+                        || (["minimal", "multimedia"].includes(bar.barProfile) && ukvmControl.active))
                 mask: Region { item: cornerContents }
                 ShellSurface {
-                    x: shellFrame.curveRadius
+                    x: shell.barPosition === "right" ? shellFrame.thickness : shellFrame.curveRadius
                     y: shellFrame.thickness
                     width: cornerContents.implicitWidth
                     height: 34
                     radius: shellFrame.curveRadius
                     color: shell.colors.surface
                     attachTop: true
-                    attachRight: true
+                    attachRight: shell.barPosition !== "right"
+                    attachLeft: shell.barPosition === "right"
                     topFrameThickness: 0
                     rightFrameThickness: 0
                     Row {
@@ -1441,13 +1523,15 @@ ShellRoot {
                         spacing: 8
                         FocusCountdown {
                             id: cornerFocus
+                            objectName: "corner-focus"
                             implicitHeight: 34
                             theme: shell
-                            focusState: shell.focusState
-                            onOpenRequested: bar.openFocusTimer()
+                            focusState: breakReminders.breakActive ? {phase:"work", remaining:breakReminders.remaining} : shell.focusState
+                            onOpenRequested: breakReminders.breakActive ? bar.openUtility("breaks") : bar.openFocusTimer()
                         }
                         RecordingStatus {
                             id: cornerRecordingStatus
+                            objectName: "corner-recording"
                             width: implicitWidth + 12
                             fontFamily: shell.fontFamily
                             fontSize: shell.fontSize
@@ -1459,8 +1543,9 @@ ShellRoot {
                         }
                         RemoteControlIndicator {
                             id: cornerRemoteControl
+                            objectName: "corner-remote-control"
                             theme: shell
-                            active: bar.barProfile === "minimal" && ukvmControl.active
+                            active: ["minimal", "multimedia"].includes(bar.barProfile) && ukvmControl.active
                             peerName: ukvmControl.peerName
                             animationsEnabled: shell.animationsEnabled && focusCorner.visible
                             onActivated: Quickshell.execDetached(["spectrum-ukvm"])
@@ -1479,6 +1564,8 @@ ShellRoot {
                 corner: shell.desktopLogoCorner
                 leftInset: bar.barLeftInset
                 topInset: bar.barVisible && shell.barPosition === "top" ? bar.implicitHeight : 0
+                bottomInset: bar.barVisible && shell.barPosition === "bottom" ? bar.implicitHeight : 0
+                rightInset: bar.barVisible && shell.barPosition === "right" ? 52 : 0
             }
 
             IgorVisitorBridge {
@@ -1490,22 +1577,33 @@ ShellRoot {
                 routine: igorRoutine
             }
 
+            function calendarState(): var {
+                return Object.assign({monitor:modelData.name},dashboard.appointmentState());
+            }
             function widgetMonitorState(): var {
                 return {name: modelData.name, barScreen: screen ? screen.name : "", monitor: monitor ? monitor.name : "",
                     profile: barProfile, controlScreen: controlCenter.screen ? controlCenter.screen.name : "",
-                    controlOpen: controlCenter.expanded, utilityScreen: utilityPanel.screen ? utilityPanel.screen.name : "",
+                    controlOpen: controlCenter.expanded, controlGeometry: controlCenter.panelGeometry, controlMotionEdge: controlCenter.motionEdge,
+                    widgetGeometry: barWidget.panelGeometry, widgetPage: barWidget.page, widgetOpen: barWidget.expanded, screenshotGeometry: screenshotPanel.panelGeometry, appStoreGeometry: appStorePanel.panelGeometry, dashboardGeometry: dashboard.panelGeometry,
+                    launcherOpen: appLauncher.expanded, launcherGeometry: appLauncher.panelGeometry,
+                    wallpapersOpen: wallpaperBrowser.expanded, wallpapersGeometry: wallpaperBrowser.panelGeometry,
+                    favoritesGeometry: favoritesPanel.panelGeometry, notificationsGeometry: notificationCenter.panelGeometry, utilityScreen: utilityPanel.screen ? utilityPanel.screen.name : "",
                     utilityOpen: utilityPanel.expanded, utilityPage: utilityPanel.page, calculatorOpen: calculatorPanel.expanded,
                     calculatorPaired: calculatorPanel.paired, utilityGeometry: utilityPanel.panelGeometry,
-                    calculatorGeometry: calculatorPanel.panelGeometry};
+                    calculatorGeometry: calculatorPanel.panelGeometry,
+                    updatesOpen: updatePanel.expanded, updatesGeometry: updatePanel.panelGeometry,
+                    recorderOpen: recorderPanel.expanded, recorderGeometry: recorderPanel.panelGeometry,
+                    audioRecorderOpen: audioRecorderPanel.expanded, audioRecorderGeometry: audioRecorderPanel.panelGeometry};
             }
 
             function styleState(): var {
                 return { name: bar.modelData.name, profile: bar.barProfile, visible: bar.barVisible,
                     height: bar.implicitHeight,
+                    clock: ["top", "bottom"].includes(shell.barPosition) ? profileControls.clockState() : verticalBar.clockState(),
                     details: islandStats.visible ? { width: islandStats.width, naturalWidth: islandStats.naturalWidth,
                         availableWidth: islandStats.availableWidth, lines: islandStats.lineCount } : null,
                     segments: shell.barStyle === "islands" && barVisible
-                        ? shell.barPosition === "top" ? topIslands.segments : verticalBar.islandSegments : [] };
+                        ? ["top", "bottom"].includes(shell.barPosition) ? (bar.barProfile === "multimedia" ? multimediaLayout.segments : topIslands.segments) : verticalBar.islandSegments : [] };
             }
 
             function focusBar(): void {
@@ -1516,7 +1614,7 @@ ShellRoot {
                 wallpaperBrowser.expanded = false;
                 keyboardActive = opening;
                 if (opening) Qt.callLater(() => {
-                    if (shell.barPosition === "top") {
+                    if (["top", "bottom"].includes(shell.barPosition)) {
                         barContent.forceActiveFocus();
                         barNavigation.move(true);
                     } else verticalBar.focusFirst();
@@ -1567,6 +1665,7 @@ ShellRoot {
             }
 
             function openUtility(page): void {
+                if (page === "search") { toggleLauncher(); return; }
                 if (page === "calculator") {
                     if (calculatorPanel.expanded) calculatorPanel.expanded = false;
                     else {
@@ -1590,7 +1689,7 @@ ShellRoot {
             }
 
             function openWidgetIcon(action): void {
-                const methods = {dashboard:"toggleDashboard", favorites:"toggleFavorites", "app-store":"toggleAppStore",
+                const methods = {launcher:"toggleLauncher", dashboard:"toggleDashboard", favorites:"toggleFavorites", "app-store":"toggleAppStore",
                     spectrumdrop:"toggleSpectrumDrop", wallpapers:"toggleWallpapers", notifications:"toggleNotifications",
                     screenshot:"toggleScreenshot", recorder:"toggleRecorder", "audio-recorder":"toggleAudioRecorder",
                     control:"toggleControlCenter", session:"toggleSession", extras:"toggleBarExtras", updates:"toggleUpdates", color:"toggleColorPicker",
@@ -1599,11 +1698,11 @@ ShellRoot {
                 else if (methods[action]) bar[methods[action]]();
                 else if (action === "keep-awake") shell.toggleKeepAwake();
                 else if (action === "ukvm") Quickshell.execDetached(["/usr/bin/spectrum-ukvm"]);
-                else if (["magnet", "questline", "focus", "breaks", "services", "default-apps", "search", "calculator", "password", "emoji", "hotkey", "shortcuts"].includes(action)) bar.openUtility(action);
+                else if (["magnet", "questline", "focus", "timer", "breaks", "services", "default-apps", "webapps", "clipboard", "night-color", "search", "calculator", "password", "emoji", "hotkey", "shortcuts"].includes(action)) bar.openUtility(action);
                 else if (["appimages", "audio", "brightness", "network", "bluetooth", "displays", "mouse", "typography", "weather", "time", "battery", "igor"].includes(action)) bar.toggleBarWidget(action === "network" ? "wifi" : action);
             }
 
-            function toggleFileSearch(): void { openUtility("search"); }
+            function toggleFileSearch(): void { toggleLauncher(); }
             function toggleCalculator(): void { openUtility("calculator"); }
             function togglePassword(): void { openUtility("password"); }
             function toggleSpectrumDrop(): void { openUtility("spectrumdrop"); }
@@ -1631,11 +1730,28 @@ ShellRoot {
             function showTrackIndicator(): void { levelIndicator.showTrack(); }
             function dismissTrackIndicator(): void { levelIndicator.dismissTrack(); }
             function levelIndicatorState(): var { return levelIndicator.state(); }
+            function toggleTimer(): void { openUtility("timer"); }
             function toggleFocusTimer(): void { openUtility("focus"); }
             function toggleBreakReminders(): void { openUtility("breaks"); }
             function toggleMagnet(): void { openUtility("magnet"); }
+            function openMagnetDownloads(): void {
+                if (!utilityPanel.expanded || utilityPanel.page !== "magnet") openUtility("magnet");
+                utilityPanel.showMagnetDownloads();
+            }
             function toggleLocalServices(): void { openUtility("services"); }
             function toggleDefaultApps(): void { openUtility("default-apps"); }
+            function toggleWebApps(): void { openUtility("webapps"); }
+            function toggleClipboard(): void { openUtility("clipboard"); }
+            function toggleNightColor(): void { openUtility("night-color"); }
+            function openUnifiedQuestlineResult(value): void {
+                let result;
+                try { result = JSON.parse(value); } catch (error) { return; }
+                if (!["Tasks", "Scrolls", "Campaigns"].includes(result.section)) return;
+                closeSidePanels();
+                appLauncher.expanded = false;
+                wallpaperBrowser.expanded = false;
+                utilityPanel.openUnifiedQuestlineResult(result);
+            }
             function focusTimerState(): var {
                 return {monitor: modelData.name, profile: barProfile, position: shell.barPosition,
                     top: {visible: bar.visible && topFocusCountdown.visible, width: topFocusCountdown.width, height: topFocusCountdown.height},
@@ -1782,7 +1898,7 @@ ShellRoot {
 
             VerticalBar {
                 id: verticalBar
-                keyboardActive: bar.keyboardActive && shell.barPosition === "left"
+                keyboardActive: bar.keyboardActive && ["left", "right"].includes(shell.barPosition)
                 onKeyboardDismissed: bar.keyboardActive = false
                 barProfile: bar.barProfile
                 targetScreen: bar.modelData
@@ -1795,7 +1911,7 @@ ShellRoot {
                 media: shell.media
                 activeWindowTitle: bar.activeWindowTitle
                 activeWindowIdentity: bar.activeWindowIdentity
-                active: bar.barVisible && shell.barPosition === "left"
+                active: bar.barVisible && ["left", "right"].includes(shell.barPosition)
                 onWidgetRequested: action => bar.openWidgetIcon(action)
                 onLauncherRequested: bar.toggleLauncher()
                 onDashboardRequested: bar.toggleDashboard()
@@ -1816,14 +1932,6 @@ ShellRoot {
                 onIdleRequested: shell.toggleKeepAwake()
                 onSessionRequested: bar.toggleSession()
                 onMediaRequested: action => shell.controlMedia(action)
-            }
-
-            MediaNotch {
-                targetScreen: bar.modelData
-                theme: shell
-                samples: shell.waveSamples
-                barPosition: shell.barPosition
-                visible: bar.barProfile === "multimedia"
             }
 
             Dashboard {
@@ -1977,7 +2085,7 @@ ShellRoot {
             }
 
             ControlCenter {
-                barProfile: bar.barProfile
+                barProfile: shell.barProfiles[bar.modelData.name] || shell.barProfile
                 topInset: bar.panelTopInset
                 sideInset: bar.panelLeftInset
                 id: controlCenter
@@ -2042,16 +2150,19 @@ ShellRoot {
                 notificationModel: notificationServer.trackedNotifications
                 history: shell.notificationHistory
                 doNotDisturb: shell.doNotDisturb
+                soundsEnabled: notificationSounds.enabled
+                onToggleSounds: notificationSounds.toggle()
                 onCloseRequested: notificationCenter.expanded = false
                 onClearHistory: shell.notificationHistory = []
                 onDismissHistory: item => {
                     shell.notificationHistory = shell.notificationHistory.filter(entry =>
-                        entry !== item && entry.notification !== item);
+                        entry.notificationId !== item.notificationId);
                 }
-                onQuestlineDrinkRequested:item=>shell.invokeNotificationAction(item.id,"questline-drink")
+                onActionRequested: (id, action) => shell.invokeNotificationAction(id, action)
+                onQuestlineDrinkRequested:item=>shell.invokeNotificationAction(item.notificationId,"questline-drink")
                 onUpdatesRequested:item=> {
                     shell.openOnFocused("openUpdates");
-                    if (item.dismiss) item.dismiss();
+                    notificationCenter.dismissItem(item.notificationId);
                 }
                 onToggleDoNotDisturb: shell.doNotDisturb = !shell.doNotDisturb
             }
@@ -2061,23 +2172,27 @@ ShellRoot {
                 screen: bar.modelData
                 anchors { top: true; bottom: true; right: true }
                 margins.top: bar.panelTopInset
+                margins.bottom: shell.barPosition === "bottom" && bar.barVisible ? bar.implicitHeight : 8
+                readonly property int rightBarInset: shell.barPosition === "right" && bar.barVisible ? 52 : 0
+                margins.right: 0
                 exclusionMode: ExclusionMode.Ignore
-                WlrLayershell.layer: WlrLayer.Top
+                WlrLayershell.layer: shell.gamingActive && !breakReminders.inputBlocked ? WlrLayer.Overlay : WlrLayer.Top
                 WlrLayershell.namespace: "spectrum-widget-toasts"
                 focusable: false
-                implicitWidth: Math.min(Math.max(300, shell.fontSize * 22) + 8, bar.modelData.width - 20)
+                implicitWidth: Math.min(Math.max(300, shell.fontSize * 22) + 8 + rightBarInset, bar.modelData.width - 20)
                 mask: Region { item: toastStack }
-                visible: shell.toastNotifications.count > 0 && shell.focusedBar() === bar && !shell.doNotDisturb && !shell.gamingActive && !barWidget.expanded
+                visible: shell.toastNotifications.count > 0 && shell.focusedBar() === bar && !shell.doNotDisturb
                 color: "transparent"
                 Column {
                     id: toastStack
-                    anchors { left: parent.left; leftMargin: 8; right: parent.right; top: parent.top; topMargin: 2 * shellFrame.curveRadius }
+                    anchors { left: parent.left; leftMargin: 8; right: parent.right; rightMargin: notificationToast.rightBarInset; top: parent.top; topMargin: 2 * shellFrame.curveRadius; bottomMargin: 2 * shellFrame.curveRadius }
                     spacing: 2 * shellFrame.curveRadius + 8
                     Repeater {
                         model: shell.toastNotifications
                         NotificationToast {
                             id: toastCard
                             required property var model
+                            rightBarInset: notificationToast.rightBarInset
                             theme: shell
                             notification: model
                             presented: notificationToast.visible
@@ -2090,7 +2205,7 @@ ShellRoot {
                             Timer {
                                 interval: Math.max(1, toastCard.model.expiresAt - Date.now())
                                 running: !toastCard.model.closing && toastCard.model.expiresAt>0
-                                onTriggered: shell.removeNotificationToasts(toastCard.model.notificationId)
+                                onTriggered: shell.expireNotification(toastCard.model.notificationId)
                             }
                         }
                     }
@@ -2126,10 +2241,27 @@ ShellRoot {
                     onOpenRequested: bar.openDashboard()
                 }
 
+                MultimediaBar {
+                    id: multimediaLayout
+                    currentTime: shell.currentDateTime.slice(-5)
+                    anchors.fill: parent
+                    visible: bar.barProfile === "multimedia"
+                    active: visible && bar.visible
+                    theme: shell
+                    monitor: bar.monitor
+                    screenName: bar.modelData.name
+                    trailingStatusInset: focusCorner.visible ? focusCorner.width : 0
+                    onDismissed: bar.keyboardActive = false
+                    onChosen: action => bar.openWidgetIcon(action)
+                    onMediaRequested: action => shell.controlMedia(action)
+                }
+
                 BarIslands {
                     id: topIslands
+                    attachEnds: true
+                    reversed: shell.barPosition === "bottom"
                     anchors.fill: parent
-                    visible: shell.barStyle === "islands"
+                    visible: shell.barStyle === "islands" && bar.barProfile !== "multimedia"
                     surfaceColor: shell.colors.surface
                     groups: [
                         { start: topRow.x + launcherButton.x, length: workspaceButtons.x + workspaceButtons.width - launcherButton.x },
@@ -2144,6 +2276,7 @@ ShellRoot {
 
                 RowLayout {
                     id: topRow
+                    visible: bar.barProfile !== "multimedia"
                     anchors.fill: parent
                     anchors.leftMargin: 14
                     anchors.rightMargin: 14
@@ -2238,11 +2371,13 @@ ShellRoot {
                         FocusCountdown {
                             id: topFocusCountdown
                             theme: shell
-                            focusState: shell.focusState
-                            onOpenRequested: bar.openFocusTimer()
+                            focusState: breakReminders.breakActive ? {phase:"work", remaining:breakReminders.remaining} : shell.focusState
+                            onOpenRequested: breakReminders.breakActive ? bar.openUtility("breaks") : bar.openFocusTimer()
                         }
 
                         BarControls {
+                            id: profileControls
+                            currentTime: shell.currentDateTime.slice(-5)
                             visible: shell.liveSession || bar.barProfile !== "minimal"
                             theme: shell
                             profile: bar.barProfile
@@ -2464,7 +2599,7 @@ ShellRoot {
                         parent.width / 2 - workspaceButtons.x - workspaceButtons.width - 38,
                         minimalStatusGroup.x - parent.width / 2 - 30))
                     anchors.centerIn: parent
-                    visible: bar.barProfile === "multimedia" && availableWidth >= 180
+                    visible: false
                     spacing: 5
                     ShellButton {
                         label: "⏮"
@@ -2492,6 +2627,9 @@ ShellRoot {
                         width: 28
                         height: 28
                         artUrl: shell.media.artUrl
+                        vinyl: true
+                        spinning: shell.media.playing && !!shell.mediaPlayer && /(^|[. _-])stash($|[. _-])/i.test([shell.mediaPlayer.identity, shell.mediaPlayer.desktopEntry, shell.mediaPlayer.dbusName].join(" "))
+                        animationActive: shell.animationsEnabled && bar.visible && bar.barProfile === "multimedia"
                         backgroundColor: shell.colors.surface_alt
                         foregroundColor: shell.colors.accent
                         KeyboardAction { anchors.fill: parent; onActivated: bar.toggleDashboard() }

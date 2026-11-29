@@ -1,4 +1,6 @@
 [Default Applications]
+x-scheme-handler/magnet=magnet.desktop
+application/x-bittorrent=magnet.desktop
 image/avif=swayimg.desktop
 image/bmp=swayimg.desktop
 image/gif=swayimg.desktop

@@ -366,7 +366,7 @@ def ensure_zen_browser() -> None:
     })
 
 
-def ensure_icon_theme() -> bool:
+def ensure_icon_theme() -> str:
     root = DATA_HOME / "icons/Spectrum"
     marker = root / ".spectrum-managed"
     if root.exists() and not marker.exists() and any(root.iterdir()):
@@ -387,6 +387,7 @@ def ensure_icon_theme() -> bool:
         "folder": "folder",
         "inode-directory": "folder",
         "folder-documents": "folder-documents",
+        "folder-projects": "folder-documents",
         "folder-download": "folder-downloads",
         "folder-downloads": "folder-downloads",
         "folder-music": "folder-music",
@@ -408,9 +409,6 @@ def ensure_icon_theme() -> bool:
     for filename in sorted(sources):
         digest.update((places / f"{filename}.svg").read_bytes())
     identity = digest.hexdigest()
-    changed = not marker.is_file() or marker.read_text(encoding="utf-8") != identity
-    if not changed:
-        return False
     marker.write_text(identity, encoding="utf-8")
     try:
         subprocess.run(
@@ -421,7 +419,24 @@ def ensure_icon_theme() -> bool:
     except (FileNotFoundError, subprocess.TimeoutExpired):
         pass
 
-    return True
+    # GTK y Thunar guardan los pixbufs por ruta; cada paleta necesita una identidad propia.
+    name = "Spectrum-" + identity[:16]
+    snapshot = root.parent / name
+    snapshot_marker = snapshot / ".spectrum-managed"
+    if snapshot.is_symlink() or (snapshot.exists() and not snapshot_marker.is_file()):
+        raise RuntimeError(f"Cannot replace user-owned icon theme: {snapshot}")
+    snapshot_places = snapshot / "scalable/places"
+    snapshot_places.mkdir(parents=True, exist_ok=True)
+    for icon in places.glob("*.svg"):
+        target = snapshot_places / icon.name
+        contents = icon.read_bytes()
+        if not target.is_file() or target.read_bytes() != contents:
+            temporary = target.with_suffix(".new")
+            temporary.write_bytes(contents)
+            os.replace(temporary, target)
+    (snapshot / "index.theme").write_text(index.read_text().replace("Name=Spectrum\n", f"Name={name}\n"))
+    snapshot_marker.write_text(identity)
+    return name
 
 
 GAMEMODE_BEGIN = "# >>> SpectrumOS generated: edits outside this block are preserved >>>"
@@ -620,9 +635,23 @@ def apply(include_rgb: bool = True) -> str:
         setting("org.gnome.desktop.interface", "color-scheme", "prefer-dark" if variant == "dark" else "prefer-light")
 
     def icons():
-        if ensure_icon_theme():
-            setting("org.gnome.desktop.interface", "icon-theme", "Adwaita")
-        setting("org.gnome.desktop.interface", "icon-theme", "Spectrum")
+        name = ensure_icon_theme()
+        setting("org.gnome.desktop.interface", "icon-theme", name)
+        for version in ("3", "4"):
+            path = CONFIG_HOME / f"gtk-{version}.0/settings.ini"
+            if path.is_symlink():
+                raise RuntimeError(f"Cannot adopt symlinked GTK settings: {path}")
+            parser = configparser.ConfigParser(interpolation=None)
+            parser.optionxform = str
+            parser.read(path, encoding="utf-8")
+            if not parser.has_section("Settings"):
+                parser.add_section("Settings")
+            parser.set("Settings", "gtk-icon-theme-name", name)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            temporary = path.with_suffix(".new")
+            with temporary.open("w", encoding="utf-8") as output:
+                parser.write(output)
+            os.replace(temporary, path)
 
     def cursor():
         if (CONFIG_HOME / "spectrumos/mouse.json").exists():

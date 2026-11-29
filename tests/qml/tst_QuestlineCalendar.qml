@@ -12,11 +12,15 @@ Item {
             surface: "#222222", surface_alt: "#333333", foreground: "#eeeeee", muted: "#aaaaaa",
             accent: "#66ccee", warning: "#e6bd57", error: "#ff6666"}})
     }
+    SignalSpy { id: appointmentRequested; target: calendar; signalName: "eventRequested" }
     SignalSpy { id: requested; target: calendar; signalName: "itemRequested" }
     TestCase {
         name: "QuestlineCalendar"
         when: windowShown
         function init() {
+            calendar.appointments = [];
+            calendar.evolution = null;
+            appointmentRequested.clear();
             calendar.today = new Date(2026, 9, 18, 12);
             calendar.month = new Date(2026, 9, 1);
             calendar.selectedDate = "2026-10-18";
@@ -82,6 +86,24 @@ Item {
             compare(findChild(calendar,"calendar-day-2026-10-18").count,0);
             calendar.questline = {available: false, error: "Database unavailable"};
             compare(calendar.entries.length,0);
+        }
+        function test_appointments_and_deadlines_keep_separate_routing_and_colors() {
+            calendar.appointments=[{uid:"event",source_uid:"work",date:"2026-10-18",title:"Meeting",calendar:"Work",location:"Office",color:"#aa77ee",all_day:false,start:"2026-10-18T09:00:00-05:00",start_text:"09:00",end_text:"10:00"}];
+            compare(calendar.selectedEntries.length,3);
+            compare(calendar.selectedEntries[0].kind,"event");
+            compare(calendar.dayColors("2026-10-18").length,2);
+            verify(Qt.colorEqual(calendar.entryColor(calendar.selectedEntries[0]),"#aa77ee"));
+            const agenda=findChild(calendar,"calendar-agenda");
+            tryCompare(agenda,"count",3);wait(30);
+            mouseClick(agenda.itemAtIndex(0));
+            compare(appointmentRequested.count,1);
+            compare(appointmentRequested.signalArguments[0][0].uid,"event");
+            compare(requested.count,0);
+            mouseClick(agenda.itemAtIndex(1));
+            compare(requested.count,1);
+            compare(Array.from(requested.signalArguments[0]),["task","step"]);
+            calendar.questline={available:false};
+            compare(calendar.entries.length,1);
         }
         function test_busy_day_scrolls_and_narrow_calendar_fits() {
             calendar.width = 440;

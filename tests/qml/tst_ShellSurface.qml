@@ -18,7 +18,7 @@ Rectangle {
         color: "white"
     }
     Rectangle {
-        x: panel.x + panel.width - 8
+        x: panel.x + panel.width + panel.rightAttachmentWidth - (panel.rightAttachmentWidth > 0 ? 0 : 8)
         width: 8
         height: scene.height
         color: "black"
@@ -32,6 +32,7 @@ Rectangle {
             panel.color = "white";
             panel.rightFrameThickness = 8;
             panel.leftAttachmentWidth = 0;
+            panel.rightAttachmentWidth = 0;
             panel.topAttachmentHeight = 0;
         }
         function test_left_island_gaps_are_filled_data() {
@@ -138,6 +139,25 @@ Rectangle {
                 if (image.red(x, y) > 40) opaquePixels++;
             }
             verify(opaquePixels <= 1, data.edge + " tip has " + opaquePixels + " opaque pixels");
+        }
+        function test_right_island_join_hides_its_stem() {
+            panel.attachRight = true;
+            panel.attachTop = panel.attachBottom = panel.attachLeft = false;
+            panel.x = 36;
+            panel.y = 60;
+            panel.rightAttachmentWidth = 44;
+            scene.showRightFrame = true;
+            wait(60);
+            const image = grabImage(scene);
+            const corners = Array.from(panel.children).filter(item => item.tapered === true && item.visible);
+            compare(corners.length, 2);
+            for (const corner of corners) {
+                compare(corner.x + corner.width, panel.width + 52);
+                compare(corner.x + corner.width - corner.frameThickness, panel.width + 44);
+            }
+            compare(image.pixel(279, 225), Qt.rgba(0, 0, 0, 1), "No rectangular stem outside the frame");
+            compare(image.pixel(279, 216), Qt.rgba(1, 1, 1, 1), "The arc reaches the frame");
+            panel.rightAttachmentWidth = 0;
         }
         function test_right_curves_meet_the_visible_frame_data() {
             return [{tag:"top-right-widget",top:true},{tag:"notification",top:false}];

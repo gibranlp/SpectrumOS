@@ -1,0 +1,26 @@
+{
+  "version": "2.0.4",
+  "variant": "spectrum-release",
+  "archive": "questline-2.0.4-spectrum-release-be61dc84263877a5.tar.zst",
+  "sha256": "be61dc84263877a5594cc1ca7067386b58b00d27ecb76504d023413e52ede728",
+  "binary_sha256": "0ab8a778701357f7cae43c98b2d8bed31c8a8b7c52eebcd7aa135dbf50183dfd",
+  "base_archive": "questline-2.0.3-spectrum-sync-history-37330bf2bbc7add6.tar.zst",
+  "source_modules": {
+    "src/app/mod.rs": "9ecefb5a0858089cbf3298a3bf06f60fee0ec53e9ed39c73499b29c853391722",
+    "src/services/sync_engine.rs": "12110062ddfcd54e82a4e179df082b779fb9eae190d77d4da6c480eddfc58b86"
+  },
+  "capabilities": [
+    "treasury_fields",
+    "savings_accounts",
+    "task_recurrence",
+    "task_live_refresh"
+  ],
+  "additional_fixes": [
+    "hydration_live_configuration",
+    "deleted_ritual_history_quarantine",
+    "sync_warning_text"
+  ],
+  "source_commit": "db13cd852140c10a718b79f49a3794ec4a6d9d62",
+  "source_repository": "https://github.com/gibranlp/Questline-cli",
+  "binary_url": "https://github.com/gibranlp/Questline-cli/releases/download/v2.0.4/questline-linux-x86_64"
+}

@@ -29,18 +29,54 @@ class HyprlandConfigTests(unittest.TestCase):
         represented = {routes[route] for route in re.findall(r'backendDir \+ "/spectrum-shell-open", "([^"]+)"', catalog)}
         if '"/panel", "--capture"' in catalog:
             represented.add(routes["screenshot"])
-        menu_only = {routes[name] for name in ("appearance", "igor")}
-        self.assertEqual(set(routes.values()) - represented, menu_only)
+        if 'backendDir + "/spectrum-shell-launcher"' in catalog:
+            represented.add(routes["search"])
+        menu_and_handoff = {routes[name] for name in ("appearance", "igor", "magnet-downloads")}
+        self.assertEqual(set(routes.values()) - represented, menu_and_handoff)
         bindings = (CONFIG_DIR / "keybindings.lua").read_text()
         actual = {}
         for modifier, chord, command in re.findall(r'hl\.bind\((mainMod \.\. )?"([^"]+)", hl\.dsp\.exec_cmd\("([^"]+)"\)', bindings):
             chord = ("SUPER" if modifier else "") + chord
             actual["".join(chord.upper().split())] = command
+        actual["SUPER"] = actual.get("SUPER_L")
+        self.assertEqual(actual.get("SUPER_R"), actual["SUPER"])
         for line in catalog.splitlines():
             route = re.search(r'backendDir \+ "/spectrum-shell-open", "([^"]+)"', line)
             if route:
                 chord = re.search(r'combo: "([^"]+)"', line).group(1)
                 self.assertEqual(actual.get("".join(chord.upper().split())), "/usr/lib/spectrumos/spectrum-shell-open " + route.group(1))
+
+    def test_widget_catalog_shortcuts_match_real_bindings(self):
+        source = (CONFIG_DIR / "keybindings.lua").read_text()
+        actual = {}
+        for modifier, chord, command in re.findall(r'hl\.bind\((mainMod \.\. )?"([^"]+)", hl\.dsp\.exec_cmd\("([^"]+)"\)', source):
+            key = ("SUPER" if modifier else "") + chord
+            actual["".join(key.upper().split())] = command
+        actual["SUPER"] = actual["SUPER_L"]
+        catalog = (ROOT / "configs/spectrum-shell/WidgetActions.qml").read_text()
+        unassigned = set()
+        for line in catalog.splitlines():
+            action = re.search(r'action:"([^"]+)"', line)
+            if not action:
+                continue
+            shortcut = re.search(r'shortcut:"([^"]*)"', line)
+            self.assertIsNotNone(shortcut, action[1])
+            if not shortcut[1]:
+                unassigned.add(action[1])
+                continue
+            expected = {
+                "search": "/usr/lib/spectrumos/spectrum-shell-launcher",
+                "screenshot": "/usr/lib/spectrumos/panel --capture",
+                "ukvm": "/usr/bin/spectrum-ukvm",
+                "battery": "/usr/lib/spectrumos/spectrum-shell-open power",
+            }.get(action[1], "/usr/lib/spectrumos/spectrum-shell-open " + action[1])
+            self.assertEqual(actual.get(shortcut[1].upper()), expected, action[1])
+        self.assertEqual(unassigned, {"brightness", "keep-awake"})
+
+    def test_super_alone_uses_native_modifier_release_bindings(self):
+        source = (CONFIG_DIR / "keybindings.lua").read_text()
+        for key in ("Super_L", "Super_R"):
+            self.assertIn('hl.bind("' + key + '", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open shortcuts"), { release = true })', source)
 
     def test_user_keyboard_layout_layer_loads_before_personal_override(self):
         entrypoint = (ROOT / "configs/hyprland/hyprland.lua").read_text(encoding="utf-8")
@@ -267,7 +303,11 @@ class HyprlandConfigTests(unittest.TestCase):
         self.assertIn('mainMod .. " + G", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open password")', bindings)
         self.assertIn('mainMod .. " + I", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open color")', bindings)
         self.assertIn('mainMod .. " + SHIFT + I", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open color-history")', bindings)
-        self.assertIn('mainMod .. " + S", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open search")', bindings)
+        self.assertIn('mainMod .. " + S", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open night-color")', bindings)
+        self.assertNotRegex(bindings, r'hl\.bind\([^\n]* \+ [0-9]+"[^\n]*spectrum-shell-open')
+        catalog = (ROOT / "configs/spectrum-shell/WidgetActions.qml").read_text()
+        self.assertNotRegex(catalog, r'shortcut:"[^"]*[0-9]')
+        self.assertNotIn('hl.bind(mainMod .. " + K",', bindings)
         self.assertIn('mainMod .. " + V", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open emoji")', bindings)
         self.assertIn('mainMod .. " + D", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-launcher")', bindings)
         self.assertIn('mainMod .. " + X", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open session")', bindings)

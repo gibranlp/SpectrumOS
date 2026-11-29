@@ -7,6 +7,7 @@ Scope {
     id: rail
     required property var targetScreen
     required property var theme
+    readonly property rect panelGeometry: Qt.rect(railBody.x, railBody.y, railBody.width, railBody.height)
     property bool expanded: false
     property int selectedIndex: 0
     signal actionRequested(string action)
@@ -59,7 +60,10 @@ Scope {
             onClicked: rail.expanded = false
         }
 
-        ShellSurface {
+        DockedSurface {
+            rightCentered: true
+            dockTheme: rail.theme
+            dockMonitor: rail.targetScreen ? rail.targetScreen.name : ""
             id: railBody
             Keys.onEscapePressed: rail.expanded = false
             transform: ShellMotion {
@@ -72,11 +76,11 @@ Scope {
                 viewportWidth: rail.targetScreen ? rail.targetScreen.width : 0
                 viewportHeight: rail.targetScreen ? rail.targetScreen.height : 0
             }
-            attachRight: true
-            width: 72
-            height: railContents.implicitHeight + 28
-            x: railWindow.width - width
-            y: (railWindow.height - height) / 2
+            undockedAttachRight: true
+            undockedWidth: 72
+            undockedHeight: railContents.implicitHeight + 28
+            undockedX: railWindow.width - width
+            undockedY: (railWindow.height - height) / 2
             radius: 28
             color: rail.theme.colors.surface
 

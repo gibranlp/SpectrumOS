@@ -37,6 +37,7 @@ enum Request {
     },
     AddFile { path: PathBuf },
     Toggle { id: usize },
+    Redownload { id: usize },
     Remove { id: usize, delete_files: bool },
 }
 
@@ -267,6 +268,7 @@ pub async fn serve() -> Result<()> {
                 }
             }
             _ = check.tick() => {
+                if let Err(error) = daemon.engine.check_files().await { log(&format!("file check: {error:#}")); }
                 let idle = clients.load(Ordering::SeqCst) == 0 && !daemon.rows().iter().any(is_active);
                 match (idle, idle_since) {
                     (false, _) => idle_since = None,
@@ -315,11 +317,14 @@ async fn dispatch(req: Request, d: &Arc<Daemon>) -> Result<Response> {
         Request::AddFile { path } => {
             Response { id: Some(engine.add_file(&path.to_string_lossy()).await?), ..Default::default() }
         }
+        Request::Redownload { id } => { engine.redownload(id).await?; Response::default() },
+        Request::Toggle { id } if engine.is_missing(id) => bail!("Files are missing. Choose Download again explicitly."),
         Request::Toggle { id } if id >= PENDING_BASE => bail!("still finding peers — it can be paused once it starts"),
         Request::Toggle { id } => {
             engine.toggle(id).await?;
             Response::default()
         }
+        Request::Remove { id, delete_files } if engine.is_missing(id) => { engine.remove(id, delete_files).await?; Response::default() },
         Request::Remove { id, .. } if id >= PENDING_BASE => {
             d.cancel_pending(id);
             Response::default()
@@ -398,6 +403,8 @@ impl Client {
     pub async fn toggle(&self, id: usize) -> Result<()> {
         self.call(Request::Toggle { id }).await.map(|_| ())
     }
+
+    pub async fn redownload(&self, id: usize) -> Result<()> { self.call(Request::Redownload { id }).await.map(|_| ()) }
 
     pub async fn remove(&self, id: usize, delete_files: bool) -> Result<()> {
         self.call(Request::Remove { id, delete_files }).await.map(|_| ())

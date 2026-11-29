@@ -7,6 +7,7 @@ PanelWindow {
     id: indicator
     required property var targetScreen
     required property var theme
+    readonly property rect panelGeometry: Qt.rect(card.x, card.y, card.width, card.height)
     property string barPosition: "top"
     property int panelLeftInset: theme.panelLeftInset
     property int panelTopInset: theme.panelTopInset
@@ -160,7 +161,9 @@ PanelWindow {
     visible: !!targetScreen && motion.active
     mask: Region {}
 
-    ShellSurface {
+    DockedSurface {
+        dockTheme: indicator.theme
+        dockMonitor: indicator.screen ? indicator.screen.name : ""
         id: card
         transform: ShellMotion {
             id: motion
@@ -168,20 +171,12 @@ PanelWindow {
             animationsEnabled: indicator.theme.animationsEnabled !== false
             bounceEnabled: indicator.theme.widgetBounceEnabled !== false
             expanded: indicator.expanded
-            edge: indicator.barPosition === "top" ? "top" : "left"
+            edge: "top"
             viewportWidth: indicator.width
             viewportHeight: indicator.height
         }
-        attachTop: indicator.barPosition === "top"
-        attachRight: indicator.barPosition === "top"
-        attachBottom: indicator.barPosition === "left"
-        attachLeft: indicator.barPosition === "left"
-        topAttachmentHeight: indicator.theme.barStyle === "islands" && attachTop ? Math.max(0, y - 8) : 0
-        leftAttachmentWidth: indicator.theme.barStyle === "islands" && attachLeft ? Math.max(0, x - leftFrameThickness) : 0
-        width: Math.min(indicator.trackPresented ? 400 : 340, indicator.width - (indicator.barPosition === "left" ? indicator.panelLeftInset + 16 : 16))
-        height: content.implicitHeight + 36
-        x: indicator.barPosition === "top" ? indicator.width - width : indicator.panelLeftInset
-        y: indicator.barPosition === "top" ? indicator.panelTopInset : indicator.height - height - (indicator.theme.gamingActive ? 0 : 8)
+        undockedWidth: indicator.trackPresented ? 400 : 340
+        undockedHeight: content.implicitHeight + 36
         radius: 24
         color: indicator.theme.colors.surface
 
@@ -201,6 +196,9 @@ PanelWindow {
                         Layout.preferredWidth: 64
                         Layout.preferredHeight: 64
                         artUrl: motion.active && indicator.trackPresented ? indicator.track.artUrl || "" : ""
+                        vinyl: !!indicator.player && /(^|[. _-])stash($|[. _-])/i.test([indicator.player.identity, indicator.player.desktopEntry, indicator.player.dbusName].join(" "))
+                        spinning: indicator.playingTrack
+                        animationActive: motion.active && indicator.trackPresented
                         backgroundColor: indicator.theme.colors.surface_alt
                         foregroundColor: indicator.theme.colors.accent
                     }

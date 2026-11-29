@@ -11,6 +11,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 
 def read_values(path: str) -> dict[str, int]:
@@ -208,10 +209,20 @@ def telemetry() -> dict:
     load = os.getloadavg()[0]
     cores = os.cpu_count() or 1
     load_percent = min(999, round(load / cores * 100))
+    load_detail = f"{load:.2f} load average across {cores} threads"
+    try:
+        status = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")) / "spectrumos/session-status.json"
+        sample = json.loads(status.read_text()).get("telemetry", {})
+        value = sample.get("cpu_percent")
+        if isinstance(value, (int, float)) and 0 <= value <= 100 and 0 <= time.time() - sample.get("updated", 0) <= 15:
+            load_percent = round(value)
+            load_detail = f"{load_percent}% CPU utilization across {cores} threads"
+    except (OSError, ValueError, TypeError):
+        pass
     uptime_seconds = float(Path("/proc/uptime").read_text(encoding="utf-8").split()[0])
     uptime, uptime_long = compact_duration(uptime_seconds)
     return {
-        "load": f"{load_percent}%", "load_detail": f"{load:.2f} across {cores} threads",
+        "load": f"{load_percent}%", "load_detail": load_detail,
         "memory": f"{memory_percent}%", "memory_detail": f"{used / 1048576:.1f} of {total / 1048576:.1f} GiB",
         "disk": f"{disk_percent}%", "disk_detail": f"{disk.free / 1073741824:.0f} GiB available",
         "disks": disks, "disk_usage": "   ".join(f"󰋊 {item['used'] / 1e9:.0f}GB/{item['total'] / 1e9:.0f}GB" for item in disks),

@@ -1,0 +1,74 @@
+{
+  "package_version": "1.1.54",
+  "sorting": "localized_alphabetical_including_screenshot",
+  "shortcut_status_for_every_row": true,
+  "unassigned_actions": [
+    "brightness",
+    "keep-awake"
+  ],
+  "keybindings_changed": false,
+  "checks": [
+    {
+      "argv": [
+        "python3",
+        "-m",
+        "unittest",
+        "tests.test_hyprland_config",
+        "tests.test_packaging"
+      ],
+      "exit_code": 0,
+      "passed": 47
+    },
+    {
+      "argv": [
+        "python3",
+        "tests/run_bar_extras.py"
+      ],
+      "exit_code": 0,
+      "passed": 18
+    },
+    {
+      "argv": [
+        "python3",
+        "-m",
+        "unittest",
+        "tests.test_localization"
+      ],
+      "exit_code": 0,
+      "passed": 15
+    },
+    {
+      "argv": [
+        "scripts/update-translations",
+        "--check",
+        "--complete",
+        "es_MX",
+        "pt_BR"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "/tmp/spectrum-more-shortcuts/deploy.py"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "live": {
+    "installed_hashes": 9,
+    "registered_shortcuts_verified": 42,
+    "unassigned": [
+      "brightness",
+      "keep-awake"
+    ],
+    "alphabetical_menu": true,
+    "all_rows_have_shortcut_status": true,
+    "shell_active": true,
+    "compositor_errors": 0
+  },
+  "visual_review": [
+    "alphabetical_screenshot_position",
+    "shortcut_labels_all_visible_rows",
+    "brightness_unassigned_label"
+  ]
+}

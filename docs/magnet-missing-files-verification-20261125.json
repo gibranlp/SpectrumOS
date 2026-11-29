@@ -1,0 +1,123 @@
+{
+  "date": "2026-11-25",
+  "feature": "magnet_missing_files",
+  "engine_version": "0.1.1",
+  "desktop_version": "1.1.56",
+  "behavior": {
+    "startup_guard_before_librqbit_restore": true,
+    "runtime_guard": true,
+    "restart_keeps_missing_entries_blocked": true,
+    "status_polling_never_starts_daemon": true,
+    "explicit_actions": [
+      "redownload",
+      "remove"
+    ],
+    "retry_discards_stale_completion_bits": true,
+    "remove_keeps_remaining_files": true,
+    "padding_and_unselected_files_ignored": true
+  },
+  "checks": [
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "integrations/magnet/Cargo.toml"
+      ],
+      "environment": {
+        "CARGO_TARGET_DIR": "/tmp/spectrum-magnet-build",
+        "CARGO_BUILD_JOBS": "3"
+      },
+      "exit_code": 0,
+      "passed": 16,
+      "scope": [
+        "completed_payload_deleted_while_running",
+        "quarantined_restart",
+        "explicit_retry_and_stale_completion_bits",
+        "startup_missing_files",
+        "present_partial_and_paused_files",
+        "truncated_files",
+        "multifile_padding_and_selection",
+        "corrupt_state_preservation"
+      ]
+    },
+    {
+      "argv": [
+        "python3",
+        "-m",
+        "unittest",
+        "tests.test_magnet_adapter",
+        "tests.test_magnet_packaging"
+      ],
+      "exit_code": 0,
+      "passed": 27,
+      "outside_sandbox_for_local_sockets": true
+    },
+    {
+      "argv": [
+        "python3",
+        "tests/run_magnet_widget.py"
+      ],
+      "exit_code": 0,
+      "passed": 24
+    },
+    {
+      "argv": [
+        "scripts/check-shell-translations",
+        "--build",
+        "/tmp/spectrum-magnet-localization"
+      ],
+      "exit_code": 0,
+      "passed": 6
+    },
+    {
+      "argv": [
+        "scripts/update-translations",
+        "--check",
+        "--complete",
+        "es_MX",
+        "pt_BR"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "cargo",
+        "build",
+        "--release",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "integrations/magnet/Cargo.toml"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "resolved_test_attempts": [
+    {
+      "scope": "widget_missing_retry",
+      "result": "timeout_at_step_10",
+      "cause": "test_disabled_widget_activity_and_therefore_status_refresh",
+      "resolution": "reactivate_widget_after_explicit_retry"
+    },
+    {
+      "scope": "adapter_local_socket_tests",
+      "result": "sandbox_denied_bind",
+      "resolution": "rerun_outside_sandbox_27_passed"
+    }
+  ],
+  "local_deployment": {
+    "installed_files": 12,
+    "backup": "/var/lib/spectrumos/backups/magnet-missing-ezzzthki",
+    "binary_version": "0.1.1",
+    "daemon_started": true,
+    "saved_rows": 0,
+    "missing_rows": 0,
+    "shell_active": true,
+    "compositor_errors": 0,
+    "user_payload_modified_during_verification": false
+  },
+  "iso_build_started": false
+}

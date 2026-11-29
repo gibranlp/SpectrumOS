@@ -1,8 +1,8 @@
 {
-  "path": "igor-runtime-0.3.4-967c714997740029.tar.zst",
-  "version": "0.3.4",
-  "revision": "967c714997740029",
-  "sha256": "ab2fb92bc565670c7f3ff506e516f521f21628602a5db762c94ccaada2f2f307",
-  "files": 45,
+  "path": "igor-runtime-0.3.7-909b8fd107bb0e1b.tar.zst",
+  "version": "0.3.7",
+  "revision": "909b8fd107bb0e1b",
+  "sha256": "480d80b09bac3c1941fe08ca167f1259867c4a5a0efafda2c02e00ebca654216",
+  "files": 52,
   "published": true
 }

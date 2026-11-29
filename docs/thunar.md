@@ -10,6 +10,26 @@ The system MIME map selects Neovim for 201 text/code types, including plain text
 
 The October 26 local deployment also updated the owner's text/code associations explicitly, with a backup under `~/.local/state/spectrumos/thunar-usability/`. Browser URL, audio, video and other unrelated defaults were preserved. New installations receive the system policy automatically; a different existing user's explicit MIME choices retain normal precedence over the system defaults.
 
+## Hover audio previews
+
+Hover over an audio file in the active Thunar window for 600 milliseconds to hear
+a preview. Moving away stops playback within 100 milliseconds. Clicking, scrolling,
+opening a menu, switching windows or leaving Thunar also stops playback. Previews
+play once per hover, at 60% player volume, for up to 30 seconds. Move away and back
+to replay. No player window opens and files are not modified.
+
+The native `spectrum-audio-preview.so` extension works in icon, compact and detailed
+views. It recognizes `audio/*` MIME types and common audio extensions, including
+MP3, M4A, WAV, FLAC, Ogg, Opus, AAC, AIFF and WMA. Decoding uses FFmpeg's `ffplay`;
+support depends on its codecs. Damaged or unsupported files remain silent. Only
+local files are previewed; remote locations are skipped.
+
+Hover detection uses the visible viewport coordinates, so scrolling through long
+folders does not shift the preview target or disable previews.
+
+The desktop package builds and installs the extension into `/usr/lib/thunarx-3/`.
+Restart Thunar after installing an updated extension to load it.
+
 ## Audio conversion
 
 Select one or more audio files, right-click and choose **Convert audio**, then a format:

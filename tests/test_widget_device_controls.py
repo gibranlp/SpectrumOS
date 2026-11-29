@@ -25,6 +25,22 @@ TERMINAL = load("spectrum-terminal-config")
 UUID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
 
 
+class DisplayScaleChoicesTests(unittest.TestCase):
+    def test_choices_fit_each_mode_and_include_six_tenths(self):
+        for width, height in ((3840, 2160), (1920, 1080), (2560, 1440), (1366, 768), (3440, 1440)):
+            choices = AUDIO.scale_choices(width, height)
+            self.assertEqual(choices, sorted(set(choices)))
+            self.assertIn(1, choices)
+            self.assertIn(2, choices)
+            for scale in choices:
+                self.assertAlmostEqual(width / scale, round(width / scale), places=4)
+                self.assertAlmostEqual(height / scale, round(height / scale), places=4)
+        self.assertIn(1.6, AUDIO.scale_choices(2560, 1440))
+        self.assertNotIn(1.5, AUDIO.scale_choices(2560, 1440))
+        self.assertIn(1.5, AUDIO.scale_choices(1920, 1080))
+        self.assertEqual(AUDIO.scale_choices(0, 0), [1])
+
+
 class DisplayArrangementTests(unittest.TestCase):
     def test_direction_uses_live_scaled_geometry_and_stable_output_order(self):
         primary = {"id":0,"name":"DP","width":3840,"height":2160,"scale":1.25,"x":0,"y":0}
@@ -46,6 +62,24 @@ class AudioDeviceTests(unittest.TestCase):
             with patch.object(AUDIO, "audio_state", return_value=devices), patch.object(AUDIO, "run", return_value=subprocess.CompletedProcess([],0,"","")) as run:
                 AUDIO.audio_action(action, device, "42")
                 run.assert_called_once_with(command)
+
+    def test_stream_routing_validates_stream_and_device_without_changing_defaults(self):
+        state = {"sinks":[{"id":"3","name":"speaker"}], "sources":[{"id":"9","name":"microphone"}],
+                 "playback":[{"id":"12"}], "recording":[{"id":"15"}]}
+        for action, stream, device, command in [
+            ("playback-device", "12", "3", ("pactl","move-sink-input","12","speaker")),
+            ("recording-device", "15", "9", ("pactl","move-source-output","15","microphone"))]:
+            with patch.object(AUDIO, "audio_state", return_value=state), patch.object(AUDIO, "run", return_value=subprocess.CompletedProcess([],0,"","")) as run:
+                AUDIO.audio_action(action, stream, device)
+                run.assert_called_once_with(command)
+                run.reset_mock()
+                for stream_id, device_id in [("999",device),(stream,"999"),(";whoami",device)]:
+                    with self.assertRaises(ValueError):
+                        AUDIO.audio_action(action, stream_id, device_id)
+                run.assert_not_called()
+            with patch.object(AUDIO, "audio_state", return_value=state), patch.object(AUDIO, "run", return_value=subprocess.CompletedProcess([],1,"","Stream disappeared")):
+                with self.assertRaisesRegex(ValueError, "Stream disappeared"):
+                    AUDIO.audio_action(action, stream, device)
 
     def test_audio_validation_and_command_failure(self):
         with patch.object(AUDIO, "audio_state", return_value={"sinks":[{"id":"1","name":"speaker"}],"sources":[]}), patch.object(AUDIO, "run", return_value=subprocess.CompletedProcess([],1,"","Permission refused")):

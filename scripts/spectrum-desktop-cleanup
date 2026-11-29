@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
+import json
 import os
 from pathlib import Path
 import pwd
@@ -63,6 +65,34 @@ def migrate_kitty_defaults(home: Path) -> bool:
     return True
 
 
+def migrate_original_igor(home: Path) -> bool:
+    root = home / ".config/igor"
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    path = root / "wardrobe.json"
+    with (root / ".wardrobe.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        state = json.loads(path.read_text()) if path.exists() else {"version": 1}
+        if not isinstance(state, dict) or state.get("version") != 1:
+            raise ValueError("Could not read outfit settings.")
+        if state.get("spectrumOriginal20261129") is True:
+            return False
+        # Se aplica una sola vez; las elecciones posteriores del usuario se conservan.
+        state["selection"] = {"mode": "none", "outfitId": "none"}
+        state["activatedWeek"] = "2026-W48-pirate"
+        state["spectrumOriginal20261129"] = True
+        with tempfile.NamedTemporaryFile(mode="w", dir=root, delete=False) as temporary:
+            staged = Path(temporary.name)
+            try:
+                json.dump(state, temporary, indent=2)
+                temporary.write("\n")
+                temporary.flush()
+                os.fsync(temporary.fileno())
+                os.replace(staged, path)
+            finally:
+                staged.unlink(missing_ok=True)
+    return True
+
+
 def cleanup(root: Path) -> None:
     mask(root / "etc/systemd/user")
     for app in RETIRED_APPS:
@@ -70,12 +100,16 @@ def cleanup(root: Path) -> None:
     for unit in RETIRED_UNITS[:2]:
         remove(root / "usr/lib/systemd/user" / unit)
     remove(root / "usr/lib/systemd/user/dunst.service.d/spectrumos-config.conf")
+    remove(root / "usr/share/spectrumos/spectrum-shell/FileSearch.qml")
     helpers = root / "usr/lib/spectrumos"
     for path in (*helpers.glob("eww-*"), helpers / "wofi", helpers / "waybar", helpers / "dunst-reload"):
         remove(path)
 
     if root != Path("/"):
         return
+    run(["systemctl", "daemon-reload"])
+    run(["systemctl", "enable", "--now", "plocate-updatedb.timer"])
+    run(["systemctl", "--no-block", "start", "plocate-updatedb.service"])
     for user in pwd.getpwall():
         if not 1000 <= user.pw_uid < 65534:
             continue
@@ -83,6 +117,7 @@ def cleanup(root: Path) -> None:
         if not home.is_dir():
             continue
         subprocess.run(["runuser", "-u", user.pw_name, "--", "/usr/lib/spectrumos/spectrum-terminal-config", "--home", str(home)], check=False)
+        run(["runuser", "-u", user.pw_name, "--", "/usr/lib/spectrumos/spectrum-desktop-cleanup", "--igor-original"])
         runtime = Path(f"/run/user/{user.pw_uid}")
         command = ["runuser", "-u", user.pw_name, "--", "env",
                    f"XDG_RUNTIME_DIR={runtime}", f"DBUS_SESSION_BUS_ADDRESS=unix:path={runtime}/bus"]
@@ -112,4 +147,9 @@ def cleanup(root: Path) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Remove retired SpectrumOS widget assets and mask their services")
     parser.add_argument("--root", type=Path, default=Path("/"))
-    cleanup(parser.parse_args().root.resolve())
+    parser.add_argument("--igor-original", action="store_true")
+    arguments = parser.parse_args()
+    if arguments.igor_original:
+        migrate_original_igor(Path.home())
+    else:
+        cleanup(arguments.root.resolve())

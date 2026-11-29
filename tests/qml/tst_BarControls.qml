@@ -26,6 +26,25 @@ TestCase {
         controls.externalPower = false;
         test.trayActivations = 0;
     }
+    function test_profile_clock_precedes_tray_and_opens_time_data() { return test_order_and_actions_data(); }
+    function test_profile_clock_precedes_tray_and_opens_time(data) {
+        controls.profile = data.profile;
+        controls.vertical = data.vertical;
+        controls.currentTime = "14:23";
+        controls.trayItems = [{title:"Example app",icon:"",onlyMenu:false,activate:()=>test.trayActivations++}];
+        waitForRendering(controls);
+        const clock = findChild(controls, "bar-profile-clock");
+        compare(clock.visible, data.profile !== "standard");
+        if (data.profile === "standard") return;
+        const more = findChild(controls, "bar-control-extras");
+        const tray = findChild(controls, "bar-tray-application");
+        verify(data.vertical ? clock.y > more.y && clock.y + clock.height <= tray.y : clock.x > more.x && clock.x + clock.width <= tray.x);
+        compare(clock.text, "14:23");
+        controls.currentTime = "14:24";
+        compare(clock.text, "14:24");
+        mouseClick(clock);
+        compare(chosen.signalArguments[chosen.count - 1][0], "time");
+    }
     function test_live_installer_control_is_available_in_both_orientations() {
         test.theme = Object.assign({}, test.theme, {liveSession:true});
         for (const vertical of [false, true]) {

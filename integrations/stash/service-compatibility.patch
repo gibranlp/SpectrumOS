@@ -1,0 +1,88 @@
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -75,6 +75,9 @@
+         return ipc::run(ipc_server.unwrap());
+     }
+ 
++    #[cfg(target_os = "linux")]
++    if ipc::remote_mode() { ipc::ensure_compatible_service()?; }
++
+     // Ojo con esto: si truena el programa, hay que dejar el terminal como estaba
+     // o se queda cagado sin echo ni nada
+     let original_hook = std::panic::take_hook();
+--- a/src/ipc.rs
++++ b/src/ipc.rs
+@@ -179,7 +179,7 @@
+         "songs":radio.songs.iter().map(|song|json!({"title":song.title,"artist":song.artist,"album":song.album})).collect::<Vec<_>>()}));
+     let lyrics=match &state.lyrics_state { LyricsState::Found(text)=>Some(text.clone()), _=>None };
+     let version=queue_version(app);
+-    let mut result=json!({"pid":std::process::id(),"current_path":state.current_track,"metadata":state.metadata,"status":state.status,
++    let mut result=json!({"protocol":2,"pid":std::process::id(),"current_path":state.current_track,"metadata":state.metadata,"status":state.status,
+         "volume":state.volume,"elapsed":state.elapsed_secs,"elapsed_millis":state.elapsed_millis,"duration":state.duration_secs,
+         "repeat":state.repeat,"shuffle":state.shuffle,"decay":state.visualizer_decay,"radio":radio,"lyrics":lyrics,
+         "visualizer_data":state.visualizer_data,"visualizer_peaks":state.visualizer_peaks,"left_level":state.left_level,"right_level":state.right_level,
+@@ -278,3 +278,64 @@
+         self.settings=Self::settings(app);self.last=std::time::Instant::now();Ok(())
+     }
+ }
++
++pub fn ensure_compatible_service() -> Result<(), Box<dyn std::error::Error>> {
++    use std::os::unix::{fs::MetadataExt, process::CommandExt};
++    let deadline=std::time::Instant::now()+Duration::from_secs(5);
++    let snapshot=loop {
++        match client_request(&json!({"action":"state"})) {
++            Ok(value)=>break value,
++            Err(error) if std::time::Instant::now()>=deadline=>return Err(error),
++            Err(_)=>std::thread::sleep(Duration::from_millis(50)),
++        }
++    };
++    if snapshot.get("status").is_some() && snapshot.get("error").is_none() { return Ok(()); }
++    if snapshot["error"].as_str()!=Some("Unknown Stash request") {
++        return Err(snapshot["error"].as_str().unwrap_or("Shared Stash player is unavailable").to_string().into());
++    }
++    let legacy=client_request(&json!({"action":"snapshot"}))?;
++    let pid=legacy["pid"].as_u64().ok_or("Could not identify the old Stash player")?;
++    let process=PathBuf::from(format!("/proc/{pid}"));
++    let command=std::fs::read(process.join("cmdline"))?;
++    let arguments:Vec<&[u8]>=command.split(|byte|*byte==0).filter(|value|!value.is_empty()).collect();
++    if std::fs::metadata(&process)?.uid()!=std::fs::metadata("/proc/self")?.uid()
++        || !arguments.iter().any(|argument|*argument==b"--service")
++        || arguments.first().and_then(|argument|std::str::from_utf8(argument).ok()).and_then(|argument|std::path::Path::new(argument).file_name()).is_none_or(|name|name!="stash") {
++        return Err("Restart the old Stash window once to load the updated shared player.".into());
++    }
++    if legacy["status"].as_str()!=Some("Stopped") {
++        return Err(format!("An older Stash background player is active. Playback was left running. To stop that old player, run `kill {pid}` once, then run `stash` again.").into());
++    }
++    let latest=client_request(&json!({"action":"snapshot"}))?;
++    if latest["pid"].as_u64()!=Some(pid) || latest["status"].as_str()!=Some("Stopped") {
++        return Err("Stash playback changed during the update check. Run stash again.".into());
++    }
++    let status=std::process::Command::new("kill").args(["-TERM",&pid.to_string()]).status()?;
++    if !status.success() { return Err("Could not stop the outdated Stash service".into()); }
++    let runtime=PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").ok_or("No desktop runtime directory")?);
++    let lock=std::fs::OpenOptions::new().read(true).write(true).open(runtime.join("stash-player.lock"))?;
++    let deadline=std::time::Instant::now()+Duration::from_secs(5);
++    loop {
++        match lock.try_lock() {
++            Ok(())=>{lock.unlock()?;break;},
++            Err(std::fs::TryLockError::WouldBlock) if std::time::Instant::now()<deadline=>std::thread::sleep(Duration::from_millis(50)),
++            Err(error)=>return Err(error.into()),
++        }
++    }
++    let mut child=std::process::Command::new(std::env::current_exe()?).arg("--service")
++        .stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null())
++        .process_group(0).spawn()?;
++    std::thread::spawn(move||{let _=child.wait();});
++    let deadline=std::time::Instant::now()+Duration::from_secs(5);
++    while std::time::Instant::now()<deadline {
++        if let Ok(value)=client_request(&json!({"action":"state"})) {
++            if value.get("status").is_some() && value.get("error").is_none() {
++                let result=client_request(&json!({"action":"native-volume","value":legacy["volume"].as_u64().unwrap_or(75)}))?;
++                if let Some(error)=result["error"].as_str() {return Err(error.to_string().into());}
++                return Ok(());
++            }
++        }
++        std::thread::sleep(Duration::from_millis(50));
++    }
++    Err("The Stash service was updated but has not become ready. Run stash again.".into())
++}

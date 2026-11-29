@@ -86,6 +86,18 @@ def render_ghostty(palette: Palette, font_size: int = 13, font_family: str = DEF
             lines.append(f"{names[key]} = {value}")
         elif key.startswith("color") and key[5:].isdigit():
             lines.append(f"palette = {key[5:]}={value}")
+    lines.append("palette-generate = true")
+    for key, role in (
+        ("search-foreground", "background"),
+        ("search-background", "accent_alt"),
+        ("search-selected-foreground", "background"),
+        ("search-selected-background", "accent"),
+        ("split-divider-color", "muted"),
+        ("unfocused-split-fill", "surface"),
+        ("window-titlebar-background", "background"),
+        ("window-titlebar-foreground", "foreground"),
+    ):
+        lines.append(f"{key} = {palette.color(role)}")
     return "\n".join(lines) + "\n"
 
 
@@ -1460,7 +1472,7 @@ def render_folder_music(palette: Palette, font_size: int = 13, font_family: str 
 
 
 def render_folder_pictures(palette: Palette, font_size: int = 13, font_family: str = DEFAULT_FONT_FAMILY) -> str:
-    return _render_folder_icon(palette, "accent")
+    return _render_folder_icon(palette, "accent_alt")
 
 
 def render_folder_videos(palette: Palette, font_size: int = 13, font_family: str = DEFAULT_FONT_FAMILY) -> str:

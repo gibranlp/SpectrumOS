@@ -25,6 +25,30 @@ def load_module():
 
 
 class AppearanceSyncTests(unittest.TestCase):
+    def test_folder_icon_palette_changes_create_immutable_theme_paths(self):
+        module = load_module()
+        with tempfile.TemporaryDirectory() as temporary, mock.patch.object(module.subprocess, "run"):
+            root = Path(temporary)
+            module.CURRENT = root / "current"
+            module.DATA_HOME = root / "data"
+            module.CURRENT.mkdir()
+            sources = ("folder", "folder-documents", "folder-downloads", "folder-music",
+                       "folder-pictures", "folder-videos", "user-home")
+            for source in sources:
+                (module.CURRENT / f"Spectrum-{source}.svg").write_text('<svg fill="#112233"/>')
+            first = module.ensure_icon_theme()
+            self.assertEqual(module.ensure_icon_theme(), first)
+            for source in sources:
+                (module.CURRENT / f"Spectrum-{source}.svg").write_text('<svg fill="#aabbcc"/>')
+            second = module.ensure_icon_theme()
+            self.assertNotEqual(first, second)
+            for name, color in ((first, "#112233"), (second, "#aabbcc")):
+                places = module.DATA_HOME / "icons" / name / "scalable/places"
+                for icon in ("folder", "inode-directory", "folder-documents", "folder-symbolic"):
+                    path = places / f"{icon}.svg"
+                    self.assertFalse(path.is_symlink())
+                    self.assertIn(color, path.read_text())
+
     def test_live_input_method_defaults_only_when_unconfigured(self):
         module = load_module()
         for current in ("''", "'simple'", "'fcitx'"):
@@ -86,7 +110,7 @@ class AppearanceSyncTests(unittest.TestCase):
             module.CURRENT.mkdir()
             (module.CURRENT / "palette.json").write_text('{"variant":"dark"}')
             for name in ("sync_keychron_rgb", "sync_legion_rgb", "ensure_import", "select_kvantum", "ensure_cava", "ensure_vencord", "ensure_zen_browser", "ensure_icon_theme", "ensure_gamemode_hook", "sync_gtk_font_size", "sync_qt_font_size"):
-                stack.enter_context(mock.patch.object(module, name))
+                stack.enter_context(mock.patch.object(module, name, return_value="Spectrum-test"))
             stack.enter_context(mock.patch.object(module.subprocess, "run"))
             settings = stack.enter_context(mock.patch.object(module, "setting"))
             for color in ("#112233", "#334455"):
@@ -200,7 +224,7 @@ class AppearanceSyncTests(unittest.TestCase):
         for icon in ("user-desktop", "folder-publicshare", "folder-templates"):
             self.assertIn(f'"{icon}"', content)
         self.assertIn('"gtk-update-icon-cache"', content)
-        self.assertIn('"icon-theme", "Spectrum"', content)
+        self.assertIn('"icon-theme", name', content)
         self.assertIn('CONFIG_HOME / "vesktop/settings"', content)
         self.assertIn('CURRENT / "integrations/vencord-quickcss.css"', content)
         # Vencord injects QuickCSS straight into Discord's own web renderer,

@@ -1,0 +1,19 @@
+--- a/Spectrum/Igor/IgorWardrobe.qml
++++ b/Spectrum/Igor/IgorWardrobe.qml
+@@ -8,6 +8,7 @@
+     property var colors: ({background:"#15131a",surface:"#232029",surface_alt:"#2e2c34",foreground:"#eff3fa",muted:"#a6afbe",accent:"#b293e6",accent_alt:"#78dba9"})
+     property string fontFamily: "sans-serif"
+     property int fontSize: 13
++    property bool accountControlsVisible: true
+     property bool previewActive: true
+     property bool animationsEnabled: true
+     property string tab: "outfits"
+@@ -30,7 +31,7 @@
+         fontFamily: wardrobe.fontFamily
+         fontSize: wardrobe.fontSize
+         active: wardrobe.previewActive
+-        visible: !!account
++        visible: wardrobe.accountControlsVisible && !!account
+     }
+ 
+     function outfitName(id): string {

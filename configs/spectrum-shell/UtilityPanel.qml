@@ -13,25 +13,31 @@ PanelWindow {
     property int panelLeftInset: theme.panelLeftInset
     required property string backendDir
     signal spectrumDropReturnRequested()
-    property string page: "search"
+    property string page: "shortcuts"
+    function showMagnetDownloads(): void {
+        magnetContent.ensureLoaded();
+        magnetContent.item.tab = "downloads";
+        magnetContent.item.command(["status"]);
+    }
     property bool expanded: false
     property bool keyboardEnabled: true
     signal keyboardRequested()
     property bool calculatorCompanion: false
     property real companionWidth: 0
     property real companionHeight: 0
-    readonly property bool companionBeside: screen.width - panelLeftInset >= 1200
-    readonly property real workspaceWidth: screen.width - panelLeftInset - 16
-    readonly property real workspaceHeight: screen.height - topInset - 16
+    readonly property real rightBarInset: frame.position === "right" && frame.barVisible ? 52 : 0
+    readonly property real bottomBarInset: frame.position === "bottom" && frame.barVisible ? frame.barHeight : 8
+    readonly property bool companionBeside: screen.width - rightBarInset - panelLeftInset >= 1200
+    readonly property real workspaceWidth: screen.width - rightBarInset - panelLeftInset - 16
+    readonly property real workspaceHeight: screen.height - bottomBarInset - topInset - 8
     readonly property real companionQuestlineWidth: companionBeside ? Math.min(1500, workspaceWidth - companionWidth - 8) : workspaceWidth
     readonly property real companionQuestlineHeight: companionBeside ? Math.min(1120, workspaceHeight) : workspaceHeight - companionHeight - 8
     readonly property rect panelGeometry: Qt.rect(frame.x, frame.y, frame.width, frame.height)
     property int leftInset: 0
     property int topInset: 8
-    readonly property bool cornerPanel: page === "spectrumdrop" || page === "breaks"
-    readonly property bool cornerTop: cornerPanel && theme.barPosition === "top"
+    readonly property bool cornerPanel: page === "spectrumdrop" || page === "breaks" || page === "night-color"
     readonly property bool sidePanel: page === "shortcuts"
-    readonly property bool topPanel: page === "magnet" || page === "questline" || page === "focus" || page === "services" || page === "default-apps"
+    readonly property bool topPanel: page === "magnet" || page === "questline" || page === "focus" || page === "timer" || page === "services" || page === "default-apps"
     property var questline: ({ available: false, installed: false })
     required property var questlineWorkspace
     property bool questlineRestoring: false
@@ -40,6 +46,7 @@ PanelWindow {
     readonly property var questlineView: questlineContent.item
     property bool questlineLoaded: false
     property var questlineDueTarget: null
+    property var unifiedQuestlineTarget: null
     property bool questlineDueReady: false
     property bool questlinePendingNewTask: false
     property bool questlinePendingNewScroll: false
@@ -149,10 +156,44 @@ PanelWindow {
     }
     property var pendingShortcut: []
 
+    property string shortcutCategory: "all"
+    readonly property var shortcutCategories: [
+        {id:"all", label:qsTranslate("Spectrum", "All shortcuts")},
+        {id:"apps", label:qsTranslate("Spectrum", "Apps & search")},
+        {id:"windows", label:qsTranslate("Spectrum", "Windows")},
+        {id:"workspaces", label:qsTranslate("Spectrum", "Workspaces")},
+        {id:"productivity", label:qsTranslate("Spectrum", "Productivity")},
+        {id:"capture", label:qsTranslate("Spectrum", "Capture & recording")},
+        {id:"system", label:qsTranslate("Spectrum", "System & devices")},
+        {id:"appearance", label:qsTranslate("Spectrum", "Appearance")},
+        {id:"session", label:qsTranslate("Spectrum", "Session & notifications")}
+    ]
+    function shortcutCategoryLabel(identifier): string {
+        const category = shortcutCategories.find(item => item.id === identifier);
+        return category ? category.label : "";
+    }
+    readonly property var filteredShortcuts: {
+        const terms = query.text.toLowerCase().replace(/[+\s]+/g, " ").trim().split(/\s+/).filter(Boolean);
+        return shortcuts.filter(shortcut => {
+            if (shortcutCategory !== "all" && shortcut.category !== shortcutCategory) return false;
+            const text = (shortcut.action + " " + shortcut.combo + " " + shortcutCategoryLabel(shortcut.category)).toLowerCase().replace(/[+\s]+/g, " ");
+            return terms.every(term => term.length === 1 ? text.split(" ").includes(term) : text.includes(term));
+        }).sort((a, b) => shortcutCategories.findIndex(item => item.id === a.category) - shortcutCategories.findIndex(item => item.id === b.category) || a.action.localeCompare(b.action));
+    }
+    onFilteredShortcutsChanged: {
+        shortcutList.currentIndex = filteredShortcuts.length ? 0 : -1;
+        shortcutList.positionViewAtBeginning();
+    }
+    function moveShortcutSelection(delta): void {
+        if (!filteredShortcuts.length) return;
+        shortcutList.currentIndex = Math.max(0, Math.min(filteredShortcuts.length - 1, shortcutList.currentIndex + delta));
+        shortcutList.positionViewAtIndex(shortcutList.currentIndex, ListView.Contain);
+    }
+
     function activateShortcut(index): void {
-        if (shortcutDelay.running || index < 0 || index >= shortcuts.length)
+        if (shortcutDelay.running || index < 0 || index >= filteredShortcuts.length)
             return;
-        pendingShortcut = shortcuts[index].command;
+        pendingShortcut = filteredShortcuts[index].command;
         expanded = false;
         ApplicationLaunch.start(pendingShortcut, 380);
         shortcutDelay.restart();
@@ -167,87 +208,91 @@ PanelWindow {
         }
     }
     readonly property var shortcuts: [
-        { combo: "Super + Shift + U", action: qsTranslate("Spectrum", "App Store"), command: [backendDir + "/spectrum-shell-open", "app-store"] },
-        { combo: "Super + Shift + E", action: qsTranslate("Spectrum", "AppImage Manager"), command: [backendDir + "/spectrum-shell-open", "appimages"] },
-        { combo: "Super + D", action: qsTranslate("Spectrum", "Applications"), command: [backendDir + "/spectrum-shell-launcher"] },
-        { combo: "Shift + Print", action: qsTranslate("Spectrum", "Area screenshot"), command: [backendDir + "/panel", "--screenshot-area"] },
-        { combo: "Super + A", action: qsTranslate("Spectrum", "Audio"), command: [backendDir + "/spectrum-shell-open", "audio"] },
-        { combo: "Super + Shift + A", action: qsTranslate("Spectrum", "Audio recorder"), command: [backendDir + "/spectrum-shell-open", "audio-recorder"] },
-        { combo: "Super + Shift + L", action: qsTranslate("Spectrum", "Bluetooth"), command: [backendDir + "/spectrum-shell-open", "bluetooth"] },
-        { combo: "Super + Shift + B", action: qsTranslate("Spectrum", "Break reminders"), command: [backendDir + "/spectrum-shell-open", "breaks"] },
-        { combo: "Super + C", action: qsTranslate("Spectrum", "Calculator"), command: [backendDir + "/spectrum-shell-open", "calculator"] },
-        { combo: "Super + J", action: qsTranslate("Spectrum", "Change window arrangement"), command: ["hyprctl", "eval", "require(\"window-actions\").arrange()"] },
-        { combo: "Ctrl + Shift + Space", action: qsTranslate("Spectrum", "Clear notifications"), command: [backendDir + "/spectrum-shell-open", "clear-notifications"] },
-        { combo: "Super + P", action: qsTranslate("Spectrum", "Control Center"), command: [backendDir + "/spectrum-shell-open", "control"] },
-        { combo: "Super + Shift + H", action: qsTranslate("Spectrum", "Dashboard"), command: [backendDir + "/spectrum-shell-open", "dashboard"] },
-        { combo: "Super + Shift + G", action: qsTranslate("Spectrum", "Default applications"), command: [backendDir + "/spectrum-shell-open", "default-apps"] },
-        { combo: "Ctrl + Space", action: qsTranslate("Spectrum", "Dismiss latest notification"), command: [backendDir + "/spectrum-shell-open", "dismiss-notification"] },
-        { combo: "Super + Shift + O", action: qsTranslate("Spectrum", "Displays"), command: [backendDir + "/spectrum-shell-open", "displays"] },
-        { combo: "Super + V", action: qsTranslate("Spectrum", "Emoji picker"), command: [backendDir + "/spectrum-shell-open", "emoji"] },
-        { combo: "Super + Shift + V", action: qsTranslate("Spectrum", "Favorites"), command: [backendDir + "/spectrum-shell-open", "favorites"] },
-        { combo: "Super + E", action: qsTranslate("Spectrum", "Files"), command: ["uwsm", "app", "--", "thunar"] },
-        { combo: "Super + S", action: qsTranslate("Spectrum", "Find files"), command: [backendDir + "/spectrum-shell-open", "search"] },
-        { combo: "Super + F10", action: qsTranslate("Spectrum", "Focus shell bar"), command: [backendDir + "/spectrum-shell-open", "bar"] },
-        { combo: "Super + Shift + F", action: qsTranslate("Spectrum", "Focus timer"), command: [backendDir + "/spectrum-shell-open", "focus"] },
-        { combo: "Super + Down", action: qsTranslate("Spectrum", "Focus window down"), command: ["hyprctl", "eval", "require(\"window-actions\").focus(\"down\")"] },
-        { combo: "Super + Left", action: qsTranslate("Spectrum", "Focus window left"), command: ["hyprctl", "eval", "require(\"window-actions\").focus(\"left\")"] },
-        { combo: "Super + Right", action: qsTranslate("Spectrum", "Focus window right"), command: ["hyprctl", "eval", "require(\"window-actions\").focus(\"right\")"] },
-        { combo: "Super + Up", action: qsTranslate("Spectrum", "Focus window up"), command: ["hyprctl", "eval", "require(\"window-actions\").focus(\"up\")"] },
-        { combo: "Super + H", action: qsTranslate("Spectrum", "HotKey"), command: [backendDir + "/spectrum-shell-open", "hotkey"] },
-        { combo: "Super + K", action: qsTranslate("Spectrum", "Keyboard shortcuts"), command: [backendDir + "/spectrum-shell-open", "shortcuts"] },
-        { combo: "Super + Shift + C", action: qsTranslate("Spectrum", "Local services"), command: [backendDir + "/spectrum-shell-open", "services"] },
-        { combo: "Super + L", action: qsTranslate("Spectrum", "Lock computer"), command: [backendDir + "/session-menu", "lock"] },
-        { combo: "Super + Shift + J", action: qsTranslate("Spectrum", "Magnet"), command: [backendDir + "/spectrum-shell-open", "magnet"] },
-        { combo: "Super + Print", action: qsTranslate("Spectrum", "Monitor screenshot"), command: [backendDir + "/panel", "--screenshot-monitor"] },
-        { combo: "Super + Shift + X", action: qsTranslate("Spectrum", "More widgets"), command: [backendDir + "/spectrum-shell-open", "more"] },
-        { combo: "Super + Shift + M", action: qsTranslate("Spectrum", "Mouse Settings"), command: [backendDir + "/spectrum-shell-open", "mouse"] },
-        { combo: "Super + Shift + Down", action: qsTranslate("Spectrum", "Move window down"), command: ["hyprctl", "eval", "require(\"window-actions\").move(\"down\")"] },
-        { combo: "Super + Shift + Left", action: qsTranslate("Spectrum", "Move window left"), command: ["hyprctl", "eval", "require(\"window-actions\").move(\"left\")"] },
-        { combo: "Super + Shift + Right", action: qsTranslate("Spectrum", "Move window right"), command: ["hyprctl", "eval", "require(\"window-actions\").move(\"right\")"] },
-        { combo: "Super + Shift + 1", action: qsTranslate("Spectrum", "Move window to workspace 1"), command: ["hyprctl", "eval", "local origin = hl.get_active_workspace(); hl.dispatch(hl.dsp.window.move({ workspace = 1 })); if origin then hl.dispatch(hl.dsp.focus({ workspace = origin.id })) end"] },
-        { combo: "Super + Shift + 2", action: qsTranslate("Spectrum", "Move window to workspace 2"), command: ["hyprctl", "eval", "local origin = hl.get_active_workspace(); hl.dispatch(hl.dsp.window.move({ workspace = 2 })); if origin then hl.dispatch(hl.dsp.focus({ workspace = origin.id })) end"] },
-        { combo: "Super + Shift + 3", action: qsTranslate("Spectrum", "Move window to workspace 3"), command: ["hyprctl", "eval", "local origin = hl.get_active_workspace(); hl.dispatch(hl.dsp.window.move({ workspace = 3 })); if origin then hl.dispatch(hl.dsp.focus({ workspace = origin.id })) end"] },
-        { combo: "Super + Shift + 4", action: qsTranslate("Spectrum", "Move window to workspace 4"), command: ["hyprctl", "eval", "local origin = hl.get_active_workspace(); hl.dispatch(hl.dsp.window.move({ workspace = 4 })); if origin then hl.dispatch(hl.dsp.focus({ workspace = origin.id })) end"] },
-        { combo: "Super + Shift + 5", action: qsTranslate("Spectrum", "Move window to workspace 5"), command: ["hyprctl", "eval", "local origin = hl.get_active_workspace(); hl.dispatch(hl.dsp.window.move({ workspace = 5 })); if origin then hl.dispatch(hl.dsp.focus({ workspace = origin.id })) end"] },
-        { combo: "Super + Shift + 6", action: qsTranslate("Spectrum", "Move window to workspace 6"), command: ["hyprctl", "eval", "local origin = hl.get_active_workspace(); hl.dispatch(hl.dsp.window.move({ workspace = 6 })); if origin then hl.dispatch(hl.dsp.focus({ workspace = origin.id })) end"] },
-        { combo: "Super + Shift + Up", action: qsTranslate("Spectrum", "Move window up"), command: ["hyprctl", "eval", "require(\"window-actions\").move(\"up\")"] },
-        { combo: "Super + B", action: qsTranslate("Spectrum", "Network"), command: [backendDir + "/spectrum-shell-open", "network"] },
-        { combo: "Super + T", action: qsTranslate("Spectrum", "New Questline task"), command: [backendDir + "/spectrum-shell-open", "new-task"] },
-        { combo: "Super + Tab", action: qsTranslate("Spectrum", "Next window"), command: ["hyprctl", "eval", "require(\"window-actions\").cycle(true)"] },
-        { combo: "Super + N", action: qsTranslate("Spectrum", "Notification history"), command: [backendDir + "/spectrum-shell-open", "notifications"] },
-        { combo: "Super + G", action: qsTranslate("Spectrum", "Password generator"), command: [backendDir + "/spectrum-shell-open", "password"] },
-        { combo: "Super + I", action: qsTranslate("Spectrum", "Pick colors until Escape"), command: [backendDir + "/spectrum-shell-open", "color"] },
-        { combo: "Super + Shift + Space", action: qsTranslate("Spectrum", "Pin floating window across workspaces"), command: [backendDir + "/window-pin-toggle"] },
-        { combo: "Super + Shift + P", action: qsTranslate("Spectrum", "Power profiles"), command: [backendDir + "/spectrum-shell-open", "power"] },
-        { combo: "Super + Shift + Tab", action: qsTranslate("Spectrum", "Previous window"), command: ["hyprctl", "eval", "require(\"window-actions\").cycle(false)"] },
-        { combo: "Super + Shift + Q", action: qsTranslate("Spectrum", "Questline"), command: [backendDir + "/spectrum-shell-open", "questline"] },
-        { combo: "Super + Shift + N", action: qsTranslate("Spectrum", "Quick note in Questline"), command: [backendDir + "/spectrum-shell-open", "new-scroll"] },
-        { combo: "Super + Shift + Gown", action: qsTranslate("Spectrum", "Resize window down"), command: ["hyprctl", "dispatch", "hl.dsp.window.resize({ x = 0, y = 20, relative = true })"] },
-        { combo: "Super + Ctrl + Left", action: qsTranslate("Spectrum", "Resize window left"), command: ["hyprctl", "dispatch", "hl.dsp.window.resize({ x = -20, y = 0, relative = true })"] },
-        { combo: "Super + Ctrl + Right", action: qsTranslate("Spectrum", "Resize window right"), command: ["hyprctl", "dispatch", "hl.dsp.window.resize({ x = 20, y = 0, relative = true })"] },
-        { combo: "Super + Ctrl + Up", action: qsTranslate("Spectrum", "Resize window up"), command: ["hyprctl", "dispatch", "hl.dsp.window.resize({ x = 0, y = -20, relative = true })"] },
-        { combo: "Super + Shift + I", action: qsTranslate("Spectrum", "Saved colors"), command: [backendDir + "/spectrum-shell-open", "color-history"] },
-        { combo: "Super + Shift + S", action: qsTranslate("Spectrum", "Screen recorder"), command: [backendDir + "/spectrum-shell-open", "recorder"] },
-        { combo: "Print", action: qsTranslate("Spectrum", "Screenshot menu"), command: [backendDir + "/panel", "--capture"] },
-        { combo: "Super + X", action: qsTranslate("Spectrum", "Session controls"), command: [backendDir + "/spectrum-shell-open", "session"] },
-        { combo: "Super + Shift + D", action: qsTranslate("Spectrum", "SpectrumDrop"), command: [backendDir + "/spectrum-shell-open", "spectrumdrop"] },
-        { combo: "Super + Shift + R", action: qsTranslate("Spectrum", "Spectrumize me"), command: [backendDir + "/theme-adapter", "random"] },
-        { combo: "Super + U", action: qsTranslate("Spectrum", "SpectrumOS updates"), command: [backendDir + "/spectrum-shell-open", "updates"] },
-        { combo: "Super + 1", action: qsTranslate("Spectrum", "Switch to workspace 1"), command: ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = 1 })"] },
-        { combo: "Super + 2", action: qsTranslate("Spectrum", "Switch to workspace 2"), command: ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = 2 })"] },
-        { combo: "Super + 3", action: qsTranslate("Spectrum", "Switch to workspace 3"), command: ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = 3 })"] },
-        { combo: "Super + 4", action: qsTranslate("Spectrum", "Switch to workspace 4"), command: ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = 4 })"] },
-        { combo: "Super + 5", action: qsTranslate("Spectrum", "Switch to workspace 5"), command: ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = 5 })"] },
-        { combo: "Super + 6", action: qsTranslate("Spectrum", "Switch to workspace 6"), command: ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = 6 })"] },
-        { combo: "Super + Return", action: qsTranslate("Spectrum", "Terminal"), command: ["uwsm", "app", "--", "ghostty"] },
-        { combo: "Super + Shift + T", action: qsTranslate("Spectrum", "Time and region"), command: [backendDir + "/spectrum-shell-open", "time"] },
-        { combo: "Super + Space", action: qsTranslate("Spectrum", "Toggle floating window"), command: ["hyprctl", "dispatch", "hl.dsp.window.float({ action = \"toggle\" })"] },
-        { combo: "Super + F", action: qsTranslate("Spectrum", "Toggle fullscreen"), command: ["hyprctl", "dispatch", "hl.dsp.window.fullscreen()"] },
-        { combo: "Super + Shift + Y", action: qsTranslate("Spectrum", "Typography"), command: [backendDir + "/spectrum-shell-open", "typography"] },
-        { combo: "Super + Shift + K", action: qsTranslate("Spectrum", "UniversalKVM"), command: ["/usr/bin/spectrum-ukvm"] },
-        { combo: "Super + W", action: qsTranslate("Spectrum", "Wallpapers"), command: [backendDir + "/spectrum-shell-open", "wallpapers"] },
-        { combo: "Super + Shift + W", action: qsTranslate("Spectrum", "Weather"), command: [backendDir + "/spectrum-shell-open", "weather"] },
-        { combo: "Super + Shift + Print", action: qsTranslate("Spectrum", "Window screenshot"), command: [backendDir + "/panel", "--screenshot-window"] }
+        { combo: "Super + Shift + U", action: qsTranslate("Spectrum", "App Store"), command: [backendDir + "/spectrum-shell-open", "app-store"], category: "apps" },
+        { combo: "Super + Shift + E", action: qsTranslate("Spectrum", "AppImage Manager"), command: [backendDir + "/spectrum-shell-open", "appimages"], category: "apps" },
+        { combo: "Shift + Print", action: qsTranslate("Spectrum", "Area screenshot"), command: [backendDir + "/panel", "--screenshot-area"], category: "capture" },
+        { combo: "Super + A", action: qsTranslate("Spectrum", "Audio"), command: [backendDir + "/spectrum-shell-open", "audio"], category: "system" },
+        { combo: "Super + Shift + A", action: qsTranslate("Spectrum", "Audio recorder"), command: [backendDir + "/spectrum-shell-open", "audio-recorder"], category: "capture" },
+        { combo: "Super + Shift + L", action: qsTranslate("Spectrum", "Bluetooth"), command: [backendDir + "/spectrum-shell-open", "bluetooth"], category: "system" },
+        { combo: "Super + Shift + B", action: qsTranslate("Spectrum", "Break reminders"), command: [backendDir + "/spectrum-shell-open", "breaks"], category: "productivity" },
+        { combo: "Super + C", action: qsTranslate("Spectrum", "Calculator"), command: [backendDir + "/spectrum-shell-open", "calculator"], category: "productivity" },
+        { combo: "Super + J", action: qsTranslate("Spectrum", "Change window arrangement"), command: ["hyprctl", "eval", "require(\"window-actions\").arrange()"], category: "windows" },
+        { combo: "Ctrl + Shift + Space", action: qsTranslate("Spectrum", "Clear notifications"), command: [backendDir + "/spectrum-shell-open", "clear-notifications"], category: "session" },
+        { combo: "Super + Ctrl + C", action: qsTranslate("Spectrum", "Clipboard history"), command: [backendDir + "/spectrum-shell-open", "clipboard"], category: "productivity" },
+        { combo: "Super + P", action: qsTranslate("Spectrum", "Control Center"), command: [backendDir + "/spectrum-shell-open", "control"], category: "system" },
+        { combo: "Super + Shift + H", action: qsTranslate("Spectrum", "Dashboard"), command: [backendDir + "/spectrum-shell-open", "dashboard"], category: "productivity" },
+        { combo: "Super + Shift + G", action: qsTranslate("Spectrum", "Default applications"), command: [backendDir + "/spectrum-shell-open", "default-apps"], category: "system" },
+        { combo: "Ctrl + Space", action: qsTranslate("Spectrum", "Dismiss latest notification"), command: [backendDir + "/spectrum-shell-open", "dismiss-notification"], category: "session" },
+        { combo: "Super + Shift + O", action: qsTranslate("Spectrum", "Displays"), command: [backendDir + "/spectrum-shell-open", "displays"], category: "system" },
+        { combo: "Super + V", action: qsTranslate("Spectrum", "Emoji picker"), command: [backendDir + "/spectrum-shell-open", "emoji"], category: "productivity" },
+        { combo: "Super + Shift + V", action: qsTranslate("Spectrum", "Favorites"), command: [backendDir + "/spectrum-shell-open", "favorites"], category: "apps" },
+        { combo: "Super + E", action: qsTranslate("Spectrum", "Files"), command: ["uwsm", "app", "--", "thunar"], category: "apps" },
+        { combo: "Super + F10", action: qsTranslate("Spectrum", "Focus shell bar"), command: [backendDir + "/spectrum-shell-open", "bar"], category: "apps" },
+        { combo: "Super + Shift + F", action: qsTranslate("Spectrum", "Focus timer"), command: [backendDir + "/spectrum-shell-open", "focus"], category: "productivity" },
+        { combo: "Super + Down", action: qsTranslate("Spectrum", "Focus window down"), command: ["hyprctl", "eval", "require(\"window-actions\").focus(\"down\")"], category: "windows" },
+        { combo: "Super + Left", action: qsTranslate("Spectrum", "Focus window left"), command: ["hyprctl", "eval", "require(\"window-actions\").focus(\"left\")"], category: "windows" },
+        { combo: "Super + Right", action: qsTranslate("Spectrum", "Focus window right"), command: ["hyprctl", "eval", "require(\"window-actions\").focus(\"right\")"], category: "windows" },
+        { combo: "Super + Up", action: qsTranslate("Spectrum", "Focus window up"), command: ["hyprctl", "eval", "require(\"window-actions\").focus(\"up\")"], category: "windows" },
+        { combo: "Super + H", action: qsTranslate("Spectrum", "HotKey"), command: [backendDir + "/spectrum-shell-open", "hotkey"], category: "productivity" },
+        { combo: "Super", action: qsTranslate("Spectrum", "Keyboard shortcuts"), command: [backendDir + "/spectrum-shell-open", "shortcuts"], category: "productivity" },
+        { combo: "Super + Shift + C", action: qsTranslate("Spectrum", "Local services"), command: [backendDir + "/spectrum-shell-open", "services"], category: "system" },
+        { combo: "Super + L", action: qsTranslate("Spectrum", "Lock computer"), command: [backendDir + "/session-menu", "lock"], category: "session" },
+        { combo: "Super + Shift + J", action: qsTranslate("Spectrum", "Magnet"), command: [backendDir + "/spectrum-shell-open", "magnet"], category: "productivity" },
+        { combo: "Super + Print", action: qsTranslate("Spectrum", "Monitor screenshot"), command: [backendDir + "/panel", "--screenshot-monitor"], category: "capture" },
+        { combo: "Super + Shift + X", action: qsTranslate("Spectrum", "More widgets"), command: [backendDir + "/spectrum-shell-open", "more"], category: "apps" },
+        { combo: "Super + Shift + M", action: qsTranslate("Spectrum", "Mouse Settings"), command: [backendDir + "/spectrum-shell-open", "mouse"], category: "system" },
+        { combo: "Super + Shift + Down", action: qsTranslate("Spectrum", "Move window down"), command: ["hyprctl", "eval", "require(\"window-actions\").move(\"down\")"], category: "windows" },
+        { combo: "Super + Shift + Left", action: qsTranslate("Spectrum", "Move window left"), command: ["hyprctl", "eval", "require(\"window-actions\").move(\"left\")"], category: "windows" },
+        { combo: "Super + Shift + Right", action: qsTranslate("Spectrum", "Move window right"), command: ["hyprctl", "eval", "require(\"window-actions\").move(\"right\")"], category: "windows" },
+        { combo: "Super + Shift + 1", action: qsTranslate("Spectrum", "Move window to workspace 1"), command: ["hyprctl", "eval", "local origin = hl.get_active_workspace(); hl.dispatch(hl.dsp.window.move({ workspace = 1 })); if origin then hl.dispatch(hl.dsp.focus({ workspace = origin.id })) end"], category: "workspaces" },
+        { combo: "Super + Shift + 2", action: qsTranslate("Spectrum", "Move window to workspace 2"), command: ["hyprctl", "eval", "local origin = hl.get_active_workspace(); hl.dispatch(hl.dsp.window.move({ workspace = 2 })); if origin then hl.dispatch(hl.dsp.focus({ workspace = origin.id })) end"], category: "workspaces" },
+        { combo: "Super + Shift + 3", action: qsTranslate("Spectrum", "Move window to workspace 3"), command: ["hyprctl", "eval", "local origin = hl.get_active_workspace(); hl.dispatch(hl.dsp.window.move({ workspace = 3 })); if origin then hl.dispatch(hl.dsp.focus({ workspace = origin.id })) end"], category: "workspaces" },
+        { combo: "Super + Shift + 4", action: qsTranslate("Spectrum", "Move window to workspace 4"), command: ["hyprctl", "eval", "local origin = hl.get_active_workspace(); hl.dispatch(hl.dsp.window.move({ workspace = 4 })); if origin then hl.dispatch(hl.dsp.focus({ workspace = origin.id })) end"], category: "workspaces" },
+        { combo: "Super + Shift + 5", action: qsTranslate("Spectrum", "Move window to workspace 5"), command: ["hyprctl", "eval", "local origin = hl.get_active_workspace(); hl.dispatch(hl.dsp.window.move({ workspace = 5 })); if origin then hl.dispatch(hl.dsp.focus({ workspace = origin.id })) end"], category: "workspaces" },
+        { combo: "Super + Shift + 6", action: qsTranslate("Spectrum", "Move window to workspace 6"), command: ["hyprctl", "eval", "local origin = hl.get_active_workspace(); hl.dispatch(hl.dsp.window.move({ workspace = 6 })); if origin then hl.dispatch(hl.dsp.focus({ workspace = origin.id })) end"], category: "workspaces" },
+        { combo: "Super + Shift + Up", action: qsTranslate("Spectrum", "Move window up"), command: ["hyprctl", "eval", "require(\"window-actions\").move(\"up\")"], category: "windows" },
+        { combo: "Super + B", action: qsTranslate("Spectrum", "Network"), command: [backendDir + "/spectrum-shell-open", "network"], category: "system" },
+        { combo: "Super + T", action: qsTranslate("Spectrum", "New Questline task"), command: [backendDir + "/spectrum-shell-open", "new-task"], category: "productivity" },
+        { combo: "Super + Tab", action: qsTranslate("Spectrum", "Next window"), command: ["hyprctl", "eval", "require(\"window-actions\").cycle(true)"], category: "windows" },
+        { combo: "Super + S", action: qsTranslate("Spectrum", "Night Color"), command: [backendDir + "/spectrum-shell-open", "night-color"], category: "system" },
+        { combo: "Super + N", action: qsTranslate("Spectrum", "Notification history"), command: [backendDir + "/spectrum-shell-open", "notifications"], category: "session" },
+        { combo: "Super + G", action: qsTranslate("Spectrum", "Password generator"), command: [backendDir + "/spectrum-shell-open", "password"], category: "productivity" },
+        { combo: "Super + I", action: qsTranslate("Spectrum", "Pick colors until Escape"), command: [backendDir + "/spectrum-shell-open", "color"], category: "capture" },
+        { combo: "Super + Shift + Space", action: qsTranslate("Spectrum", "Pin floating window across workspaces"), command: [backendDir + "/window-pin-toggle"], category: "workspaces" },
+        { combo: "Super + Shift + P", action: qsTranslate("Spectrum", "Power profiles"), command: [backendDir + "/spectrum-shell-open", "power"], category: "system" },
+        { combo: "Super + Shift + Tab", action: qsTranslate("Spectrum", "Previous window"), command: ["hyprctl", "eval", "require(\"window-actions\").cycle(false)"], category: "windows" },
+        { combo: "Super + Shift + Q", action: qsTranslate("Spectrum", "Questline"), command: [backendDir + "/spectrum-shell-open", "questline"], category: "productivity" },
+        { combo: "Super + Shift + N", action: qsTranslate("Spectrum", "Quick note in Questline"), command: [backendDir + "/spectrum-shell-open", "new-scroll"], category: "productivity" },
+        { combo: "Super + Ctrl + Down", action: qsTranslate("Spectrum", "Resize window down"), command: ["hyprctl", "dispatch", "hl.dsp.window.resize({ x = 0, y = 20, relative = true })"], category: "windows" },
+        { combo: "Super + Ctrl + Left", action: qsTranslate("Spectrum", "Resize window left"), command: ["hyprctl", "dispatch", "hl.dsp.window.resize({ x = -20, y = 0, relative = true })"], category: "windows" },
+        { combo: "Super + Ctrl + Right", action: qsTranslate("Spectrum", "Resize window right"), command: ["hyprctl", "dispatch", "hl.dsp.window.resize({ x = 20, y = 0, relative = true })"], category: "windows" },
+        { combo: "Super + Ctrl + Up", action: qsTranslate("Spectrum", "Resize window up"), command: ["hyprctl", "dispatch", "hl.dsp.window.resize({ x = 0, y = -20, relative = true })"], category: "windows" },
+        { combo: "Super + Shift + I", action: qsTranslate("Spectrum", "Saved colors"), command: [backendDir + "/spectrum-shell-open", "color-history"], category: "capture" },
+        { combo: "Super + Shift + S", action: qsTranslate("Spectrum", "Screen recorder"), command: [backendDir + "/spectrum-shell-open", "recorder"], category: "capture" },
+        { combo: "Print", action: qsTranslate("Spectrum", "Screenshot menu"), command: [backendDir + "/panel", "--capture"], category: "capture" },
+        { combo: "Super + X", action: qsTranslate("Spectrum", "Session controls"), command: [backendDir + "/spectrum-shell-open", "session"], category: "session" },
+        { combo: "Super + Shift + D", action: qsTranslate("Spectrum", "SpectrumDrop"), command: [backendDir + "/spectrum-shell-open", "spectrumdrop"], category: "productivity" },
+        { combo: "Super + Shift + R", action: qsTranslate("Spectrum", "Spectrumize me"), command: [backendDir + "/theme-adapter", "random"], category: "appearance" },
+        { combo: "Super + U", action: qsTranslate("Spectrum", "SpectrumOS updates"), command: [backendDir + "/spectrum-shell-open", "updates"], category: "system" },
+        { combo: "Super + 1", action: qsTranslate("Spectrum", "Switch to workspace 1"), command: ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = 1 })"], category: "workspaces" },
+        { combo: "Super + 2", action: qsTranslate("Spectrum", "Switch to workspace 2"), command: ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = 2 })"], category: "workspaces" },
+        { combo: "Super + 3", action: qsTranslate("Spectrum", "Switch to workspace 3"), command: ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = 3 })"], category: "workspaces" },
+        { combo: "Super + 4", action: qsTranslate("Spectrum", "Switch to workspace 4"), command: ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = 4 })"], category: "workspaces" },
+        { combo: "Super + 5", action: qsTranslate("Spectrum", "Switch to workspace 5"), command: ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = 5 })"], category: "workspaces" },
+        { combo: "Super + 6", action: qsTranslate("Spectrum", "Switch to workspace 6"), command: ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = 6 })"], category: "workspaces" },
+        { combo: "Super + Return", action: qsTranslate("Spectrum", "Terminal"), command: ["uwsm", "app", "--", "ghostty"], category: "apps" },
+        { combo: "Super + Shift + T", action: qsTranslate("Spectrum", "Time and region"), command: [backendDir + "/spectrum-shell-open", "time"], category: "system" },
+        { combo: "Super + Ctrl + T", action: qsTranslate("Spectrum", "Timer"), command: [backendDir + "/spectrum-shell-open", "timer"], category: "productivity" },
+        { combo: "Super + Space", action: qsTranslate("Spectrum", "Toggle floating window"), command: ["hyprctl", "dispatch", "hl.dsp.window.float({ action = \"toggle\" })"], category: "windows" },
+        { combo: "Super + F", action: qsTranslate("Spectrum", "Toggle fullscreen"), command: ["hyprctl", "dispatch", "hl.dsp.window.fullscreen()"], category: "windows" },
+        { combo: "Super + Shift + Z", action: qsTranslate("Spectrum", "Toggle gamemode"), command: [backendDir + "/spectrum-shell-open", "gamemode"], category: "system" },
+        { combo: "Super + Shift + Y", action: qsTranslate("Spectrum", "Typography"), command: [backendDir + "/spectrum-shell-open", "typography"], category: "appearance" },
+        { combo: "Super + D", action: qsTranslate("Spectrum", "Unified search"), command: [backendDir + "/spectrum-shell-launcher"], category: "apps" },
+        { combo: "Super + Shift + K", action: qsTranslate("Spectrum", "UniversalKVM"), command: ["/usr/bin/spectrum-ukvm"], category: "system" },
+        { combo: "Super + W", action: qsTranslate("Spectrum", "Wallpapers"), command: [backendDir + "/spectrum-shell-open", "wallpapers"], category: "appearance" },
+        { combo: "Super + Shift + W", action: qsTranslate("Spectrum", "Weather"), command: [backendDir + "/spectrum-shell-open", "weather"], category: "productivity" },
+        { combo: "Super + Ctrl + W", action: qsTranslate("Spectrum", "Web Apps"), command: [backendDir + "/spectrum-shell-open", "webapps"], category: "apps" },
+        { combo: "Super + Shift + Print", action: qsTranslate("Spectrum", "Window screenshot"), command: [backendDir + "/panel", "--screenshot-window"], category: "capture" }
     ].sort((a, b) => a.action.localeCompare(b.action))
 
     visible: motion.active
@@ -271,9 +316,10 @@ PanelWindow {
         emojis = [];
         emojiSelectedIndex = 0;
         if (name === "shortcuts") {
+            shortcutCategory = "all";
             shortcutList.currentIndex = 0;
             shortcutList.positionViewAtBeginning();
-            Qt.callLater(() => shortcutList.forceActiveFocus());
+            Qt.callLater(() => query.forceActiveFocus());
         }
         if (name === "hotkey") hotkeys.command(["status"]);
         if (name === "spectrumdrop") spectrumDrop.command(["status"]);
@@ -292,10 +338,6 @@ PanelWindow {
         }
         else if (name === "calculator")
             { calculatorContent.ensureLoaded(); calculatorContent.item.activate(); }
-        else if (name === "search") {
-            fileSearchContent.ensureLoaded();
-            fileSearchContent.item.activate();
-        }
         else if (name === "emoji")
             Qt.callLater(() => query.forceActiveFocus());
         if (name === "emoji")
@@ -315,6 +357,24 @@ PanelWindow {
         questlineRestorePending = false;
         questlineDueReady = false;
         questlineDueTarget = {taskId: taskId, stepId: stepId};
+    }
+    function openUnifiedQuestlineResult(value): void {
+        open("questline");
+        questlineRestorePending = false;
+        unifiedQuestlineTarget = value;
+        refreshQuestline();
+    }
+    function continueUnifiedQuestlineResult(): void {
+        if (!unifiedQuestlineTarget || !questlineLoaded || !questlineWorkspace.ready) return;
+        const target = unifiedQuestlineTarget;
+        unifiedQuestlineTarget = null;
+        const key = {Tasks:"tasks",Scrolls:"scrolls",Campaigns:"campaigns"}[target.section];
+        const item = key ? (questline[key] || []).find(row => row.id === target.id) : null;
+        if (!item || !target.profile || questline.profile_key !== target.profile) {
+            questlineError = qsTranslate("Spectrum", "This search result is no longer available in the active Questline profile.");
+            return;
+        }
+        openQuestlineSearchResult({kind:target.section,item:item});
     }
     function continueQuestlineDueItem(): void {
         if (!questlineDueTarget || !questlineDueReady || !questlineWorkspace.ready) return;
@@ -509,14 +569,12 @@ PanelWindow {
 
     function selectQuestlineProject(id): void {
         rememberQuestline();
+        if (!["Tasks", "Scrolls", "Treasury"].includes(questlineTab))
+            questlineTab = "Tasks";
         questlineEditing = false;
         questlineDraftKey = "";
         syncQuestlineCampaign(id);
         questlineWorkspace.selectedProjectId = id;
-        if (questlineTab === "Focus") {
-            questlineView.questlineFocusEditor.projectId = id;
-            questlineView.questlineFocusEditor.taskId = "";
-        }
         questlineSelected = null;
         questlineStepParent = null;
         questlineStepSelected = null;
@@ -752,7 +810,7 @@ PanelWindow {
     function restoreQuestline(tab, suppliedView = null): void {
         if (!questlineContent.item || !questlineWorkspace.ready) return;
         questlineRestoring = true;
-        questlineTab = ["Overview","Tasks","Scrolls","Treasury","Chronicles","Tree","Focus","Hero","Sidequests","Sync"].includes(tab) ? tab : "Overview";
+        questlineTab = ["Overview","Tasks","Scrolls","Treasury","Chronicles","Tree","Focus","Hero","Sidequests","Settings","Sync"].includes(tab) ? tab : "Overview";
         let view = suppliedView || questlineWorkspace.views[questlineTab] || {};
         const campaignTab = ["Tasks","Scrolls","Treasury","Chronicles"].includes(questlineTab);
         if (campaignTab) {
@@ -853,6 +911,7 @@ PanelWindow {
         target: panel.questlineWorkspace
         function onReadyChanged() {
             if(panel.questlineWorkspace.ready && panel.questline.profile_key)panel.questlineWorkspace.bindProfile(panel.questline.profile_key);
+            if (panel.unifiedQuestlineTarget) { panel.continueUnifiedQuestlineResult(); return; }
             if (panel.questlineDueTarget) { panel.continueQuestlineDueItem(); return; }
             if (panel.questlinePendingNewScroll) { panel.continueQuestlineQuickScroll(); return; }
             if (panel.questlineWorkspace.ready && panel.questlineLoaded && panel.questlineRestorePending) {
@@ -878,6 +937,8 @@ PanelWindow {
         }
     }
 
+    signal questlineSettingsSaved()
+    property bool questlineSettingsPending: false
     signal questlineCompleted()
     QuestlineSound { id: questlineSounds; backendDir: panel.backendDir }
     property bool questlineCompletionPending: false
@@ -887,6 +948,7 @@ PanelWindow {
         if(questline.profile_key)payload.profile_key=questline.profile_key;
         if (!questlineActionProcess.running && !panel.questlineWorkspace.busy) {
             questlineError = "";
+            questlineSettingsPending = payload.action === "configure_settings";
             const step = (questline.steps || []).find(item => item.id === payload.id);
             questlineCompletionPending = payload.action === "complete_task" || payload.action === "complete_sidequest"
                 || (payload.action === "toggle_step" && !!step && !step.completed);
@@ -931,6 +993,10 @@ PanelWindow {
         stdout: StdioCollector { onStreamFinished: {
             try {
                 const result = JSON.parse(text);
+                if (panel.questlineSettingsPending) {
+                    panel.questlineSettingsPending = false;
+                    if (!result.error) panel.questlineSettingsSaved();
+                }
                 panel.questlineError = result.error || "";
                 panel.questlineMessage = result.message || "";
                 if (!result.error) {
@@ -963,7 +1029,9 @@ PanelWindow {
                 const projects = panel.questlineProjects();
                 const project = projects.find(c=>c.id===panel.questlineWorkspace.selectedProjectId) || projects.find(c=>c.id===panel.questlineCampaignId) || projects[0] || {id:""};
                 if (!panel.questlineEditing) panel.syncQuestlineCampaign(project.id);
-                if (panel.questlineDueTarget) {
+                if (panel.unifiedQuestlineTarget) {
+                    panel.continueUnifiedQuestlineResult();
+                } else if (panel.questlineDueTarget) {
                     panel.questlineDueReady = true;
                     panel.continueQuestlineDueItem();
                 } else if (!panel.questline.available)
@@ -1264,7 +1332,12 @@ PanelWindow {
         onClicked: panel.expanded = false
     }
 
-    ShellSurface {
+    DockedSurface {
+        fullHeightSide: panel.page === "shortcuts" ? "left" : ""
+        dockTheme: panel.theme
+        dockMonitor: panel.screen ? panel.screen.name : ""
+        dockEnabled: !panel.calculatorCompanion && !panel.topPanel
+        bottomCentered: !panel.calculatorCompanion && !panel.topPanel && !panel.sidePanel && !panel.cornerPanel
         id: frame
         objectName: "utility-surface"
         enabled: !panel.questlineWorkspace.incomingProfileKey
@@ -1274,29 +1347,27 @@ PanelWindow {
             animationsEnabled: panel.theme.animationsEnabled !== false
             bounceEnabled: panel.theme.widgetBounceEnabled !== false
             expanded: panel.expanded
-            edge: panel.cornerPanel ? (panel.cornerTop ? "top" : "left") : panel.sidePanel ? "left" : panel.topPanel ? "top" : "bottom"
+            edge: panel.topPanel || panel.cornerPanel || panel.sidePanel ? "top" : "bottom"
             viewportWidth: panel.screen.width
             viewportHeight: panel.screen.height
         }
-        attachTop: panel.sidePanel || panel.topPanel || panel.cornerTop
-        attachBottom: !panel.cornerTop && (panel.sidePanel || !panel.topPanel)
-        attachRight: panel.cornerTop
-        attachLeft: panel.sidePanel || (panel.cornerPanel && !panel.cornerTop)
-        topAttachmentHeight: panel.theme.barStyle === "islands" && panel.theme.barPosition === "top"
+        undockedAttachTop: panel.topPanel
+        undockedAttachBottom: !panel.topPanel
+        topAttachmentHeight: panel.theme.barStyle === "islands" && panel.theme.barPosition === "top" && (topRight || attachTop)
             ? Math.max(0, y - 8) : 0
-        leftAttachmentWidth: panel.theme.barStyle === "islands" && panel.theme.barPosition === "left"
+        leftAttachmentWidth: !topRight && panel.theme.barStyle === "islands" && panel.theme.barPosition === "left"
             ? Math.max(0, x - leftFrameThickness) : 0
-        width: panel.calculatorCompanion ? panel.companionQuestlineWidth : panel.page === "breaks" ? Math.min(390, panel.screen.width - panel.panelLeftInset - 16) : panel.cornerPanel ? Math.min(680, panel.screen.width - (panel.cornerTop ? 16 : panel.panelLeftInset + 16)) : panel.sidePanel ? Math.min(660, panel.screen.width - panel.panelLeftInset) : panel.page === "questline" ? Math.min(1500, panel.screen.width * 0.88) : Math.min(680, panel.screen.width - 40)
-        height: panel.calculatorCompanion ? panel.companionQuestlineHeight : panel.page === "breaks" ? Math.min(460, panel.screen.height - panel.topInset - 24) : panel.cornerPanel ? Math.min(650, panel.screen.height - (panel.cornerTop ? panel.topInset + 16 : 24)) : panel.sidePanel ? panel.screen.height - panel.topInset - 8 : (panel.page === "magnet" || panel.page === "hotkey" || panel.page === "breaks" || panel.page === "services" || panel.page === "default-apps") ? Math.min(650, panel.screen.height - 70) : panel.page === "questline" ? Math.min(1120, panel.screen.height * 0.82) : panel.page === "search" || panel.page === "emoji" ? Math.min(570, panel.screen.height - 90) : panel.page === "calculator" ? Math.min(calculatorContent.implicitHeight + 100, panel.screen.height - 50) : panel.page === "focus" ? Math.min(focusContent.implicitHeight + 100, panel.screen.height - 50) : panel.page === "color" ? Math.min(530, 330 + panel.savedColors.length * 40, panel.screen.height - 50) : panel.page === "updates" ? Math.min(430, panel.screen.height - 50) : Math.min(350, panel.screen.height - 50)
-        x: panel.calculatorCompanion ? panel.companionBeside
-            ? panel.panelLeftInset + (panel.screen.width - panel.panelLeftInset - width - panel.companionWidth - 8) / 2
+        undockedWidth: panel.calculatorCompanion ? panel.companionQuestlineWidth : panel.page === "breaks" ? 390 : panel.cornerPanel ? 680 : panel.sidePanel ? 660 : panel.page === "questline" ? Math.min(1500, panel.screen.width * 0.88) : Math.min(680, panel.screen.width - 40)
+        undockedHeight: panel.calculatorCompanion ? panel.companionQuestlineHeight : panel.page === "breaks" ? 460 : panel.cornerPanel ? 650 : panel.sidePanel ? availableHeight : (panel.page === "magnet" || panel.page === "hotkey" || panel.page === "breaks" || panel.page === "services" || panel.page === "default-apps" || panel.page === "webapps") ? Math.min(650, panel.screen.height - 70) : panel.page === "questline" ? Math.min(1120, panel.screen.height * 0.82) : panel.page === "clipboard" || panel.page === "emoji" ? Math.min(570, panel.screen.height - 90) : panel.page === "calculator" ? Math.min(calculatorContent.implicitHeight + 100, panel.screen.height - 50) : panel.page === "timer" ? Math.min(timerContent.implicitHeight + 100, panel.screen.height - 50) : panel.page === "focus" ? Math.min(focusContent.implicitHeight + 100, panel.screen.height - 50) : panel.page === "color" ? Math.min(530, 330 + panel.savedColors.length * 40, panel.screen.height - 50) : panel.page === "updates" ? Math.min(430, panel.screen.height - 50) : Math.min(350, panel.screen.height - 50)
+        undockedX: panel.calculatorCompanion ? panel.companionBeside
+            ? panel.panelLeftInset + (panel.screen.width - panel.rightBarInset - panel.panelLeftInset - width - panel.companionWidth - 8) / 2
             : panel.panelLeftInset + 8
-            : panel.cornerPanel ? (panel.cornerTop ? panel.screen.width - width : panel.panelLeftInset) : panel.sidePanel ? panel.panelLeftInset : (panel.screen.width + panel.leftInset - width) / 2
-        y: panel.cornerTop || panel.sidePanel || panel.topPanel ? panel.topInset : panel.screen.height - height - (panel.theme.gamingActive ? 0 : 8)
+            : (panel.screen.width + panel.leftInset - panel.rightBarInset - width) / 2
+        undockedY: panel.topPanel ? panel.topInset : panel.screen.height - height - (panel.theme.gamingActive ? 0 : panel.bottomBarInset)
 
         radius: 32
         color: panel.theme.colors.surface
-        focus: panel.visible && panel.page !== "search" && panel.page !== "calculator" && panel.page !== "emoji"
+        focus: panel.visible && panel.page !== "calculator" && panel.page !== "emoji"
         Keys.onEscapePressed: panel.expanded = false
         // Cede el clic al control original después de asignar el foco del teclado.
         MouseArea {
@@ -1323,7 +1394,7 @@ PanelWindow {
                 }
                 Text {
                     visible: panel.page !== "questline" || !panel.questline.hero
-                    text: panel.page === "magnet" ? "Magnet" : panel.page === "default-apps" ? qsTranslate("Spectrum", "Default applications") : panel.page === "breaks" ? qsTranslate("Spectrum", "Break reminders") : panel.page === "services" ? qsTranslate("Spectrum", "Local services") : panel.page === "spectrumdrop" ? "SpectrumDrop" : panel.page === "hotkey" ? "HotKey" : panel.page === "search" ? qsTranslate("Spectrum", "Files") : panel.page === "calculator" ? qsTranslate("Spectrum", "Calculator") : panel.page === "password" ? qsTranslate("Spectrum", "Password generator") : panel.page === "shortcuts" ? qsTranslate("Spectrum", "Keyboard shortcuts") : panel.page === "emoji" ? qsTranslate("Spectrum", "Emoji") : panel.page === "focus" ? qsTranslate("Spectrum", "Focus timer") : panel.page === "questline" ? "Questline" : panel.page === "color" ? qsTranslate("Spectrum", "Color picker") : qsTranslate("Spectrum", "Updates")
+                    text: panel.page === "clipboard" ? qsTranslate("Spectrum", "Clipboard history") : panel.page === "night-color" ? qsTranslate("Spectrum", "Night Color") : panel.page === "webapps" ? qsTranslate("Spectrum", "Web Apps") : panel.page === "magnet" ? "Magnet" : panel.page === "default-apps" ? qsTranslate("Spectrum", "Default applications") : panel.page === "breaks" ? qsTranslate("Spectrum", "Break reminders") : panel.page === "services" ? qsTranslate("Spectrum", "Local services") : panel.page === "spectrumdrop" ? "SpectrumDrop" : panel.page === "hotkey" ? "HotKey" : panel.page === "calculator" ? qsTranslate("Spectrum", "Calculator") : panel.page === "password" ? qsTranslate("Spectrum", "Password generator") : panel.page === "shortcuts" ? qsTranslate("Spectrum", "Keyboard shortcuts") : panel.page === "emoji" ? qsTranslate("Spectrum", "Emoji") : panel.page === "timer" ? qsTranslate("Spectrum", "Timer") : panel.page === "focus" ? qsTranslate("Spectrum", "Focus timer") : panel.page === "questline" ? "Questline" : panel.page === "color" ? qsTranslate("Spectrum", "Color picker") : qsTranslate("Spectrum", "Updates")
                     color: panel.theme.colors.foreground
                     font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize + (panel.page === "questline" ? 10 : 5); bold: true }
                 }
@@ -1343,18 +1414,20 @@ PanelWindow {
                 implicitHeight: 46
                 radius: 10
                 color: panel.theme.colors.background
-                visible: panel.page === "emoji"
+                visible: panel.page === "emoji" || panel.page === "shortcuts"
                 Text {
                     anchors { fill: parent; leftMargin: 14 }
                     verticalAlignment: Text.AlignVCenter
                     visible: !query.text
-                    text: qsTranslate("Spectrum", "Search emoji by name")
+                    text: panel.page === "shortcuts" ? qsTranslate("Spectrum", "Search shortcuts or keys") : qsTranslate("Spectrum", "Search emoji by name")
                     color: panel.theme.colors.muted
                     font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize }
                 }
                 TextInput {
                     activeFocusOnTab: true
                     id: query
+                    objectName: "utility-search-input"
+                    clip: true
                     anchors { fill: parent; margins: 12 }
                     verticalAlignment: TextInput.AlignVCenter
                     color: panel.theme.colors.foreground
@@ -1367,37 +1440,29 @@ PanelWindow {
                             emojiDelay.restart();
                         }
                     }
-                    Keys.onEscapePressed: panel.expanded = false
+                    Keys.onEscapePressed: {
+                        if (panel.page === "shortcuts" && text) text = "";
+                        else panel.expanded = false;
+                    }
                     Keys.onUpPressed: event => {
                         if (panel.page === "emoji") panel.moveEmojiSelection(-1);
+                        else if (panel.page === "shortcuts") panel.moveShortcutSelection(-1);
                         else event.accepted = false;
                     }
                     Keys.onDownPressed: event => {
                         if (panel.page === "emoji") panel.moveEmojiSelection(1);
+                        else if (panel.page === "shortcuts") panel.moveShortcutSelection(1);
                         else event.accepted = false;
                     }
                     Keys.onReturnPressed: {
                         if (panel.page === "emoji")
                             panel.copySelectedEmoji();
+                        else if (panel.page === "shortcuts") panel.activateShortcut(shortcutList.currentIndex);
                     }
                     Keys.onEnterPressed: {
                         if (panel.page === "emoji") panel.copySelectedEmoji();
+                        else if (panel.page === "shortcuts") panel.activateShortcut(shortcutList.currentIndex);
                     }
-                }
-            }
-
-            CachedContent {
-                id: fileSearchContent
-                requested: panel.expanded && panel.page === "search"
-                visible: panel.page === "search"
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                sourceComponent: FileSearch {
-                    active: fileSearchContent.requested
-                    theme: panel.theme
-                    backendDir: panel.backendDir
-                    onOpenRequested: path => panel.openFile(path)
-                    onCloseRequested: panel.expanded = false
                 }
             }
 
@@ -1455,6 +1520,34 @@ PanelWindow {
                 }
             }
 
+            Flow {
+                id: shortcutCategoriesFlow
+                objectName: "shortcut-categories"
+                Layout.fillWidth: true
+                visible: panel.page === "shortcuts"
+                spacing: 6
+                Repeater {
+                    model: panel.shortcutCategories
+                    ShellButton {
+                        required property var modelData
+                        readonly property bool selected: panel.shortcutCategory === modelData.id
+                        objectName: "shortcut-category-" + modelData.id
+                        label: modelData.label
+                        width: Math.min(implicitWidth, shortcutCategoriesFlow.width)
+                        fontFamily: panel.theme.fontFamily
+                        fontSize: panel.theme.fontSize
+                        backgroundColor: selected ? panel.theme.colors.accent : panel.theme.colors.surface_alt
+                        foregroundColor: selected ? panel.theme.colors.background : panel.theme.colors.foreground
+                        Accessible.role: Accessible.RadioButton
+                        Accessible.checked: selected
+                        onClicked: {
+                            panel.shortcutCategory = modelData.id;
+                            query.forceActiveFocus();
+                        }
+                    }
+                }
+            }
+
             Text {
                 Layout.fillWidth: true
                 visible: panel.page === "shortcuts"
@@ -1464,52 +1557,81 @@ PanelWindow {
                 font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize }
             }
 
+            Text {
+                Layout.fillWidth: true
+                visible: panel.page === "shortcuts" && !panel.filteredShortcuts.length
+                text: qsTranslate("Spectrum", "No matching shortcuts")
+                color: panel.theme.colors.muted
+                font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize }
+            }
+
             ListView {
                 id: shortcutList
+                objectName: "shortcut-results"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 visible: panel.page === "shortcuts"
                 clip: true
                 spacing: 4
-                model: panel.shortcuts
+                model: panel.filteredShortcuts
                 keyNavigationEnabled: true
                 highlightMoveDuration: 0
                 Keys.onReturnPressed: panel.activateShortcut(currentIndex)
                 Keys.onEnterPressed: panel.activateShortcut(currentIndex)
                 Keys.onEscapePressed: panel.expanded = false
                 Controls.ScrollBar.vertical: Controls.ScrollBar { policy: Controls.ScrollBar.AsNeeded }
-                delegate: Rectangle {
+                delegate: Item {
                     id: shortcutRow
                     required property var modelData
                     required property int index
                     width: ListView.view.width
-                    height: Math.max(42, shortcutLabel.implicitHeight + 16)
-                    radius: 8
-                    color: shortcutList.currentIndex === index ? Qt.lighter(panel.theme.colors.surface_alt, 1.4) : panel.theme.colors.surface_alt
-                    RowLayout {
-                        anchors { fill: parent; leftMargin: 12; rightMargin: 16 }
+                    height: shortcutRowContent.implicitHeight
+                    Column {
+                        id: shortcutRowContent
+                        width: parent.width
+                        spacing: 4
                         Text {
-                            Layout.preferredWidth: Math.min(220, shortcutRow.width * 0.43)
-                            text: shortcutRow.modelData.combo
-                            elide: Text.ElideRight
+                            objectName: "shortcut-section-" + shortcutRow.modelData.category
+                            visible: shortcutRow.index === 0 || !panel.filteredShortcuts[shortcutRow.index - 1] || panel.filteredShortcuts[shortcutRow.index - 1].category !== shortcutRow.modelData.category
+                            width: parent.width
+                            topPadding: 12
+                            bottomPadding: 6
+                            text: panel.shortcutCategoryLabel(shortcutRow.modelData.category)
                             color: panel.theme.colors.accent
-                            font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize; bold: true }
-                        }
-                        Text {
-                            id: shortcutLabel
-                            Layout.fillWidth: true
-                            text: shortcutRow.modelData.action
+                            font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize + 1; bold: true }
                             wrapMode: Text.Wrap
-                            color: panel.theme.colors.foreground
-                            font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize }
                         }
-                    }
-                    KeyboardAction {
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onEntered: shortcutList.currentIndex = shortcutRow.index
-                        onActivated: panel.activateShortcut(shortcutRow.index)
+                        Rectangle {
+                            width: parent.width
+                            height: Math.max(42, shortcutLabel.implicitHeight + 16)
+                            radius: 8
+                            color: shortcutList.currentIndex === shortcutRow.index ? Qt.lighter(panel.theme.colors.surface_alt, 1.4) : panel.theme.colors.surface_alt
+                            RowLayout {
+                                anchors { fill: parent; leftMargin: 12; rightMargin: 16 }
+                                Text {
+                                    Layout.preferredWidth: Math.min(220, shortcutRow.width * 0.43)
+                                    text: shortcutRow.modelData.combo
+                                    elide: Text.ElideRight
+                                    color: panel.theme.colors.accent
+                                    font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize; bold: true }
+                                }
+                                Text {
+                                    id: shortcutLabel
+                                    Layout.fillWidth: true
+                                    text: shortcutRow.modelData.action
+                                    wrapMode: Text.Wrap
+                                    color: panel.theme.colors.foreground
+                                    font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize }
+                                }
+                            }
+                            KeyboardAction {
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onEntered: shortcutList.currentIndex = shortcutRow.index
+                                onActivated: panel.activateShortcut(shortcutRow.index)
+                            }
+                        }
                     }
                 }
             }
@@ -1742,7 +1864,7 @@ PanelWindow {
                         spacing: 6
                         Repeater {
                             objectName:"questline-tabs"
-                            model: panel.questline.available ? ["Overview", "Tasks", "Scrolls", "Treasury", "Chronicles", "Tree", "Focus", "Hero", "Sidequests", "Sync"] : ["Sync"]
+                            model: panel.questline.available ? ["Overview", "Tasks", "Scrolls", "Treasury", "Chronicles", "Tree", "Focus", "Hero", "Sidequests", "Settings", "Sync"] : ["Sync"]
                             ShellButton {
                                 required property string modelData
                                 objectName: "questline-tab-" + modelData
@@ -2215,6 +2337,16 @@ PanelWindow {
                                 anchors { fill: parent; margins: 10 }
                                 contentWidth: width
                                 id: viewQuestlineEditorFlick
+                                objectName: "questline-editor-scroll"
+                                function revealCursor(): void {
+                                    if (!viewQuestlineBody.activeFocus) return;
+                                    const cursor = viewQuestlineBody.cursorRectangle;
+                                    let target = contentY;
+                                    if (cursor.y < target) target = cursor.y;
+                                    else if (cursor.y + cursor.height > target + height)
+                                        target = cursor.y + cursor.height - height;
+                                    contentY = Math.max(0, Math.min(target, contentHeight - height));
+                                }
                                 onContentYChanged: panel.queueQuestlineState()
                                 contentHeight: Math.max(height, viewQuestlineBody.implicitHeight)
                                 clip: true
@@ -2224,6 +2356,8 @@ PanelWindow {
                                     Keys.onBacktabPressed: nextItemInFocusChain(false).forceActiveFocus(Qt.BacktabFocusReason)
                                     id: viewQuestlineBody
                                     objectName: "questline-body"
+                                    onCursorRectangleChanged: Qt.callLater(viewQuestlineEditorFlick.revealCursor)
+                                    onActiveFocusChanged: if (activeFocus) Qt.callLater(viewQuestlineEditorFlick.revealCursor)
                                     onTextChanged: panel.queueQuestlineState()
                                     onCursorPositionChanged: panel.queueQuestlineState()
                                     width: parent.width
@@ -2558,7 +2692,7 @@ PanelWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        visible: panel.page === "questline" && panel.questline.available && panel.questlineTab !== "Sidequests" && panel.questlineTab !== "Tree" && panel.questlineTab !== "Overview" && panel.questlineTab !== "Focus" && panel.questlineTab !== "Hero" && panel.questlineTab !== "Sync" && !panel.questlineEditing && !panel.questlineQuickScrollPicker
+                        visible: panel.page === "questline" && panel.questline.available && panel.questlineTab !== "Sidequests" && panel.questlineTab !== "Tree" && panel.questlineTab !== "Overview" && panel.questlineTab !== "Focus" && panel.questlineTab !== "Hero" && panel.questlineTab !== "Sync" && panel.questlineTab !== "Settings" && !panel.questlineEditing && !panel.questlineQuickScrollPicker
                         spacing: 14
 
                         Rectangle {
@@ -2914,6 +3048,22 @@ PanelWindow {
                         }
                     }
 
+                    QuestlineSettings {
+                        id: questlineSettings
+                        objectName: "questline-settings"
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        visible: panel.page === "questline" && panel.questline.available && panel.questlineTab === "Settings" && !panel.questlineQuickScrollPicker
+                        theme: panel.theme
+                        snapshot: panel.questline.settings || ({})
+                        profileKey: panel.questline.profile_key || ""
+                        busy: questlineActionProcess.running || panel.questlineWorkspace.busy || panel.questlineWorkspace.blocked
+                        onSaveRequested: payload => panel.runQuestlineAction(payload)
+                        Connections {
+                            target: panel
+                            function onQuestlineSettingsSaved() { questlineSettings.dirty = false; }
+                        }
+                    }
                     CachedContent {
                         id: syncContent
                         requested: panel.expanded && panel.page === "questline" && panel.questlineTab === "Sync" && !panel.questlineEditing
@@ -2964,6 +3114,17 @@ PanelWindow {
             }
 
             CachedContent {
+                id: timerContent
+                requested: panel.expanded && panel.page === "timer"
+                visible: panel.page === "timer"
+                Layout.fillWidth: true
+                sourceComponent: TimerControls {
+                    theme: panel.theme
+                    controller: panel.theme.timerController
+                }
+            }
+
+            CachedContent {
                 id: focusContent
                 requested: panel.expanded && panel.page === "focus"
                 visible: panel.page === "focus"
@@ -2982,6 +3143,7 @@ PanelWindow {
 
             CachedContent {
                 id: breakContent
+            retain: false
                 requested: panel.expanded && panel.page === "breaks"
                 visible: panel.page === "breaks"
                 Layout.fillWidth: true
@@ -3004,6 +3166,40 @@ PanelWindow {
                 }
             }
 
+            CachedContent {
+                requested: panel.expanded && panel.page === "clipboard"
+                visible: panel.page === "clipboard"
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                sourceComponent: ClipboardHistory {
+                    theme: panel.theme
+                    backendDir: panel.backendDir
+                    active: panel.expanded && panel.page === "clipboard"
+                }
+            }
+            CachedContent {
+                requested: panel.expanded && panel.page === "night-color"
+                visible: panel.page === "night-color"
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                sourceComponent: NightColor {
+                    theme: panel.theme
+                    backendDir: panel.backendDir
+                    active: panel.expanded && panel.page === "night-color"
+                }
+            }
+            CachedContent {
+                id: webAppsContent
+                requested: panel.expanded && panel.page === "webapps"
+                visible: panel.page === "webapps"
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                sourceComponent: WebApps {
+                    theme: panel.theme
+                    backendDir: panel.backendDir
+                    active: panel.expanded && panel.page === "webapps"
+                }
+            }
             CachedContent {
                 id: defaultAppsContent
                 requested: panel.expanded && panel.page === "default-apps"
@@ -3194,6 +3390,7 @@ PanelWindow {
             }
 
             CachedContent {
+                id: magnetContent
                 requested: panel.expanded && panel.page === "magnet"
                 visible: panel.page === "magnet"
                 Layout.fillWidth: true
@@ -3229,7 +3426,7 @@ PanelWindow {
                 }
             }
             Item {
-                visible: !["magnet", "questline", "search", "emoji", "shortcuts", "hotkey", "spectrumdrop", "color", "calculator", "default-apps"].includes(panel.page)
+                visible: !["clipboard", "night-color", "magnet", "questline", "emoji", "shortcuts", "hotkey", "spectrumdrop", "color", "calculator", "default-apps", "webapps"].includes(panel.page)
                 Layout.fillHeight: visible
             }
         }

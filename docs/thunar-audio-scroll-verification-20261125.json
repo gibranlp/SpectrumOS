@@ -1,0 +1,71 @@
+{
+  "date": "2026-11-25",
+  "desktop_version": "1.1.58",
+  "cause": "exo_path_at_pos_expects_viewport_coordinates_but_content_window_coordinates_already_include_scroll_offset",
+  "change": "query_pointer_relative_to_gtk_widget_get_window_for_exo_views",
+  "installed_plugin_matches": true,
+  "running_thunar_module_loaded": true,
+  "plugin_sha256": "0bb26edcc1cc4ae5ce8b7868f9034e36c9492541abf89482ad3bd4b0935aeace",
+  "checks": [
+    {
+      "argv": [
+        "/tmp/check-thunar-scroll-before.sh"
+      ],
+      "exit_code": 1,
+      "expected_failure": true,
+      "actual_file_index": 64,
+      "expected_file_index": 32
+    },
+    {
+      "argv": [
+        "tests/run_thunar_audio_scroll"
+      ],
+      "exit_code": 0,
+      "scroll_lookups": 30,
+      "display": "isolated_broadway",
+      "input": "simulated_pointer_on_real_ExoIconView"
+    },
+    {
+      "argv": [
+        "tests/run_thunar_audio_preview"
+      ],
+      "exit_code": 0,
+      "tests_passed": 6,
+      "repeated_playback_start_stop_cycles": 50
+    },
+    {
+      "argv": [
+        "python3",
+        "-m",
+        "unittest",
+        "tests.test_thunar_actions",
+        "tests.test_thunar_productivity",
+        "tests.test_packaging"
+      ],
+      "exit_code": 0,
+      "tests_passed": 49
+    },
+    {
+      "argv": [
+        "git",
+        "diff",
+        "--check",
+        "--",
+        "integrations/thunar-audio-preview",
+        "tests/test_thunar_audio_preview.c",
+        "tests/test_thunar_audio_scroll.c",
+        "tests/run_thunar_audio_scroll",
+        "packages/spectrum-desktop",
+        "docs/thunar.md"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "live_repeated_hover_test": {
+    "completed": false,
+    "reason": "desktop_focus_switched_to_unrelated_application",
+    "success_not_claimed": true
+  },
+  "iso_built": false,
+  "published": false
+}

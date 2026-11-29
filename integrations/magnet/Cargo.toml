@@ -1,6 +1,6 @@
 [package]
 name = "magnet"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Curated torrents straight from your terminal: zero setup, saves to ~/Downloads"
 license = "MIT"

@@ -294,14 +294,9 @@ random_scheme() {
 if [[ $apply_only == true ]]; then
     :
 elif [[ $random_only == true ]]; then
-    # "Surprise me": random wallpaper, random extraction backend, random color scheme, and
-    # the variant left as auto so it follows the *new* wallpaper's own light/dark balance
-    # instead of whatever variant happened to be set before - "random light or dark" only
-    # makes sense per-wallpaper, picking it blind could easily land a dark palette on a
-    # bright wallpaper or vice versa.
+    # Se conserva la variante elegida aunque cambien el wallpaper, el backend y el esquema.
     wallpaper=$(random_wallpaper)
     mode=$(printf '%s\n' "${modes[@]}" | shuf -n 1)
-    variant=auto
     scheme=$(random_scheme)
 elif [[ $random_wallpaper_only == true ]]; then
     # Super+R: only the wallpaper is random. mode/variant/scheme stay exactly as

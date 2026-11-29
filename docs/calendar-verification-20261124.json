@@ -1,0 +1,72 @@
+{
+  "notification_owner_verified": true,
+  "installed_files": 12,
+  "eds_available": true,
+  "calendars": 36,
+  "selected_calendars": 36,
+  "appointment_rows": 19,
+  "unavailable_calendars": 0,
+  "dashboard_loaded": true,
+  "top_layer": true,
+  "hyprland_config_errors": [],
+  "python_checks": {
+    "argv": [
+      "python3",
+      "-m",
+      "unittest",
+      "tests.test_calendar_adapter",
+      "tests.test_packaging",
+      "tests.test_localization"
+    ],
+    "exit_code": 0,
+    "passed": 45
+  },
+  "calendar_qml_checks": {
+    "argv": [
+      "/usr/lib/qt6/bin/qmltestrunner",
+      "-input",
+      "tests/qml/tst_QuestlineCalendar.qml"
+    ],
+    "environment": {
+      "QT_QPA_PLATFORM": "offscreen",
+      "QT_QUICK_BACKEND": "software"
+    },
+    "exit_code": 0,
+    "passed": 9
+  },
+  "calendar_state_checks": {
+    "argv": [
+      "python3",
+      "tests/run_calendar_integration.py"
+    ],
+    "exit_code": 0,
+    "passed": 4
+  },
+  "questline_checks": {
+    "argv": [
+      "python3",
+      "tests/run_questline_workspace.py"
+    ],
+    "exit_code": 0,
+    "passed": 46,
+    "fresh_process_drafts_restored": true
+  },
+  "isolated_eds_checks": {
+    "argv": [
+      "python3",
+      "tests/check_calendar_eds.py"
+    ],
+    "exit_code": 0,
+    "scope": [
+      "moved_recurrence",
+      "exdate",
+      "all_day_end",
+      "calendar_selection",
+      "event_uri",
+      "unchanged_calendar_objects"
+    ]
+  },
+  "iso_built": false,
+  "packages_built": false,
+  "packages_published": false
+}

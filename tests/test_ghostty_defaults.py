@@ -9,6 +9,11 @@ TERMINAL = runpy.run_path(str(ROOT / 'scripts/spectrum-terminal-config'))
 
 
 class GhosttyDefaultsTests(unittest.TestCase):
+    def test_cli_commands_can_use_dedicated_instances(self):
+        config = (ROOT / 'configs/terminal/ghostty-spectrum.conf').read_text()
+        self.assertIn('gtk-single-instance = detect', config)
+        self.assertNotIn('gtk-single-instance = true', config)
+
     def test_existing_users_receive_default_and_keep_personal_overrides(self):
         with tempfile.TemporaryDirectory() as temporary:
             home = Path(temporary)

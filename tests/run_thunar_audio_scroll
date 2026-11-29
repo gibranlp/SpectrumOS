@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+project=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+output=$(mktemp -d /tmp/spectrum-audio-scroll.XXXXXX)
+server=
+trap 'if test -z "$server"; then :; else kill "$server" 2>/dev/null || true; fi; rm -rf "$output"' EXIT
+${CC:-cc} -std=c11 -O2 -Wall -Wextra -Werror \
+    "$project/tests/test_thunar_audio_scroll.c" \
+    $(pkg-config --cflags --libs thunarx-3 exo-2) -o "$output/test"
+XDG_RUNTIME_DIR="$output" broadwayd --unixsocket "$output/http" :87 >"$output/server.log" 2>&1 &
+server=$!
+for attempt in 1 2 3 4 5; do
+    test ! -S "$output/broadway88.socket" || break
+    sleep 0.1
+done
+XDG_RUNTIME_DIR="$output" GDK_BACKEND=broadway BROADWAY_DISPLAY=:87 "$output/test" || {
+    cat "$output/server.log"
+    exit 1
+}

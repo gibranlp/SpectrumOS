@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
+import importlib.machinery
+import importlib.util
 from collections import defaultdict
 import os
 from pathlib import Path
@@ -149,6 +152,7 @@ class ResourceMonitor:
         self.cpu_high_seconds = 0.0
         self.cpu_alerted = False
         self.previous_cpu = read_cpu_totals()
+        self.cpu_usage = 0.0
 
     def should_notify(self, key: str, level: int, now: float) -> bool:
         previous = self.levels[key]
@@ -182,6 +186,7 @@ class ResourceMonitor:
             self.previous_cpu = current
             return
         usage = cpu_percent(self.previous_cpu, current)
+        self.cpu_usage = usage
         self.previous_cpu = current
         if usage >= CPU_WARNING_PERCENT:
             self.cpu_high_seconds += self.interval
@@ -232,9 +237,56 @@ def main() -> int:
 
     signal.signal(signal.SIGINT, stop)
     signal.signal(signal.SIGTERM, stop)
-    while running:
-        monitor.check()
-        time.sleep(monitor.interval)
+    from spectrum_session import SessionMonitor
+
+    runtime = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}") / "spectrumos"
+    runtime.mkdir(parents=True, exist_ok=True, mode=0o700)
+    owner = (runtime / "resource-monitor.lock").open("a")
+    try:
+        fcntl.flock(owner, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        owner.close()
+        return 0
+    session = SessionMonitor()
+    loader = importlib.machinery.SourceFileLoader("spectrum_gaming", str(Path(__file__).resolve().parent / "spectrum-gaming-session"))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    gaming = importlib.util.module_from_spec(spec)
+    loader.exec_module(gaming)
+    controller = None
+    gaming_owner = None
+    last_status = None
+    next_check = 0
+    next_game = 0
+    try:
+        while running:
+            now = time.monotonic()
+            if now >= next_game:
+                if controller is None:
+                    gaming_owner = (runtime / "gaming-session.lock").open("a")
+                    try:
+                        fcntl.flock(gaming_owner, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        controller = gaming.GamingController()
+                    except BlockingIOError:
+                        gaming_owner.close()
+                        gaming_owner = None
+                if controller is not None:
+                    status = controller.update(gaming.enabled())
+                    if status != last_status:
+                        gaming.publish_status(status)
+                        last_status = status
+                next_game = time.monotonic() + 1
+            if now >= next_check:
+                monitor.check()
+                session.telemetry = {"cpu_percent": monitor.cpu_usage, "updated": time.time()}
+                next_check = time.monotonic() + monitor.interval
+            session.wait(max(0, min(next_check, next_game) - time.monotonic()))
+    finally:
+        if controller is not None:
+            controller.stop()
+        if gaming_owner is not None:
+            gaming_owner.close()
+        session.close()
+        owner.close()
     return 0
 
 

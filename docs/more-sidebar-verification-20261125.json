@@ -1,0 +1,109 @@
+{
+  "package_version": "1.1.53",
+  "behavior": {
+    "side": "right",
+    "height": "available_monitor_height",
+    "columns": 1,
+    "search_fixed": true,
+    "screenshot_first": true,
+    "search_fields": [
+      "localized_label",
+      "action_identifier",
+      "available_shortcut"
+    ],
+    "keyboard": [
+      "Up",
+      "Down",
+      "Enter",
+      "Escape"
+    ],
+    "escape": "clear_query_then_close",
+    "reset_query_on_open": true,
+    "motion": "shared_ShellMotion_with_DockedSurface_right_edge",
+    "layer": "WlrLayer.Top"
+  },
+  "checks": [
+    {
+      "argv": [
+        "python3",
+        "tests/run_bar_extras.py"
+      ],
+      "exit_code": 0,
+      "passed": 17
+    },
+    {
+      "argv": [
+        "python3",
+        "tests/run_audio_widget.py"
+      ],
+      "exit_code": 0,
+      "passed": {
+        "audio_and_sidebar": 5,
+        "volume_queue": 2
+      },
+      "bar_positions": [
+        "top",
+        "bottom",
+        "left",
+        "right"
+      ],
+      "close_motion_axis": "positive_x_only"
+    },
+    {
+      "argv": [
+        "python3",
+        "-m",
+        "unittest",
+        "tests.test_hyprland_config",
+        "tests.test_packaging",
+        "tests.test_localization"
+      ],
+      "exit_code": 0,
+      "passed": 61
+    },
+    {
+      "argv": [
+        "scripts/update-translations",
+        "--check",
+        "--complete",
+        "es_MX",
+        "pt_BR"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "/tmp/spectrum-more-sidebar/deploy.py"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "live": {
+    "installed_hashes": 9,
+    "monitor": "DP-1",
+    "right_edge": true,
+    "full_height": true,
+    "top_layer": true,
+    "geometry": {
+      "x": 2632,
+      "y": 34,
+      "width": 440,
+      "height": 1686,
+      "left": 2632,
+      "right": 3072,
+      "top": 34,
+      "bottom": 1720
+    },
+    "shell_active": true,
+    "clipboard_active": true,
+    "compositor_errors": 0
+  },
+  "visual_review": [
+    "right_full_height_panel",
+    "single_column",
+    "palette_search_field",
+    "scrollbar",
+    "screenshot_first"
+  ],
+  "resolved_failure": "QML_method_name_escape_renamed_handleEscape"
+}

@@ -24,7 +24,8 @@ ShellRoot {
     readonly property bool gamingActive: preferences.gaming_enabled === true || gamingStatus.automatic === true
     readonly property bool animationsEnabled: !gamingActive
     readonly property int topInset: gamingActive ? 0 : preferences.bar_position === "top" && barProfile !== "minimal" ? 34 : 8
-    readonly property int leftInset: gamingActive ? 0 : preferences.bar_position !== "top" && barProfile !== "minimal" ? 52 : 0
+    readonly property int leftInset: gamingActive ? 0 : preferences.bar_position === "left" && barProfile !== "minimal" ? 52 : 0
+    readonly property int rightInset: gamingActive ? 0 : preferences.bar_position === "right" && barProfile !== "minimal" ? 52 : 0
     readonly property bool widgetBounceEnabled: preferences.widget_bounce_enabled !== false
     readonly property string backendDir: Quickshell.env("SPECTRUM_SHELL_BACKEND_DIR") || "/usr/lib/spectrumos"
     function show() {
@@ -37,6 +38,7 @@ ShellRoot {
     IpcHandler {
         target: "spectrum-ukvm"
         function themeState(): string { return JSON.stringify({colors: root.colors, fontFamily: root.fontFamily, fontSize: root.fontSize, expanded: root.expanded}); }
+        function panelState(): string { return JSON.stringify({expanded: root.expanded, monitor: root.openScreen ? root.openScreen.name : "", x: card.x, y: card.y, width: card.width, height: card.height, edge: motion.effectiveEdge}); }
         function open(): void { root.show(); }
         function close(): void { root.close(); }
         function toggle(): void { if (root.expanded) root.close(); else root.show(); }
@@ -87,9 +89,9 @@ ShellRoot {
                 viewportWidth: window.width
                 viewportHeight: window.height
             }
-            x: Math.round((parent.width + root.leftInset - width) / 2)
+            x: Math.round((parent.width + root.leftInset - root.rightInset - width) / 2)
             y: root.topInset
-            width: Math.min(960, parent.width - root.leftInset - 32)
+            width: Math.min(960, parent.width - root.leftInset - root.rightInset - 32)
             height: Math.min(820, parent.height - root.topInset - 12)
             radius: 32
             color: root.colors.surface

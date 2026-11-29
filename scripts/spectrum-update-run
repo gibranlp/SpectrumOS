@@ -84,6 +84,19 @@ else
     migration_status=0
 fi
 
+stash_status=0
+if [ "$update_status" -eq 0 ] && [ "$migration_status" -eq 0 ]; then
+    printf '\n== Stash stable release ==\n'
+    stash_helper=${BASH_SOURCE[0]%/*}/stash-update
+    if [ -x "$stash_helper" ]; then
+        sudo "$stash_helper" --apply
+        stash_status=$?
+    else
+        printf 'Stash updater is missing; reinstall or update spectrum-desktop.\n' >&2
+        stash_status=1
+    fi
+fi
+
 flatpak_status=0
 if [ "$mode" = all ] && [ "$update_status" -eq 0 ] && [ "$migration_status" -eq 0 ] && command -v flatpak >/dev/null 2>&1; then
     printf '\n== Flatpak apps and runtimes ==\n'
@@ -102,6 +115,8 @@ elif [ "$migration_status" -ne 0 ]; then
     printf '\nThe package update completed, but ordered migrations failed (exit %s).\n' "$migration_status"
 elif [ "$flatpak_status" -ne 0 ]; then
     printf '\nSystem packages updated, but Flatpak updates failed (exit %s).\n' "$flatpak_status"
+elif [ "$stash_status" -ne 0 ]; then
+    printf '\nSystem packages updated, but Stash could not be refreshed. Retry with sudo /usr/lib/spectrumos/stash-update --apply.\n'
 else
     printf '\nUpdate complete.\n'
 fi
@@ -114,5 +129,8 @@ if [ "$migration_status" -ne 0 ]; then
 fi
 if [ "$flatpak_status" -ne 0 ]; then
     exit "$flatpak_status"
+fi
+if [ "$stash_status" -ne 0 ]; then
+    exit "$stash_status"
 fi
 exit 0

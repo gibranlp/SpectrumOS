@@ -194,8 +194,17 @@ def game_requests() -> set[str]:
         return {"gamemode"} if _read_count() else set()
 
 
+def request_state_current(requests: set[str]) -> bool:
+    try:
+        return json.loads((STATE_DIR / "game-requests.json").read_text()) == sorted(requests) and int(GAME_COUNT_FILE.read_text()) == len(requests)
+    except (OSError, ValueError, TypeError):
+        return False
+
+
 def update_game_requests(requests: set[str]) -> int:
     previous_requests = game_requests()
+    if requests == previous_requests and request_state_current(requests):
+        return 0
     active_backend = backend()
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     if active_backend != "none":

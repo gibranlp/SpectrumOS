@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+import datetime
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+DEFAULTS = dict(enabled=False, scheduled=True, start="20:00", end="07:00", temperature=4500)
+UNIT = "spectrum-night-color.service"
+
+
+def directory():
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "spectrumos/night-color"
+
+
+def validate(value):
+    if not isinstance(value, dict) or set(value) - set(DEFAULTS):
+        raise ValueError("Invalid Night Color settings.")
+    result = dict(DEFAULTS, **value)
+    if type(result["enabled"]) is not bool or type(result["scheduled"]) is not bool:
+        raise ValueError("Choose enabled and scheduled settings.")
+    for key in ("start", "end"):
+        if not isinstance(result[key], str) or not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", result[key]):
+            raise ValueError("Use a time in 24-hour HH:MM format.")
+    if result["start"] == result["end"]:
+        raise ValueError("Start and end times must be different.")
+    if type(result["temperature"]) is not int or not 2500 <= result["temperature"] <= 6500:
+        raise ValueError("Choose a temperature between 2500 and 6500 K.")
+    return result
+
+
+def read():
+    try:
+        return validate(json.loads((directory() / "settings.json").read_text()))
+    except FileNotFoundError:
+        return dict(DEFAULTS)
+
+
+def atomic(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    fd, temporary = tempfile.mkstemp(dir=path.parent, prefix="." + path.name)
+    try:
+        with os.fdopen(fd, "w") as stream:
+            stream.write(text)
+        os.replace(temporary, path)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
+def configuration(settings):
+    if not settings["scheduled"]:
+        return f'profile {{\n time = 00:00\n temperature = {settings["temperature"]}\n}}\n'
+    return (f'profile {{\n time = {settings["end"]}\n identity = true\n}}\n'
+            f'profile {{\n time = {settings["start"]}\n temperature = {settings["temperature"]}\n}}\n')
+
+
+def prepare_engine(settings):
+    config_home = directory() / "engine"
+    atomic(config_home / "hypr/hyprsunset.conf", configuration(settings))
+    # hyprsunset 0.4.0 no consume el argumento de --config; usa un directorio aislado.
+    return dict(os.environ, XDG_CONFIG_HOME=str(config_home.resolve()))
+
+
+def active(settings, now=None):
+    if not settings["enabled"]:
+        return False
+    if not settings["scheduled"]:
+        return True
+    clock = (now or datetime.datetime.now()).strftime("%H:%M")
+    start, end = settings["start"], settings["end"]
+    return start <= clock < end if start < end else clock >= start or clock < end
+
+
+def status():
+    settings = read()
+    process = subprocess.run(["systemctl", "--user", "is-active", "--quiet", UNIT], timeout=5)
+    return dict(ok=True, settings=settings, available=bool(shutil.which("hyprsunset")),
+                running=process.returncode == 0, scheduled_active=active(settings))
+
+
+def main():
+    action = sys.argv[1] if len(sys.argv) > 1 else "status"
+    if action == "run":
+        settings = read()
+        if not settings["enabled"]:
+            return
+        environment = prepare_engine(settings)
+        os.execvpe("hyprsunset", ["hyprsunset"], environment)
+    if action == "save":
+        settings = validate(json.loads(sys.argv[2]))
+        if settings["enabled"] and not shutil.which("hyprsunset"):
+            raise ValueError("Install hyprsunset to enable Night Color.")
+        atomic(directory() / "settings.json", json.dumps(settings))
+        process = subprocess.run(["systemctl", "--user", "restart" if settings["enabled"] else "stop", UNIT],
+                                 capture_output=True, text=True, timeout=10)
+        if process.returncode:
+            raise ValueError("Settings saved, but Night Color could not apply them. " + process.stderr.strip())
+    elif action != "status":
+        raise ValueError("Unknown Night Color operation.")
+    print(json.dumps(status()))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        print(json.dumps(dict(ok=False, error=str(error))))
+        sys.exit(1)

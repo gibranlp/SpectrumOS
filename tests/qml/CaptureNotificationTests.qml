@@ -78,27 +78,21 @@ Scope {
             compare(shell.dismissedIds.join(","), "1,2,3");
             compare(shell.notificationHistory.length, 0);
         }
-        function test_capture_joins_top_right_or_bottom_left_for_both_styles() {
+        function test_capture_stays_top_right_for_every_bar_edge_and_style() {
             const card = findChild(panel.contentItem, "captureCard");
             verify(card);
-            for (const position of ["top", "left"]) {
+            for (const position of ["top", "bottom", "left", "right"]) {
                 for (const style of ["islands", "full"]) {
                     theme.barPosition = position;
                     theme.barStyle = style;
                     wait(30);
-                    compare(card.attachTop, position === "top");
-                    compare(card.attachRight, position === "top");
-                    compare(card.attachLeft, position === "left");
-                    compare(card.attachBottom, position === "left");
-                    if (position === "top") {
-                        compare(card.x + card.width, panel.width);
-                        compare(card.y - card.topAttachmentHeight, style === "full" ? 34 : 8);
-                    } else {
-                        compare(card.x - card.leftAttachmentWidth, style === "full" ? 52 : 8);
-                        compare(card.y + card.height, panel.height - 8);
-                    }
+                    compare(card.attachTop, true);
+                    compare(card.attachRight, true);
+                    compare(card.attachLeft, false);
+                    compare(card.attachBottom, false);
+                    compare(card.x + card.width + card.rightAttachmentWidth, panel.width - (position === "right" ? (style === "full" ? 52 : 8) : 0));
+                    compare(card.y - card.topAttachmentHeight, position === "top" && style === "full" ? 34 : 8);
                     verify(card.height >= 240);
-
                 }
             }
         }

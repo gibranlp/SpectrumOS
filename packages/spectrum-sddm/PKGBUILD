@@ -1,17 +1,26 @@
 pkgname=spectrum-sddm
-pkgver=1.0.0
-pkgrel=3
+pkgver=1.0.2
+pkgrel=1
 pkgdesc="Adaptive SDDM login theme for SpectrumOS"
 arch=(any)
 url="https://spectrum.gibranlp.dev"
 license=(GPL-3.0-or-later)
-depends=(sddm qt5-quickcontrols2 qt5-graphicaleffects spectrum-base)
+depends=(sddm qt5-quickcontrols2 qt5-graphicaleffects spectrum-base python pam)
 options=(!strip !debug)
+install=spectrum-sddm.install
 backup=('etc/sddm.conf')
-_source_revision=a1d68347eb8e7fe9
-_source_root="spectrumos-source-$pkgver"
-source=("spectrumos-source-$pkgver-$_source_revision.tar.zst")
-sha256sums=('223d49538bff00cf7b88035f32f7096c0312f374a6465c62fa346aa9ab6d5f20')
+_source_revision=0db8129a2ce95c5f
+_source_version=1.0.0
+_source_root="spectrumos-source-$_source_version"
+source=("spectrumos-source-$_source_version-$_source_revision.tar.zst")
+sha256sums=('6fd80fbe6e5a48a578085ce5d52c1b33a8e879566a96670a2f93c19077a926e1')
+
+check() {
+    local _project="$srcdir/$_source_root"
+    python3 -m unittest discover -s "$_project/tests" -p test_sddm_lockout.py
+    QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_QPA_PLATFORMTHEME= QT_STYLE_OVERRIDE=Fusion QT_FORCE_STDERR_LOGGING=1 \
+        /usr/bin/qmltestrunner -input "$_project/tests/qml/tst_SddmLockout.qml"
+}
 
 package() {
     local _project="$srcdir/$_source_root"
@@ -23,5 +32,8 @@ package() {
     find "$theme" -type f -exec chmod 0644 {} +
     install -m 0644 "$_project/configs/sddm/zz-spectrumos.conf" \
         "$pkgdir/etc/sddm.conf"
+    install -Dm755 "$_project/scripts/sddm-lockout-status" "$pkgdir/usr/lib/spectrumos/sddm-lockout-status"
+    install -Dm644 "$_project/system/systemd/system/spectrumos-login-lockout.service" \
+        "$pkgdir/usr/lib/systemd/system/spectrumos-login-lockout.service"
     install -m 0644 "$_project/packages/$pkgname/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

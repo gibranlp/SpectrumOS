@@ -502,6 +502,7 @@ impl App {
             KeyCode::Up | KeyCode::Char('k') => self.dl_table.select(Some(sel.saturating_sub(1))),
             KeyCode::Char('p') | KeyCode::Char(' ') => self.engine_op(row.id, Op::Toggle),
             KeyCode::Char('c') => self.engine_op(row.id, Op::Remove),
+            KeyCode::Char('r') if row.state == State::MissingFiles => self.engine_op(row.id, Op::Redownload),
             KeyCode::Char('X') => self.confirm_delete = Some(row.id),
             KeyCode::Char('e') | KeyCode::Char('o') | KeyCode::Enter => {
                 let target = if row.folder.join(&row.name).exists() {
@@ -522,6 +523,7 @@ impl App {
         let tx = self.tx.clone();
         tokio::spawn(async move {
             let (r, done) = match op {
+                Op::Redownload => (engine.redownload(id).await, Some("Download requested")),
                 Op::Toggle => (engine.toggle(id).await, None),
                 Op::Remove => (engine.remove(id, false).await, Some("Removed from list (files kept)")),
                 Op::Delete => (engine.remove(id, true).await, Some("Removed and deleted files")),
@@ -956,6 +958,7 @@ impl App {
                 State::Seeding => ("↑", th().accent_alt, if r.uploaded > 0 { format!("seeding · {} up", format::bytes(r.uploaded)) } else { "seeding".into() }),
                 State::Paused => ("⏸", th().warning, "paused".into()),
                 State::Done => ("✓", th().success, "done".into()),
+                State::MissingFiles => ("✗", th().error, crate::missing::MESSAGE.into()),
                 State::Error => ("✗", th().error, r.error.clone().unwrap_or_else(|| "error".into())),
             };
             let frac = r.fraction();
@@ -1023,7 +1026,7 @@ impl App {
         } else if self.detail {
             &[("d", "download"), ("y", "copy magnet"), ("esc", "back")]
         } else if self.pane == Pane::Downloads {
-            &[("↑↓", "move"), ("p", "pause/resume"), ("e", "open folder"), ("c", "remove"), ("X", "delete files"), ("tab", "results"), ("Q", "quit")]
+            &[("↑↓", "move"), ("p", "pause/resume"), ("r", "download missing files"), ("e", "open folder"), ("c", "remove"), ("X", "delete files"), ("tab", "results"), ("Q", "quit")]
         } else {
             &[("↑↓", "move"), ("←→", "category"), ("d", "download"), ("␣", "mark"), ("↵", "details"), ("shift+t", top), ("/", "search"), ("s", "sort"), ("tab", "downloads"), ("?", "keys")]
         };
@@ -1078,6 +1081,7 @@ impl App {
 
 #[derive(Clone, Copy)]
 enum Op {
+    Redownload,
     Toggle,
     Remove,
     Delete,
@@ -1138,6 +1142,7 @@ fn draw_help(f: &mut Frame, area: Rect) {
             "Downloads",
             &[
                 ("p / ␣", "Pause / resume"),
+                ("r", "Download missing files again"),
                 ("e / ↵", "Open folder"),
                 ("c", "Remove from list (keeps files)"),
                 ("X", "Remove and delete files"),

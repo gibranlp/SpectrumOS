@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 from __future__ import annotations
 
+import math
 import json
 import subprocess
 import sys
@@ -12,6 +13,74 @@ def run(arguments: tuple[str, ...], timeout: int = 4) -> subprocess.CompletedPro
 
 def launch(arguments: tuple[str, ...]) -> None:
     subprocess.Popen(arguments, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def channel_levels(item: dict) -> list[tuple[str, int]]:
+    volumes = item.get("volume", {})
+    order = item.get("channel_map", "")
+    order = [name.strip() for name in order.split(",")] if isinstance(order, str) else []
+    names = order if order and all(name in volumes for name in order) else list(volumes)
+    return [(name, max(0, int(volumes[name].get("value", 0)))) for name in names]
+
+
+def balance_info(item: dict) -> tuple[bool, int]:
+    levels = channel_levels(item)
+    left = [value for name, value in levels if "left" in name]
+    right = [value for name, value in levels if "right" in name]
+    if not left or not right:
+        return False, 0
+    peak = max(max(left), max(right))
+    balance = (max(right) - max(left)) / peak if peak else float(item.get("balance", 0) or 0)
+    return True, round(max(-1, min(1, balance)) * 100)
+
+
+def audio_level(kind: str, target: str, operation: str, setting: str) -> None:
+    if kind not in {"sink", "source"} or operation not in {"volume", "balance"}:
+        raise ValueError("Unsupported audio level action")
+    try:
+        level = int(setting)
+    except ValueError as error:
+        raise ValueError("Invalid audio level") from error
+    if not (-100 if operation == "balance" else 0) <= level <= 100:
+        raise ValueError("Audio level is out of range")
+    if target == ("@DEFAULT_SINK@" if kind == "sink" else "@DEFAULT_SOURCE@"):
+        result = run(("pactl", f"get-default-{kind}"))
+        if result.returncode:
+            raise ValueError(result.stderr.strip() or "Default audio device unavailable")
+        target = result.stdout.strip()
+    result = run(("pactl", "-f", "json", "list", kind + "s"))
+    if result.returncode:
+        raise ValueError(result.stderr.strip() or "Audio devices unavailable")
+    device = next((item for item in json.loads(result.stdout or "[]") if item.get("name") == target), None)
+    if not device:
+        raise ValueError("Audio device is no longer available")
+    channels = channel_levels(device)
+    if not channels:
+        raise ValueError("Audio device has no adjustable channels")
+    peak = max(value for _, value in channels)
+    if operation == "volume":
+        desired = round(level * 65536 / 100)
+        values = [round(value * desired / peak) if peak else desired for _, value in channels]
+    else:
+        supported, _ = balance_info(device)
+        if not supported:
+            raise ValueError("Left/right balance is unavailable for this device")
+        left = max(value for name, value in channels if "left" in name)
+        right = max(value for name, value in channels if "right" in name)
+        side_peak = max(left, right)
+        left_goal = round(side_peak * (1 - max(0, level) / 100))
+        right_goal = round(side_peak * (1 + min(0, level) / 100))
+        values = []
+        for name, value in channels:
+            if "left" in name:
+                values.append(round(value * left_goal / left) if left else left_goal)
+            elif "right" in name:
+                values.append(round(value * right_goal / right) if right else right_goal)
+            else:
+                values.append(value)
+    result = run(("pactl", f"set-{kind}-volume", target, *(str(value) for value in values)))
+    if result.returncode:
+        raise ValueError(result.stderr.strip() or "Could not change audio level")
 
 
 def audio_state() -> dict[str, object]:
@@ -34,15 +103,37 @@ def audio_state() -> dict[str, object]:
             channels = list(volume.values()) if isinstance(volume, dict) else []
             percent = channels[0].get("value_percent", "—") if channels and isinstance(channels[0], dict) else "—"
             percentages = [float(str(channel.get("value_percent", "")).rstrip("%")) for channel in channels if isinstance(channel, dict) and str(channel.get("value_percent", "")).rstrip("%").replace(".", "", 1).isdigit()]
-            level = round(sum(percentages) / len(percentages)) if percentages else None
-            result_by_name[name] = {"id": str(item.get("index", "")), "name": name, "label": description, "default": name == default, "volume": percent, "volume_percent": level, "muted": bool(item.get("mute", False))}
+            level = round(max(percentages)) if percentages else None
+            if level is not None:
+                percent = str(level) + "%"
+            supported, balance = balance_info(item)
+            result_by_name[name] = {"id": str(item.get("index", "")), "name": name, "label": description, "default": name == default, "volume": percent, "volume_percent": level, "muted": bool(item.get("mute", False)), "balance_supported": supported, "balance_percent": balance}
         return list(result_by_name.values())
 
     output_rows = rows(sinks, default_sink)
     input_rows = rows(sources, default_source, include_monitors=False)
     active_output = next((item for item in output_rows if item["default"]), output_rows[0] if output_rows else None)
     active_input = next((item for item in input_rows if item["default"]), input_rows[0] if input_rows else None)
+    def streams(kind: str, target: str) -> list[dict[str, str]]:
+        try:
+            response = run(("pactl", "-f", "json", "list", kind))
+            items = json.loads(response.stdout or "[]")
+        except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError):
+            return []
+        result = []
+        for item in items:
+            properties = item.get("properties", {})
+            if properties.get("media.name") == "cava" or properties.get("media.role") == "filter":
+                continue
+            result.append({"id": str(item["index"]),
+                           "label": str(properties.get("application.name") or properties.get("application.process.binary") or item.get("name") or "Audio application"),
+                           "media": str(properties.get("media.name", "")),
+                           "device_id": str(item.get(target, ""))})
+        return result
+
     return {
+        "playback": streams("sink-inputs", "sink"),
+        "recording": streams("source-outputs", "source"),
         "available": bool(output_rows),
         "output": active_output["label"] if active_output else "No output",
         "input": active_input["label"] if active_input else "No input",
@@ -51,6 +142,15 @@ def audio_state() -> dict[str, object]:
         "sinks": output_rows,
         "sources": input_rows,
     }
+
+
+def scale_choices(width: int, height: int) -> list[float]:
+    if width <= 0 or height <= 0:
+        return [1.0]
+    divisor = math.gcd(width, height)
+    valid = [divisor / step for step in range((divisor + 1) // 2, divisor + 1)]
+    targets = [1 + step / 10 for step in range(11)] + [1.25, 1.75]
+    return sorted({round(min(valid, key=lambda scale: abs(scale - target)), 8) for target in targets})
 
 
 def current_arrangement(monitors: list[dict]) -> str:
@@ -117,6 +217,7 @@ def display_state() -> dict[str, object]:
             "resolution": f"{width}×{height}",
             "refresh": f"{monitor.get('refreshRate', 0):.0f} Hz",
             "scale": f"{monitor.get('scale', 1):g}×",
+            "scale_choices": scale_choices(native_width, native_height),
             "focused": bool(monitor.get("focused", False)),
             "primary": monitor.get("name", "") == primary_name,
             "position": f"{monitor.get('x', 0)}×{monitor.get('y', 0)}",
@@ -165,7 +266,7 @@ def display_action(name: str, value: str = "", setting: str = "") -> None:
         result = run(("/usr/lib/spectrumos/display-menu", "--relative", value, str(primary["name"]), direction), timeout=12)
     elif monitor and name == "rotate" and setting in {"0", "1", "2", "3"}:
         result = run(("/usr/lib/spectrumos/display-menu", "--rotate", value, setting), timeout=12)
-    elif monitor and name == "scale" and setting in {"1", "1.25", "1.5", "1.75", "2"}:
+    elif monitor and name == "scale" and setting.replace(".", "", 1).isdigit() and 1 <= float(setting) <= 2:
         result = run(("/usr/lib/spectrumos/display-menu", "--scale", value, setting), timeout=12)
     elif monitor and name == "mode" and setting in monitor["modes"]:
         result = run(("/usr/lib/spectrumos/display-menu", "--mode", value, setting), timeout=12)
@@ -180,6 +281,17 @@ def state() -> None:
 
 
 def audio_action(name: str, value: str = "", setting: str = "") -> None:
+    if name in {"playback-device", "recording-device"}:
+        playback = name == "playback-device"
+        state = audio_state()
+        stream = next((row for row in state.get("playback" if playback else "recording", []) if row["id"] == value), None)
+        device = next((row for row in state["sinks" if playback else "sources"] if row["id"] == setting), None)
+        if stream is None or device is None:
+            raise ValueError("Audio stream or device is no longer available")
+        result = run(("pactl", "move-sink-input" if playback else "move-source-output", value, str(device["name"])))
+        if result.returncode:
+            raise ValueError(result.stderr.strip() or "Audio routing failed")
+        return
     output = name.startswith("output")
     if name not in {"output", "input", "output-volume", "input-volume", "output-mute", "input-mute"} or not value.isdigit():
         raise ValueError("Unsupported audio action")
@@ -213,7 +325,11 @@ def main() -> None:
         state()
         return
     try:
-        if arguments[0] == "audio":
+        if arguments[0] == "audio-level":
+            if len(arguments) != 5:
+                raise ValueError("Usage: control-adapter audio-level sink|source DEVICE volume|balance LEVEL")
+            audio_level(*arguments[1:5])
+        elif arguments[0] == "audio":
             audio_action(arguments[1], arguments[2] if len(arguments) > 2 else "", arguments[3] if len(arguments) > 3 else "")
         elif arguments[0] == "display":
             display_action(

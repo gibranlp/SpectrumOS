@@ -8,6 +8,8 @@ PanelWindow {
     WlrLayershell.namespace: "spectrum-widget-controlcenter"
     id: center
     required property var theme
+    readonly property string motionEdge: motion.effectiveEdge
+    readonly property rect panelGeometry: Qt.rect(frame.x, frame.y, frame.width, frame.height)
     property var themeState: ({ palette: {}, gowall: {} })
     readonly property string themeVariant: theme.themeVariant || themeState.palette.variant || "dark"
     property string barPosition: "top"
@@ -47,7 +49,10 @@ PanelWindow {
         onClicked: center.closeRequested()
     }
 
-    ShellSurface {
+    DockedSurface {
+        fullHeightSide: "left"
+        dockTheme: center.theme
+        dockMonitor: center.screen ? center.screen.name : ""
         id: frame
         transform: ShellMotion {
             id: motion
@@ -55,21 +60,12 @@ PanelWindow {
             animationsEnabled: center.theme.animationsEnabled !== false
             bounceEnabled: center.theme.widgetBounceEnabled !== false
             expanded: center.expanded
-            edge: "left"
+            edge: "top"
             viewportWidth: center.screen.width
             viewportHeight: center.screen.height
         }
-        topAttachmentHeight: center.theme.barStyle === "islands" && center.theme.barPosition === "top"
-            ? Math.max(0, y - 8) : 0
-        attachTop: true
-        attachBottom: true
-        attachLeft: true
-        leftAttachmentWidth: center.theme.barStyle === "islands" && center.theme.barPosition === "left"
-            ? Math.max(0, x - leftFrameThickness) : 0
-        width: Math.min(660, center.width - center.sideInset)
-        height: center.height - center.topInset - 8
-        x: center.sideInset
-        y: center.topInset
+        undockedWidth: 660
+        undockedHeight: availableHeight
         focus: center.expanded
         color: center.theme.colors.surface
         radius: 32
@@ -78,6 +74,7 @@ PanelWindow {
 
         CachedContent {
             id: settingsContent
+            retain: false
             anchors.fill: parent
             anchors.margins: 22
             requested: center.expanded
@@ -223,25 +220,26 @@ PanelWindow {
                             color: center.theme.colors.accent
                             font { family: center.theme.fontFamily; pixelSize: center.theme.fontSize; bold: true }
                         }
-                        RowLayout {
+                        Flow {
                             Layout.fillWidth: true
-                            ShellButton {
-                                Layout.fillWidth: true
-                                label: qsTranslate("Spectrum", "Top bar")
-                                fontFamily: center.theme.fontFamily
-                                fontSize: center.theme.fontSize
-                                backgroundColor: center.barPosition === "top" ? center.theme.colors.accent : center.theme.colors.surface_alt
-                                foregroundColor: center.barPosition === "top" ? center.theme.colors.background : center.theme.colors.foreground
-                                onClicked: center.barPositionSelected("top")
-                            }
-                            ShellButton {
-                                Layout.fillWidth: true
-                                label: qsTranslate("Spectrum", "Left bar")
-                                fontFamily: center.theme.fontFamily
-                                fontSize: center.theme.fontSize
-                                backgroundColor: center.barPosition === "left" ? center.theme.colors.accent : center.theme.colors.surface_alt
-                                foregroundColor: center.barPosition === "left" ? center.theme.colors.background : center.theme.colors.foreground
-                                onClicked: center.barPositionSelected("left")
+                            spacing: 6
+                            Repeater {
+                                model: [
+                                    {value: "top", label: qsTranslate("Spectrum", "Top bar")},
+                                    {value: "bottom", label: qsTranslate("Spectrum", "Bottom bar")},
+                                    {value: "left", label: qsTranslate("Spectrum", "Left bar")},
+                                    {value: "right", label: qsTranslate("Spectrum", "Right bar")}
+                                ]
+                                ShellButton {
+                                    required property var modelData
+                                    objectName: "bar-position-" + modelData.value
+                                    label: modelData.label
+                                    fontFamily: center.theme.fontFamily
+                                    fontSize: center.theme.fontSize
+                                    backgroundColor: center.barPosition === modelData.value ? center.theme.colors.accent : center.theme.colors.surface_alt
+                                    foregroundColor: center.barPosition === modelData.value ? center.theme.colors.background : center.theme.colors.foreground
+                                    onClicked: center.barPositionSelected(modelData.value)
+                                }
                             }
                         }
                         Text {
@@ -275,10 +273,16 @@ PanelWindow {
                             foregroundColor: center.theme.widgetBounceEnabled !== false ? center.theme.colors.background : center.theme.colors.foreground
                             onClicked: center.widgetBounceSelected(center.theme.widgetBounceEnabled === false)
                         }
-                        Text {
-                            text: qsTranslate("Spectrum", "BAR PROFILE · ") + (center.theme.gamingActive ? qsTranslate("Spectrum", "All monitors") : center.screen ? center.screen.name : qsTranslate("Spectrum", "This monitor"))
-                            color: center.theme.colors.accent
-                            font { family: center.theme.fontFamily; pixelSize: center.theme.fontSize; bold: true }
+                        ShellButton {
+                            objectName: "gamemodeToggle"
+                            Layout.fillWidth: true
+                            implicitHeight: 48
+                            label: center.theme.gamingActive ? qsTranslate("Spectrum", "Gamemode: on") : qsTranslate("Spectrum", "Gamemode: off")
+                            fontFamily: center.theme.fontFamily
+                            fontSize: center.theme.fontSize + 2
+                            backgroundColor: center.theme.gamingActive ? center.theme.colors.accent : center.theme.colors.surface_alt
+                            foregroundColor: center.theme.gamingActive ? center.theme.colors.background : center.theme.colors.foreground
+                            onClicked: center.theme.toggleGamemode()
                         }
                         Text {
                             Layout.fillWidth: true
@@ -288,14 +292,20 @@ PanelWindow {
                             color: center.theme.gamingStatus.error ? center.theme.colors.error : center.theme.colors.muted
                             font { family: center.theme.fontFamily; pixelSize: center.theme.fontSize - 1 }
                         }
+                        Text {
+                            text: qsTranslate("Spectrum", "BAR PROFILE · ") + (center.screen ? center.screen.name : qsTranslate("Spectrum", "This monitor"))
+                            color: center.theme.colors.accent
+                            font { family: center.theme.fontFamily; pixelSize: center.theme.fontSize; bold: true }
+                        }
                         Flow {
                             Layout.fillWidth: true
                             Layout.maximumWidth: content.width
                             spacing: 5
                             Repeater {
-                                model: ["standard", "minimal", "detailed", "multimedia", "gaming"]
+                                model: ["standard", "minimal", "detailed", "multimedia"]
                                 ShellButton {
                                     required property string modelData
+                                    enabled: !center.theme.gamingActive
                                     label: qsTranslate("Spectrum", modelData.charAt(0).toUpperCase() + modelData.slice(1))
                                     fontFamily: center.theme.fontFamily
                                     fontSize: center.theme.fontSize - 1
@@ -306,16 +316,6 @@ PanelWindow {
                             }
                         }
 
-                        ShellButton {
-                            Layout.fillWidth: true
-                            visible: center.theme.gamingActive === true
-                            label: qsTranslate("Spectrum", "Leave Gaming · Restore previous profiles")
-                            fontFamily: center.theme.fontFamily
-                            fontSize: center.theme.fontSize
-                            backgroundColor: center.theme.colors.surface_alt
-                            foregroundColor: center.theme.colors.foreground
-                            onClicked: { center.theme.leaveGaming(); center.expanded = false; }
-                        }
                         Text {
                             text: qsTranslate("Spectrum", "WORKSPACE ICONS")
                             color: center.theme.colors.accent

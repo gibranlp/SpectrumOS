@@ -452,6 +452,11 @@ phase_system() {
     run sudo python "$PROJECT_ROOT/scripts/uki-branding-sync"
     run sudo mkinitcpio -P
     run sudo install -m 0644 "$PROJECT_ROOT/configs/sddm/zz-spectrumos.conf" /etc/sddm.conf
+    run sudo install -Dm 0755 "$PROJECT_ROOT/scripts/sddm-lockout-status" /usr/lib/spectrumos/sddm-lockout-status
+    run sudo install -Dm 0644 "$PROJECT_ROOT/system/systemd/system/spectrumos-login-lockout.service" \
+        /usr/lib/systemd/system/spectrumos-login-lockout.service
+    run sudo systemctl daemon-reload
+    run sudo systemctl enable --now spectrumos-login-lockout.service
     run sudo install -m 0644 "$PROJECT_ROOT/configs/zsh/defaults.zsh" \
         /usr/share/spectrumos/zsh/defaults.zsh
     run sudo install -Dm 0644 "$PROJECT_ROOT/configs/fastfetch/config.jsonc" \
@@ -463,6 +468,14 @@ phase_system() {
         run sudo install -d -m 0755 "/usr/share/spectrumos/nvim/$(dirname "$relative")"
         run sudo install -m 0644 "$source" "/usr/share/spectrumos/nvim/$relative"
     done
+    run sudo install -Dm644 "$PROJECT_ROOT/system/search/updatedb.conf" /usr/share/spectrumos/search/updatedb.conf
+    for unit in service timer; do
+        run sudo install -Dm644 "$PROJECT_ROOT/system/systemd/system/plocate-updatedb.$unit.d/60-spectrumos.conf" \
+            "/usr/lib/systemd/system/plocate-updatedb.$unit.d/60-spectrumos.conf"
+    done
+    run sudo rm -f /usr/share/spectrumos/spectrum-shell/FileSearch.qml
+    run sudo systemctl daemon-reload
+    run sudo systemctl enable --now plocate-updatedb.timer
     run sudo systemctl enable bluetooth.service
     if [[ $LEAN == false ]]; then
         run sudo systemctl enable --now cups.socket
@@ -542,13 +555,17 @@ phase_system() {
     install_hotkey_keyboard
     install_localization
     run sudo install -m 0644 "$PROJECT_ROOT/scripts/spectrum_i18n.py" /usr/lib/spectrumos/spectrum_i18n.py
+    run sudo install -m 0644 "$PROJECT_ROOT/scripts/spectrum_session.py" /usr/lib/spectrumos/spectrum_session.py
+    run sudo install -m 0644 "$PROJECT_ROOT/scripts/spectrum_webapps.py" /usr/lib/spectrumos/spectrum_webapps.py
+    run sudo install -m 0644 "$PROJECT_ROOT/scripts/spectrum_webapp_runtime.py" /usr/lib/spectrumos/spectrum_webapp_runtime.py
+    run sudo install -m 0644 "$PROJECT_ROOT/scripts/spectrum_webapp_tabs.py" /usr/lib/spectrumos/spectrum_webapp_tabs.py
     local desktop_script
     for desktop_script in \
         application-menu calculator-menu keyboard-layout spectrum-browser-defaults \
         font-family-menu performance-mode resource-monitor session-menu spectrum-update-run window-pin-toggle spectrum-shell spectrum-shell-launcher spectrum-shell-open spectrum-shell-session spectrum-shell-layout spectrum-gaming-session \
         waybar-workspace-icons \
         spectrumdrop-adapter hotkey-adapter network-adapter system-adapter brightness-adapter control-adapter theme-adapter time-region-adapter mouse-adapter audio-recorder \
-        application-adapter app-store-adapter app-store-privileged app-store-paru-bridge appimage-adapter favorites-adapter media-adapter media-control workspace-layout spectrum-shell-tools thunar-actions thunar-productivity spectrum-desktop-cleanup spectrum-terminal-config spectrum-user-avatar questline-adapter questline-open questline-action questline-sound questline-notifications questline-sync questline-sync-control spectrum-update-check stash-open magnet-open magnet-adapter spectrum-sleep spectrum-focus spectrum-breaks local-services-adapter default-apps-adapter; do
+        application-adapter app-store-adapter app-store-privileged app-store-paru-bridge appimage-adapter favorites-adapter media-adapter media-control workspace-layout spectrum-shell-tools thunar-actions thunar-productivity spectrum-desktop-cleanup spectrum-terminal-config spectrum-user-avatar questline-adapter questline-open questline-action questline-sound questline-notifications questline-sync questline-sync-control spectrum-update-check stash-update stash-open magnet-open magnet-adapter spectrum-sleep spectrum-focus spectrum-breaks local-services-adapter default-apps-adapter calendar-adapter clipboard-adapter night-color-adapter unified-search-adapter webapps-adapter spectrum-webapp; do
         run sudo install -m 0755 "$PROJECT_ROOT/scripts/$desktop_script" "/usr/lib/spectrumos/$desktop_script"
     done
     run sudo install -m 0644 "$PROJECT_ROOT/system/pacman-hooks/90-spectrumos-desktop-cleanup.hook" \
@@ -564,13 +581,23 @@ phase_system() {
     run sudo install -Dm 0644 "$PROJECT_ROOT/system/magnet.desktop" /usr/share/applications/magnet.desktop
     run sudo install -Dm 0644 "$PROJECT_ROOT/system/spectrum-services.desktop" /usr/share/applications/spectrum-services.desktop
     run sudo install -Dm 0644 "$PROJECT_ROOT/system/spectrum-default-apps.desktop" /usr/share/applications/spectrum-default-apps.desktop
+    for feature in clipboard night-color; do
+        run sudo install -Dm 0644 "$PROJECT_ROOT/system/spectrum-$feature.desktop" "/usr/share/applications/spectrum-$feature.desktop"
+        run sudo install -Dm 0644 "$PROJECT_ROOT/system/systemd/user/spectrum-$feature.service" "/usr/lib/systemd/user/spectrum-$feature.service"
+    done
+    run sudo install -Dm 0644 "$PROJECT_ROOT/system/spectrum-webapps.desktop" /usr/share/applications/spectrum-webapps.desktop
     run sudo install -Dm 0644 "$PROJECT_ROOT/configs/app-store/paru.conf" /usr/share/spectrumos/app-store/paru.conf
     run sudo install -Dm 0644 "$PROJECT_ROOT/system/polkit/org.spectrumos.app-store.policy" /usr/share/polkit-1/actions/org.spectrumos.app-store.policy
     run sudo install -Dm 0644 "$PROJECT_ROOT/integrations/stash/stash.desktop" /usr/share/applications/stash.desktop
+    run sudo install -Dm 0644 "$PROJECT_ROOT/integrations/stash/release.json" /usr/share/spectrumos/stash-release.json
+    run sudo install -Dm 0644 "$PROJECT_ROOT/docs/stash-updates.md" /usr/share/doc/spectrumos/stash-updates.md
     run sudo install -Dm 0644 "$PROJECT_ROOT/system/autostart/spectrum-kdeconnect-indicator.desktop" /etc/xdg/autostart/spectrum-kdeconnect-indicator.desktop
     run sudo install -m 0755 "$PROJECT_ROOT/integrations/questline/spectrum-focus" /usr/lib/spectrumos/questline-focus
     run sudo install -d -m0755 /usr/share/spectrumos/questline/sounds
     run sudo install -m0644 "$PROJECT_ROOT"/integrations/questline/sounds/* /usr/share/spectrumos/questline/sounds/
+    run sudo install -Dm644 "$PROJECT_ROOT/Sounds/notification.wav" /usr/share/spectrumos/sounds/notification.wav
+    run sudo install -Dm644 "$PROJECT_ROOT/Sounds/timer.mp3" /usr/share/spectrumos/sounds/timer.mp3
+    run sudo install -Dm755 "$PROJECT_ROOT/scripts/notification-sound" /usr/lib/spectrumos/notification-sound
     run sudo install -Dm755 "$PROJECT_ROOT/scripts/spectrum-sleep" /usr/bin/spectrum-sleep
     run sudo install -Dm644 "$PROJECT_ROOT/docs/sleep.md" /usr/share/doc/spectrumos/sleep.md
     local sleep_unit

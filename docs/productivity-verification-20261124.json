@@ -1,0 +1,72 @@
+{
+  "clipboard_subscriptions": 2,
+  "clipboard_roundtrip": true,
+  "unified_sources": true,
+  "window_activation": true,
+  "night_color_manual": true,
+  "night_color_scheduled": true,
+  "night-color_geometry": {
+    "x": 2392,
+    "y": 34,
+    "width": 680,
+    "height": 650
+  },
+  "clipboard_geometry": {
+    "x": 1196,
+    "y": 1150,
+    "width": 680,
+    "height": 570
+  },
+  "launcher_open": true,
+  "units_verified": true,
+  "night_color_restored": true,
+  "hyprland_errors": [],
+  "scope": "local_desktop_not_cross_hardware_acceptance",
+  "installed_files_byte_verified": 24,
+  "python_checks": {
+    "argv": [
+      "python3",
+      "-m",
+      "unittest",
+      "tests.test_productivity_tools",
+      "tests.test_hyprland_config",
+      "tests.test_packaging",
+      "tests.test_localization"
+    ],
+    "exit_code": 0,
+    "passed": 75
+  },
+  "widget_checks": {
+    "argv": [
+      "python3",
+      "tests/run_productivity_widgets.py"
+    ],
+    "exit_code": 0,
+    "passed": 4
+  },
+  "launcher_checks": {
+    "argv": [
+      "python3",
+      "tests/run_launcher.py"
+    ],
+    "environment": {
+      "QT_QPA_PLATFORM": "offscreen",
+      "QT_QUICK_BACKEND": "software"
+    },
+    "exit_code": 0,
+    "passed": 4
+  },
+  "iso_built": false,
+  "packages_built": false,
+  "packages_published": false,
+  "calendar_integration": "design_discussion_pending",
+  "questline_checks": {
+    "argv": [
+      "python3",
+      "tests/run_questline_workspace.py"
+    ],
+    "exit_code": 0,
+    "passed": 46,
+    "fresh_process_drafts_restored": true
+  }
+}

@@ -44,6 +44,20 @@ Scope {
             ],packages:[]};
             panel.expanded=true;wait(30);
         }
+        function test_update_buttons_launch_the_confirmed_runner_data() {
+            return [{tag:"all",mode:"all"},{tag:"official",mode:"official"}];
+        }
+        function test_update_buttons_launch_the_confirmed_runner(data) {
+            panel.refresh();
+            tryCompare(panel,"ready",true,3000);
+            Shell.ApplicationLaunch.commands = [];
+            const button = item("update-action-" + data.mode);
+            verify(button && button.enabled);
+            mouseClick(button);
+            compare(Shell.ApplicationLaunch.commands.length, 1);
+            compare(Shell.ApplicationLaunch.commands[0], ["uwsm", "app", "-t", "scope", "--", "ghostty", "--wait-after-command=true", "-e", "/unused-test-backend/spectrum-update-run", data.mode]);
+            verify(!panel.expanded);
+        }
         function test_all_installed_versions_show_with_no_updates() {
             try {
             compare(list().rows.length,2);

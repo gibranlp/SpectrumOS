@@ -18,6 +18,9 @@ Scope {
         property bool animationsEnabled: false
         property bool widgetBounceEnabled: false
         property string barStyle: "full"
+        property string barPosition: "top"
+        property string barProfile: "standard"
+        property var barProfiles: ({})
         property bool gamingActive: false
         property int fontSize: 13
         property string fontFamily: "monospace"
@@ -40,7 +43,7 @@ Scope {
         function init() {
             indicator.dismiss();
             indicator.blocked=false;
-            indicator.barPosition="top";
+            indicator.barPosition="top";theme.barPosition="top";
             theme.animationsEnabled=false;
             theme.media={available:false,playing:false,title:"Track",artist:"Artist",artUrl:""};
             theme.volumeMuted=false;
@@ -118,10 +121,10 @@ Scope {
             indicator.show("volume",45,"");indicator.showTrack();verify(!indicator.expanded);
         }
         function test_left_bar_and_muted_volume() {
-            indicator.barPosition="left";playing();theme.volumeMuted=true;
+            indicator.barPosition="left";theme.barPosition="left";playing();theme.volumeMuted=true;
             indicator.show("volume",45,"");wait(30);
             verify(indicator.trackVisible);verify(indicator.levelVisible);verify(indicator.muted);
-            compare(indicator.state().x,theme.panelLeftInset);compare(indicator.state().position,"left");
+            compare(indicator.state().x + indicator.state().width, indicator.width);compare(indicator.state().position,"left");
             verify(indicator.state().y>=0);
         }
         function test_brightness_keeps_standalone_behavior_and_pending_track() {

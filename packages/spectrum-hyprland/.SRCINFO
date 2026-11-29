@@ -1,6 +1,6 @@
 pkgbase = spectrum-hyprland
 	pkgdesc = Hyprland session defaults for SpectrumOS
-	pkgver = 1.0.6
+	pkgver = 1.0.12
 	pkgrel = 1
 	url = https://spectrum.gibranlp.dev
 	install = spectrum-hyprland.install
@@ -17,7 +17,7 @@ pkgbase = spectrum-hyprland
 	depends = xdg-desktop-portal-gtk
 	options = !strip
 	options = !debug
-	source = spectrumos-source-1.0.0-b041ce1f913a8628.tar.zst
-	sha256sums = 70a32d5ec190c1bee480ce9011a376c7689b446a0d469d40b6f2191c7abdfc53
+	source = spectrumos-source-1.0.0-5f849fc5f0cf9d46.tar.zst
+	sha256sums = f69f74adb233bb4519a6b5dffd600062bae7a687412c05b959947e46fa40a106
 
 pkgname = spectrum-hyprland

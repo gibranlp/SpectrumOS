@@ -4,7 +4,7 @@ import os
 import re
 import subprocess
 import time
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlsplit, unquote
 from pathlib import Path
 import shutil
 import socket
@@ -36,6 +36,17 @@ def request(command, timeout=3):
 
 def data_dir():
     return Path(os.environ.get("MAGNET_DATA_DIR", str(Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share"))) / "magnet")))
+
+
+def saved_missing_rows():
+    path = data_dir() / "missing-files.json"
+    try:
+        document = json.loads(path.read_text())
+    except FileNotFoundError:
+        return []
+    if document.get("version") != 1 or not isinstance(document.get("entries"), dict):
+        raise ValueError("Invalid missing-files state; existing data was preserved")
+    return [entry["row"] for entry in document["entries"].values() if entry["row"].get("state") == "MissingFiles"]
 
 
 def ensure_daemon():
@@ -84,6 +95,32 @@ def valid_magnet(value):
     return False
 
 
+def add_payload(value, name=None):
+    value = value.strip()
+    if valid_magnet(value):
+        return {"cmd": "add", "magnet": value, "name": name}
+    parsed = urlsplit(value)
+    if parsed.scheme.lower() == "file":
+        if parsed.netloc not in ("", "localhost") or parsed.query or parsed.fragment:
+            raise ValueError("Choose a local .torrent file")
+        value = unquote(parsed.path)
+    elif parsed.scheme:
+        raise ValueError("Choose a magnet link, info hash, or local .torrent file")
+    path = Path(value).expanduser()
+    if not value or path.suffix.lower() != ".torrent" or not path.is_file():
+        raise ValueError("Choose a magnet link, info hash, or existing .torrent file")
+    return {"cmd": "add_file", "path": str(path.resolve())}
+
+
+def open_downloads(values):
+    payloads = [add_payload(value) for value in values]
+    ensure_daemon()
+    ids = [request(payload, timeout=15).get("id") for payload in payloads]
+    opener = Path(__file__).resolve().with_name("spectrum-shell-open")
+    subprocess.run([str(opener), "magnet-downloads"], check=True, timeout=10)
+    return {"ok": True, "ids": ids}
+
+
 def search(query, category):
     if category not in ("all", "games", "movies", "tv", "anime", "music", "other"):
         raise ValueError("Invalid category")
@@ -112,12 +149,12 @@ def main(args):
     if command == "search" and len(args) == 3:
         return search(args[1], args[2])
     if command == "add" and len(args) in (2, 3):
-        magnet = args[1].strip()
-        if not valid_magnet(magnet):
-            raise ValueError("Enter a valid magnet link or info hash")
+        payload = add_payload(args[1], args[2] if len(args) == 3 else None)
         ensure_daemon()
-        response = request({"cmd": "add", "magnet": magnet, "name": args[2] if len(args) == 3 else None}, timeout=15)
+        response = request(payload, timeout=15)
         return dict(response, ok=True)
+    if command == "open" and len(args) >= 2:
+        return open_downloads(args[1:])
     if command == "start" and len(args) == 1:
         ensure_daemon()
         return {"ok": True}
@@ -125,18 +162,24 @@ def main(args):
         try:
             response = request({"cmd": "rows"})
         except (FileNotFoundError, ConnectionRefusedError):
-            return {"ok": True, "installed": installed, "running": False, "rows": []}
+            return {"ok": True, "installed": installed, "running": False, "rows": saved_missing_rows()}
         return dict(response, ok=True, installed=installed, running=True)
-    if command in ("toggle", "remove", "delete") and len(args) == 2:
+    if command in ("toggle", "remove", "delete", "redownload") and len(args) == 2:
         torrent_id = int(args[1])
         if torrent_id < 0:
             raise ValueError("Invalid torrent id")
         payload = {"cmd": "remove" if command == "delete" else command, "id": torrent_id}
         if command in ("remove", "delete"):
             payload["delete_files"] = command == "delete"
-        request(payload)
+        try:
+            request(payload)
+        except (FileNotFoundError, ConnectionRefusedError):
+            if not any(row.get("id") == torrent_id for row in saved_missing_rows()):
+                raise
+            ensure_daemon()
+            request(payload, timeout=15)
         return {"ok": True}
-    raise ValueError("Usage: magnet-adapter {status|search QUERY CATEGORY|add MAGNET [NAME]|start|toggle ID|remove ID|delete ID}")
+    raise ValueError("Usage: magnet-adapter {status|search QUERY CATEGORY|add MAGNET_OR_TORRENT [NAME]|open LINK_OR_FILE...|start|toggle ID|remove ID|delete ID|redownload ID}")
 
 
 if __name__ == "__main__":
@@ -144,5 +187,7 @@ if __name__ == "__main__":
         result = main(sys.argv[1:])
     except (OSError, ValueError, TypeError, subprocess.SubprocessError) as error:
         result = {"ok": False, "error": str(error)}
+        if sys.argv[1:2] == ["open"]:
+            subprocess.run(["notify-send", "Magnet", str(error)], check=False)
     print(json.dumps(result))
     sys.exit(0 if result["ok"] else 1)

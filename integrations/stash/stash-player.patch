@@ -1,0 +1,102 @@
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -42,6 +42,24 @@
+ 
+ 
+ fn main() -> Result<(), Box<dyn std::error::Error>> {
++    #[cfg(target_os = "linux")]
++    let _instance_guard = {
++        let runtime = std::env::var_os("XDG_RUNTIME_DIR")
++            .map(PathBuf::from).ok_or("XDG_RUNTIME_DIR is required for Stash")?;
++        let file = std::fs::OpenOptions::new().create(true).read(true).write(true)
++            .truncate(false).open(runtime.join("stash-player.lock"))?;
++        match file.try_lock() {
++            Ok(()) => file,
++            Err(std::fs::TryLockError::WouldBlock) => {
++                let _ = std::process::Command::new("hyprctl")
++                    .args(["dispatch", "hl.dsp.focus({window=\"class:^(com.spectrumos.stash)$\"})"])
++                    .stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status();
++                return Ok(());
++            }
++            Err(error) => return Err(error.into()),
++        }
++    };
++
+     // Ojo con esto: si truena el programa, hay que dejar el terminal como estaba
+     // o se queda cagado sin echo ni nada
+     let original_hook = std::panic::take_hook();
+@@ -177,6 +195,8 @@
+     if let Some(release) = app.pending_update.take() {
+         app.audio.stop();
+         drop(app);
++        #[cfg(target_os = "linux")]
++        drop(_instance_guard);
+         updater::install_and_restart(&release)?;
+     }
+ 
+--- a/src/app/mod.rs
++++ b/src/app/mod.rs
+@@ -580,9 +580,9 @@
+                             let _ = writeln!(f, "Received MPRIS event: {:?}", event);
+                         }
+                         match event {
+-                            souvlaki::MediaControlEvent::Play | souvlaki::MediaControlEvent::Pause | souvlaki::MediaControlEvent::Toggle => {
+-                                let _ = tx_clone.send(Event::MediaPlayPause);
+-                            }
++                            souvlaki::MediaControlEvent::Play => { let _ = tx_clone.send(Event::MediaPlay); }
++                            souvlaki::MediaControlEvent::Pause => { let _ = tx_clone.send(Event::MediaPause); }
++                            souvlaki::MediaControlEvent::Toggle => { let _ = tx_clone.send(Event::MediaPlayPause); }
+                             souvlaki::MediaControlEvent::Next => {
+                                 let _ = tx_clone.send(Event::MediaNext);
+                             }
+@@ -1066,6 +1066,16 @@
+             Event::MediaPlayPause => {
+                 self.toggle_playback();
+             }
++            Event::MediaPlay => {
++                if self.audio.shared_state.lock().unwrap().status != PlaybackStatus::Playing {
++                    self.toggle_playback();
++                }
++            }
++            Event::MediaPause => {
++                if self.audio.shared_state.lock().unwrap().status == PlaybackStatus::Playing {
++                    self.audio.pause();
++                }
++            }
+             Event::MediaNext => {
+                 if self.radio_tuned() {
+                     self.radio_step(1);
+@@ -5199,6 +5209,22 @@
+     }
+ 
+     #[test]
++    fn explicit_media_play_and_pause_are_idempotent() {
++        let root = tempfile::tempdir().unwrap();
++        let (tx, _rx) = channel();
++        let mut app = App::new(tx, Some(root.path().into()), None);
++        let rx = mock_audio(&mut app);
++        app.audio.shared_state.lock().unwrap().status = PlaybackStatus::Paused;
++        app.handle_event(Event::MediaPause);
++        assert!(rx.try_recv().is_err());
++        app.audio.shared_state.lock().unwrap().status = PlaybackStatus::Playing;
++        app.handle_event(Event::MediaPlay);
++        assert!(rx.try_recv().is_err());
++        app.handle_event(Event::MediaPause);
++        assert!(matches!(rx.try_recv().unwrap(), crate::audio::AudioCommand::Pause));
++    }
++
++    #[test]
+     fn tabs_follow_the_registry_and_text_entry_keeps_number_keys() {
+         let root = tempfile::tempdir().unwrap();
+         let (tx, _rx) = channel();
+--- a/src/events/mod.rs
++++ b/src/events/mod.rs
+@@ -9,6 +9,8 @@
+     Tick,
+     AudioFinished,
+     MediaPlayPause,
++    MediaPlay,
++    MediaPause,
+     MediaNext,
+     MediaPrev,
+     MediaSeek(souvlaki::SeekDirection, std::time::Duration),

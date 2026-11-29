@@ -10,6 +10,7 @@ PanelWindow {
     id: panel
     required property var targetScreen
     required property var theme
+    readonly property rect panelGeometry: Qt.rect(card.x, card.y, card.width, card.height)
     property int topInset: 34
     property int leftInset: 0
     readonly property bool leftBar: theme.barPosition === "left"
@@ -49,7 +50,9 @@ PanelWindow {
         onClicked: panel.expanded = false
     }
 
-    ShellSurface {
+    DockedSurface {
+        dockTheme: panel.theme
+        dockMonitor: panel.screen ? panel.screen.name : ""
         id: card
         transform: ShellMotion {
             id: motion
@@ -57,22 +60,12 @@ PanelWindow {
             animationsEnabled: panel.theme.animationsEnabled !== false
             bounceEnabled: panel.theme.widgetBounceEnabled !== false
             expanded: panel.expanded
-            edge: panel.leftBar ? "left" : "top"
+            edge: "top"
             viewportWidth: panel.screen ? panel.screen.width : 0
             viewportHeight: panel.screen ? panel.screen.height : 0
         }
-        attachTop: !panel.leftBar
-        attachRight: !panel.leftBar
-        attachLeft: panel.leftBar
-        attachBottom: panel.leftBar
-        leftAttachmentWidth: panel.leftBar && panel.theme.barStyle === "islands"
-            ? Math.max(0, x - leftFrameThickness) : 0
-        topAttachmentHeight: !panel.leftBar && panel.theme.barStyle === "islands"
-            ? Math.max(0, y - 8) : 0
-        width: Math.min(350, panel.width - (panel.leftBar ? panel.leftInset : 0) - 24)
-        height: Math.min(body.implicitHeight + 40, panel.height - panel.topInset - 24)
-        x: panel.leftBar ? Math.max(leftFrameThickness, panel.leftInset) : panel.width - width
-        y: panel.leftBar ? panel.height - height - (panel.theme.gamingActive ? 0 : 8) : panel.topInset
+        undockedWidth: 350
+        undockedHeight: body.implicitHeight + 40
         radius: 28
         color: panel.theme.colors.surface
         focus: panel.visible

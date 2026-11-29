@@ -13,6 +13,22 @@ class BarStyleTests(unittest.TestCase):
         return subprocess.run([str(ROOT / 'scripts/spectrum-shell-layout'), *args],
                               env=dict(os.environ, XDG_CONFIG_HOME=directory), capture_output=True, text=True)
 
+    def test_all_four_positions_roundtrip_and_preserve_other_settings(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'spectrumos/shell.json'
+            path.parent.mkdir()
+            original = {'bar_style': 'islands', 'bar_profiles': {'DP-1': 'minimal'}, 'custom': 42}
+            path.write_text(json.dumps(original))
+            for position in ('top', 'bottom', 'left', 'right'):
+                self.assertEqual(self.run_layout(directory, 'set', position).returncode, 0)
+                stored = json.loads(path.read_text())
+                self.assertEqual(stored.pop('bar_position'), position)
+                self.assertEqual(stored, original)
+                self.assertEqual(json.loads(self.run_layout(directory, '--json').stdout)['bar_position'], position)
+            before = path.read_bytes()
+            self.assertEqual(self.run_layout(directory, 'set', 'center').returncode, 2)
+            self.assertEqual(path.read_bytes(), before)
+
     def test_default_and_invalid_stored_style_use_full(self):
         with tempfile.TemporaryDirectory() as directory:
             self.assertEqual(json.loads(self.run_layout(directory, '--json').stdout)['bar_style'], 'full')

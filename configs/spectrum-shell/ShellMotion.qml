@@ -22,9 +22,10 @@ Translate {
     property ShellGeometry geometry: ShellGeometry {}
     readonly property real overhang: Math.max(geometry.frameThickness + geometry.curveRadius, surface.joinRadius || 0)
 
-    readonly property real travelDistance: edge === "left" ? surface.x + surface.width + overhang
-        : edge === "right" ? viewportWidth - surface.x + overhang
-        : edge === "top" ? surface.y + surface.height + overhang
+    readonly property string effectiveEdge: surface.motionEdge || edge
+    readonly property real travelDistance: effectiveEdge === "left" ? surface.x + surface.width + overhang
+        : effectiveEdge === "right" ? viewportWidth - surface.x + overhang
+        : effectiveEdge === "top" ? surface.y + surface.height + overhang
         : viewportHeight - surface.y + overhang
 
     // El rebote llega a unos cinco píxeles, sin crecer con el tamaño del panel.
@@ -41,10 +42,10 @@ Translate {
     }
 
     // El destino no se anima: sólo se desplaza la superficie desde su borde.
-    x: edge === "left" ? -(surface.x + surface.width + overhang) * (1 - progress)
-        : edge === "right" ? (viewportWidth - surface.x + overhang) * (1 - progress) : 0
-    y: edge === "top" ? -(surface.y + surface.height + overhang) * (1 - progress)
-        : edge === "bottom" ? (viewportHeight - surface.y + overhang) * (1 - progress) : 0
+    x: effectiveEdge === "left" ? -(surface.x + surface.width + overhang) * (1 - progress)
+        : effectiveEdge === "right" ? (viewportWidth - surface.x + overhang) * (1 - progress) : 0
+    y: effectiveEdge === "top" ? -(surface.y + surface.height + overhang) * (1 - progress)
+        : effectiveEdge === "bottom" ? (viewportHeight - surface.y + overhang) * (1 - progress) : 0
 
     Component.onCompleted: {
         ready = true;

@@ -57,6 +57,7 @@ ColumnLayout {
                     theme: content.theme
                     monitorName: displayRow.modelData.name
                     currentScale: parseFloat(displayRow.modelData.scale)
+                    scaleChoices: displayRow.modelData.scale_choices || [1]
                 }
                 RowLayout {
                     Layout.fillWidth: true

@@ -9,4 +9,4 @@ fi
 
 systemctl --user --no-block start spectrum-questline-notifications.service spectrum-questline-sync.service || true
 
-exec ghostty --class=com.spectrumos.questline -e "$questline_binary"
+exec ghostty --class=com.spectrumos.questline -e /usr/bin/env SPECTRUM_STASH_PLAYER=1 "$questline_binary"

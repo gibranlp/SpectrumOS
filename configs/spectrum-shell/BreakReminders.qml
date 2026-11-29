@@ -65,20 +65,48 @@ Controls.ScrollView {
         }
         ShellButton {
             Layout.fillWidth: true
-            label: qsTranslate("Spectrum", "Snooze 10 minutes")
-            enabled: widget.manager.settings.enabled
+            label: widget.manager.settings.enforce_breaks ? qsTranslate("Spectrum", "Enforced breaks: on") : qsTranslate("Spectrum", "Enforced breaks: off")
+            enabled: widget.manager.ready && !widget.manager.busy && !widget.manager.breakActive
             fontFamily: widget.theme.fontFamily
             fontSize: widget.theme.fontSize
-            backgroundColor: widget.theme.colors.surface_alt
-            foregroundColor: widget.theme.colors.foreground
-            onClicked: widget.manager.snooze()
+            backgroundColor: widget.manager.settings.enforce_breaks ? widget.theme.colors.accent : widget.theme.colors.surface_alt
+            foregroundColor: widget.manager.settings.enforce_breaks ? widget.theme.colors.background : widget.theme.colors.foreground
+            onClicked: widget.manager.configure({enforce_breaks: !widget.manager.settings.enforce_breaks})
+        }
+        Flow {
+            Layout.fillWidth: true
+            spacing: 6
+            Repeater {
+                model: [5, 10, 30]
+                ShellButton {
+                    required property int modelData
+                    label: qsTranslate("Spectrum", "Snooze") + " " + modelData + " min"
+                    enabled: widget.manager.settings.enabled && !widget.manager.breakActive && widget.manager.snoozeCount < 2
+                    fontFamily: widget.theme.fontFamily
+                    fontSize: widget.theme.fontSize
+                    backgroundColor: widget.theme.colors.surface_alt
+                    foregroundColor: widget.theme.colors.foreground
+                    onClicked: widget.manager.snooze(modelData)
+                }
+            }
         }
         Text {
-            Layout.fillWidth:true
-            text: qsTranslate("Spectrum", widget.manager.error) || qsTranslate("Spectrum", "A three-minute break follows each reminder, then the timer starts again. Games, calls and Do Not Disturb pause reminders.")
-            color:widget.manager.error ? "#f38ba8" : widget.theme.colors.muted
-            wrapMode:Text.WordWrap
-            font { family:widget.theme.fontFamily; pixelSize:widget.theme.fontSize - 1 }
+            Layout.fillWidth: true
+            visible: widget.manager.settings.enforce_breaks === true
+            text: qsTranslate("Spectrum", "Blocks input for 3 minutes.\n10-second warning. Snooze twice.")
+            color: widget.theme.colors.muted
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
+            font { family: widget.theme.fontFamily; pixelSize: Math.max(10, widget.theme.fontSize - 2) }
+        }
+        Text {
+            Layout.fillWidth: true
+            visible: !!widget.manager.error
+            text: qsTranslate("Spectrum", widget.manager.error || "")
+            color: widget.theme.colors.error || "#f38ba8"
+            wrapMode: Text.WordWrap
+            font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize - 1 }
         }
     }
 }

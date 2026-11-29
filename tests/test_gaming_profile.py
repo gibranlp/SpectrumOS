@@ -214,7 +214,7 @@ class SteamDetectionTests(unittest.TestCase):
             process.mkdir()
             environment = process / 'environ'
             for content, expected in [(b'SteamAppId=0\0', False), (b'PATH=/usr/bin\0', False),
-                                      (b'SteamAppId=12345\0', True), (b'SteamGameId=98765\0', True)]:
+                                      (b'SteamAppId=12345\0', True), (b'SteamGameId=98765\0', True), (b'SteamAppId=0\0SteamGameId=98765\0', True)]:
                 environment.write_bytes(content)
                 self.assertEqual(module.steam_game_active(), expected)
             with mock.patch.object(module.os, 'getuid', return_value=-1):
@@ -265,47 +265,32 @@ class SteamDetectionTests(unittest.TestCase):
                 self.assertEqual(module.game_active(), expected)
 
 
-class LauncherLifetimeTests(unittest.TestCase):
-    def test_battlenet_wrapper_tracks_wow_process_without_a_window(self):
+class LauncherRegistrationTests(unittest.TestCase):
+    def test_launcher_clients_hold_gaming_until_final_registration_exits(self):
         module = load()
-        with tempfile.TemporaryDirectory() as directory:
-            module.PROC = Path(directory)
-            for pid, parent, name, command in [(100, 1, "python3", b"umu-run\0Battle.net Launcher.exe"),
-                                                (101, 100, "pv-adverb", b"runtime"),
-                                                (102, 101, "WoW.exe", b"WoW.exe")]:
-                process = module.PROC / str(pid)
-                process.mkdir()
-                (process / "cmdline").write_bytes(command)
-                (process / "stat").write_text(f"{pid} ({name}) S {parent} 0")
-                (process / "comm").write_text(name)
-            self.assertTrue(module.launcher_game_active(100))
-            (module.PROC / "102/comm").write_text("WowVoiceProxy.e")
-            module.run.return_value = mock.Mock(returncode=0, stdout=json.dumps([
-                {"pid": 101, "class": "battle.net.exe", "title": "Battle.net"}]))
-            self.assertFalse(module.launcher_game_active(100))
-            module.run.return_value.stdout = json.dumps([
-                {"pid": 102, "class": "Diablo IV.exe", "title": "Diablo IV"}])
-            self.assertTrue(module.launcher_game_active(100))
-            module.run.return_value.stdout = json.dumps([
-                {"pid": 999, "class": "game", "title": "Unrelated"}])
-            self.assertFalse(module.launcher_game_active(100))
+        library = mock.Mock()
+        library.real_gamemode_query_status.return_value = 1
+        clients = [[2432, '/wrapper'], [2520, '/container']]
+        with tempfile.TemporaryDirectory() as directory, \
+             mock.patch.object(module, 'RUNTIME', Path(directory)), \
+             mock.patch.object(module.ctypes, 'CDLL', return_value=library), \
+             mock.patch.object(module, 'AutomaticGamingSession') as automatic:
+            automatic.return_value.stop.return_value = ''
+            controller = module.GamingController()
+            for remaining, active in [(clients, True), (clients[1:], True), ([], False)]:
+                module.run.return_value = mock.Mock(returncode=0, stdout=json.dumps({'data': [remaining]}))
+                self.assertEqual(controller.update(False)['active'], active)
+            automatic.return_value.start.assert_called_once()
+            automatic.return_value.stop.assert_called_once()
+            reconciles = [call.args[-1] for call in module.run.call_args_list
+                          if '--game-reconcile' in call.args]
+            self.assertEqual(reconciles, ['1', '0'])
 
-    def test_non_launcher_registration_is_preserved(self):
+    def test_failed_client_query_preserves_session(self):
         module = load()
-        with tempfile.TemporaryDirectory() as directory:
-            module.PROC = Path(directory)
-            process = module.PROC / "100"
-            process.mkdir()
-            (process / "cmdline").write_bytes(b"native-game")
-            self.assertTrue(module.launcher_game_active(100))
-
-    def test_unavailable_window_query_does_not_report_game_exit(self):
-        module = load()
-        with tempfile.TemporaryDirectory() as directory:
-            module.PROC = Path(directory)
-            process = module.PROC / "100"
-            process.mkdir()
-            (process / "cmdline").write_bytes(b"Battle.net Launcher.exe")
+        library = mock.Mock()
+        library.real_gamemode_query_status.return_value = 1
+        with mock.patch.object(module.ctypes, 'CDLL', return_value=library):
             module.run.return_value = mock.Mock(returncode=1)
-            with self.assertRaises(RuntimeError):
-                module.launcher_game_active(100)
+            with self.assertRaisesRegex(RuntimeError, 'external GameMode clients'):
+                module.game_active()

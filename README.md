@@ -6,7 +6,7 @@
 
 SpectrumOS is an **Arch Linux distribution** with a keyboard-driven **Hyprland** desktop, a **Quickshell** interface, wallpaper-driven colors, and widgets for practically everything. One system for your code, your campaigns, and the suspicious number of browser tabs you call research.
 
-**Version 1.0.0 is here.** Your distro-hopping side quest may finally take a nap.
+**SpectrumOS 1.1 is here.** Try the live desktop or install alongside Windows. Your distro-hopping side quest may finally take a nap.
 
 [Website, screenshots and download](https://spectrum.gibranlp.dev/) · [Español](https://spectrum.gibranlp.dev/es/) · [Package repository](https://spectrum.gibranlp.dev/repo/) · [Report a bug](https://github.com/gibranlp/SpectrumOS/issues)
 
@@ -34,11 +34,27 @@ Open a tool from the bar, the **More** menu, the application launcher, or its ke
 | Run a development session | Local services, container controls, logs, calculator, HotKey sequences, and the shortcut catalog |
 | Connect your computers | UKVM keyboard/mouse sharing and SpectrumDrop file transfers |
 
+### Search, paste, and work after dark
+
+**Super + D** now searches applications, open windows, desktop tools, Favorites,
+Questline items, calculations, and files and folders across your computer.
+All sources are searched together by default.
+Choose a source to narrow the results. Selecting a calculation copies its answer.
+
+**Clipboard history (Super + Ctrl + C)** keeps recent text and PNG images, with
+search, pins, pause, delete, and clear controls. History is session-only by default;
+keeping it after signing out is an explicit choice.
+
+**Night Color (Super + Shift + 8)** offers adjustable warmth and a daily local-time
+schedule, including overnight hours. It starts disabled and applies to every
+monitor. Open either tool from More or the launcher. See the
+[productivity tools guide](docs/productivity-tools.md) for limits and settings.
+
 ### Capture the moment, find the file
 
 Press **Print** to open the screenshot widget. Capture an area, window, monitor, or the whole desktop, with a delay when needed. Add arrows, text, shapes, highlights, cropping, or blur in the annotation editor; turn annotations off for a direct capture. Screen and audio recording have their own widgets and visible recording indicators.
 
-**Super + S** opens file search. Choose Home, a standard folder, a mounted drive, or a custom path, then search by filename. The widget remembers your search location, so an external project drive can stay one shortcut away. A calculator, password generator, emoji picker, and color picker with saved-color history handle the smaller interruptions.
+**Super + D** opens unified search, including indexed files and folders on local mounted drives. No separate search widget or saved search folder is needed. A calculator, password generator, emoji picker, and color picker with saved-color history handle the smaller interruptions.
 
 ### Music and volume, together
 
@@ -50,7 +66,7 @@ Change the volume while music is playing and the volume section slides out benea
 
 Start a focus session from **Super + Shift + F**, then use notification history and Do Not Disturb to manage interruptions. Optional **Break reminders** offer configurable eye and movement intervals, a snooze, and a way to mark a break taken. Reminders pause during activities such as games, calls, and recording.
 
-The Dashboard calendar connects planning to action: choose a Questline due task or step to open that exact item in the widget. Your backlog has a calendar appointment now.
+The Dashboard calendar combines Evolution appointments with Questline deadlines. Choose a task or step to open that exact item in Questline, or an appointment to open it in Evolution. Use Calendars to select visible calendars; colors follow Evolution. Recurring, all-day, and overnight events appear in local time. Your backlog and appointments can share an agenda without duplicating tasks as calendar events.
 
 ### Your development desk, within reach
 
@@ -58,7 +74,7 @@ The Dashboard calendar connects planning to action: choose a Questline due task 
 
 Use **HotKey** to create repeatable key sequences with a toggle shortcut and interval. **Favorites** keeps categorized web links, search, and frequently visited sites close by. The **App Store** searches package repositories, AUR, and Flatpak, while **Updates** and **AppImage Manager** cover the software already in your inventory.
 
-For another Spectrum PC, **SpectrumDrop** supports encrypted transfers over Ethernet or Wi-Fi, with device discovery, incoming acceptance, progress, and cancellation. Its separate Apple AirDrop mode depends on compatible Wi-Fi/Bluetooth hardware. **UKVM** handles keyboard and mouse sharing between trusted computers. See [SpectrumDrop](docs/spectrumdrop.md), [App Store](docs/app-store.md), and the [shell guide](docs/spectrum-shell.md) for details.
+For another Spectrum PC, **SpectrumDrop** supports encrypted transfers over Ethernet or Wi-Fi. **Pair PCs once**, then send to a saved PC without entering a receiver code again. The receiving PC must still enable receiving and approve each transfer. Device discovery, progress, and cancellation stay within the widget. Its separate Apple AirDrop mode depends on compatible Wi-Fi/Bluetooth hardware. **UKVM** handles keyboard and mouse sharing between trusted computers. See [SpectrumDrop](docs/spectrumdrop.md), [App Store](docs/app-store.md), and the [shell guide](docs/spectrum-shell.md) for details.
 
 ## A desktop that follows your wallpaper
 
@@ -166,11 +182,13 @@ Game compatibility depends on drivers, Proton, and anti-cheat support. Calling e
 
 | Shortcut | Action |
 | --- | --- |
-| `Super + D` | Application launcher |
+| `Super + D` | Unified search and application launcher |
+| `Super + Ctrl + C` | Clipboard history |
+| `Super + Shift + 8` | Night Color |
 | `Super + Enter` | Terminal |
 | `Super + E` | Files |
 | `Super + P` | Control Center |
-| `Super + K` | All shortcuts, sorted by action |
+| `Super` (tap) | Keyboard shortcuts by category |
 | `Super + Shift + H` | Dashboard and calendar |
 | `Super + Shift + Q` | Questline widget |
 | `Super + T` | New Questline task |
@@ -180,7 +198,6 @@ Game compatibility depends on drivers, Proton, and anti-cheat support. Calling e
 | `Super + Shift + B` | Break reminders |
 | `Super + Shift + C` | Local services and containers |
 | `Super + Shift + G` | Default applications |
-| `Super + S` | File search |
 | `Print` | Screenshot widget and annotations |
 | `Super + Print` | Select a monitor for a screenshot |
 | `Super + Shift + Print` | Select a window for a screenshot |
@@ -198,9 +215,11 @@ Game compatibility depends on drivers, Proton, and anti-cheat support. Calling e
 
 ## Download, install, update
 
-Get the **x86_64 ISO and its SHA-256 checksum** from [the download page](https://spectrum.gibranlp.dev/), or explore the [visual guide](https://spectrum.gibranlp.dev/). Boot the live environment to inspect the installer before committing to a disk.
+Get the **SpectrumOS 1.1 x86_64 ISO and its SHA-256 checksum** from [the download page](https://spectrum.gibranlp.dev/), or explore the [visual guide](https://spectrum.gibranlp.dev/). Try SpectrumOS from a live USB and explore the desktop before installing.
 
-The installer offers Full/Lean selection, hardware profiles, **Btrfs**, and **Limine**. The currently downloadable ISO supports whole-disk erasure. Updated installer sources add **Install alongside** for UEFI/GPT disks with at least 34 GiB of unallocated space, preserving existing partitions and using a dedicated Spectrum EFI partition. Guided shrinking and manual partition selection are still planned. Back up important files before installation; a future explicitly authorized ISO release is required to deliver the new installer on installation media. See the [dual-boot implementation status](docs/dual-boot-installer-plan.md). A VM is useful for exploration; physical hardware acceptance is a separate test.
+The installer offers Full/Lean selection, hardware profiles, **Btrfs**, and the **Limine** bootloader. Both editions include the desktop, widgets, Stash, Questline, and UKVM.
+
+**Dual boot with Windows or another Linux:** choose **Install alongside** to install SpectrumOS in unallocated space on a **UEFI/GPT** disk. You need **at least 34 GiB of unallocated space**. Existing partitions are preserved; the installer does **not resize existing filesystems**, so prepare the unallocated space before installing. You can also explicitly choose to erase a disk for a fresh installation. Back up important files before installation.
 
 **Stable update notifications:** SpectrumOS checks for newer installed packages from the signed SpectrumOS Stable repository about one minute after the shell starts, then every 30 minutes. When fresh loot is ready, a notification offers **Open Updates**. Click it to open the Updates widget, review the safety checks, and choose the update action. The widget also shows the Stable package status; **Check again** refreshes it. The same set of available versions is announced once, including across shell restarts. Offline or failed checks do not invent updates, and checks use a separate package database without changing the system database or installing anything. Notifications cover SpectrumOS Stable packages; the actual update still upgrades Arch and SpectrumOS together. Your party deserves compatible equipment.
 
@@ -295,7 +314,7 @@ That loads those two files while preserving your existing setup. The fresh-insta
 
 ## Repository map
 
-This is the canonical **SpectrumOS** source repository. The former SpectrumOS2 development tree has been consolidated here, retaining the original GitHub history. The distribution version remains **1.0.0**.
+This is the canonical **SpectrumOS** source repository. The current ISO release is **SpectrumOS 1.1**; installed systems receive ongoing updates through the signed Stable package repository. The former SpectrumOS2 development tree has been consolidated here, retaining the original GitHub history.
 
 | Path | Purpose |
 | --- | --- |

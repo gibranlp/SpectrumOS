@@ -2,27 +2,33 @@
   "schema": 1,
   "project": "Magnet",
   "repository": "https://github.com/gibranlp/Magnet",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "base_commit": "c863c43da9f6f964ca9571850d25402be13e6dfd",
   "snapshot": "maintainer_working_tree",
   "modified_files": [
+    "Cargo.lock",
+    "Cargo.toml",
     "README.md",
     "src/app.rs",
+    "src/daemon.rs",
+    "src/engine.rs",
     "src/main.rs",
+    "src/missing.rs",
     "src/sources.rs"
   ],
   "files": {
-    "Cargo.toml": "975dfc62380d2bd6597a2a2aff959f3f9cedcef4b17cd9a29a7b1dc60aba6209",
-    "Cargo.lock": "412cad54dce69d11916d97124765e86ec858c034fea19be533d601cb762b7313",
+    "Cargo.toml": "2dad96985f97a975c4508a2bac346248d2814b32e2080f99c273ea17f727523e",
+    "Cargo.lock": "829fcc278d3af1ac07b7df5cecbb919a6e374afc5a976583f617d325e3e07e35",
     "LICENSE": "41dd9cc4d8a10d8e92bc533d6f9b8042d7fd422d5a725bd610ab499193904733",
-    "README.md": "cd147788604d6e9162384e78294c70cf8b2de959a6bc6a3273517b0228d1086d",
-    "src/app.rs": "e9003ea7cce153cff7cc8cb24b3fea396bd6d2b8a064443b3c55a8de6d3ce95f",
-    "src/daemon.rs": "a0e26e0ff670b2e04c073e4ade13d8c1f7ea523cbe56e00c944eabd6d79261a3",
-    "src/engine.rs": "9ca3107586acfca996c4f931910d2157c940f0efd24bc63e2e977617bf5aabdc",
+    "README.md": "f5d23aaaac1e800e0f1200d301ee2d3c5ad1cbe4d888f69525afd278bfac8413",
+    "src/app.rs": "f2e5a0546424014fe6f34a8bdfc2c8272edab8fc20045555efb7a187e4f203f8",
+    "src/daemon.rs": "213c90f9476a4c6c7973e6c5bb4184807a3e149e296cec8eee1196aff6333b0e",
+    "src/engine.rs": "76c73690711af3f31b84d181907364d4ed1dc92a86b2024ad2a81b212b0e3ef1",
     "src/format.rs": "fb0fb21798a73f456b119437e8b188d36d1ea8a73fa4acd81fe52803d65c2efa",
     "src/magnet.rs": "fb0b3c33d8d750649e09e69b2532cc66da44903467a08f203555f2151997dd88",
-    "src/main.rs": "e55003034576c400b9e3eb54b5a9fa5e217b3f2fd5ae0a784fa436b1c9f20558",
+    "src/main.rs": "c52a6dab0091a0f9beffeb4e3c7fabebc35b9af032bba54648b2fb4047c113d2",
     "src/sources.rs": "633a9c84e8c7f14b1c565ac00f773dd121c73735bbbf832ee2a822e49f723433",
-    "src/theme.rs": "1f46c8e8adde43d76decb4d642058a99cb2e540b04cf615571bcf1ae2a1dbd99"
+    "src/theme.rs": "1f46c8e8adde43d76decb4d642058a99cb2e540b04cf615571bcf1ae2a1dbd99",
+    "src/missing.rs": "8bd7fb6c2a5f17de9d015eacd860105d631587a84d6604074fa6f331e4caa467"
   }
 }

@@ -24,7 +24,7 @@ Scope {
   property var volumeNode:node
   property var audioNodes:[]
   property int volumePercent:Math.round(audio.volume*100)
-  property var audioDevices:({available:true,volume:"42%",sinks:[{id:"1",name:"test-output",label:"Test output",default:true,volume_percent:42,volume:"42%",muted:false},{id:"2",name:"test-2",label:"Second output",volume_percent:42},{id:"3",name:"test-3",label:"Third output",volume_percent:42},{id:"4",name:"test-4",label:"Fourth output",volume_percent:42}],sources:[]})
+  property var audioDevices:({available:true,volume:"42%",sinks:[{id:"1",name:"test-output",label:"Test output",default:true,balance_supported:true,balance_percent:0,volume_percent:42,volume:"42%",muted:false},{id:"2",name:"test-2",label:"Second output",volume_percent:42},{id:"3",name:"test-3",label:"Third output",volume_percent:42},{id:"4",name:"test-4",label:"Fourth output",volume_percent:42}],sources:[{id:"5",name:"test-input",label:"Test input",volume_percent:50,balance_supported:true,balance_percent:0},{id:"6",name:"mono-input",label:"Mono input",volume_percent:50,balance_supported:false,balance_percent:0}]})
   property var media:({available:false,playing:false,title:"",artist:"",canSeek:false})
   property var mediaPlayers:[]
   property bool mediaChoiceRequired:false
@@ -36,6 +36,8 @@ Scope {
   property var performance:({available:false,modes:[]})
   property bool performancePending:false
   function backend(name) { return "/usr/bin/true"; }
+  property var balanceChanges: []
+  function setAudioBalance(kind,target,percent) { balanceChanges=balanceChanges.concat([[kind,target,percent]]); }
   property var volumeChanges: []
   property bool audioVolumeBusy: false
   function setAudioVolume(kind,target,percent) { volumeChanges=volumeChanges.concat([[kind,target,percent]]); }
@@ -48,6 +50,32 @@ Scope {
   name:"FullAudio"
   when:true
   onCompletedChanged:if(completed){console.log("Full audio:",qtest_results.passCount,"passed",qtest_results.failCount,"failed");Qt.quit();}
+  function test_balance_on_outputs_and_inputs() {
+   const scroll=findChild(panel,"audio-scroll");
+   for(const [name,kind,target] of [["audio-output-devices","sink","test-output"],["audio-input-devices","source","test-input"]]) {
+    const repeater=findChild(panel,name);
+    tryVerify(()=>!!repeater.itemAt(0),3000);
+    const item=repeater.itemAt(0);
+    const slider=findChild(item,"device-balance");
+    scroll.contentY=Math.max(0,item.mapToItem(scroll.contentItem,0,0).y-40);
+    wait(120);
+    verify(slider.visible);
+    mousePress(slider,slider.width*0.5,slider.height/2);
+    mouseMove(slider,slider.width*0.85,slider.height/2,40);
+    verify(slider.pressed);
+    verify(!scroll.interactive);
+    const change=theme.balanceChanges[theme.balanceChanges.length-1];
+    compare(change[0],kind);compare(change[1],target);verify(change[2]>40);
+    mouseRelease(slider,slider.width*0.85,slider.height/2);
+    verify(scroll.interactive);
+    const center=findChild(item,"device-balance-center");
+    mouseClick(center,center.width/2,center.height/2);
+    compare(theme.balanceChanges[theme.balanceChanges.length-1],[kind,target,0]);
+   }
+   const inputs=findChild(panel,"audio-input-devices");
+   verify(!findChild(inputs.itemAt(1),"device-balance").visible);
+   scroll.contentY=0;
+  }
   function test_device_drag_in_scroll_panel() {
    const repeater=findChild(panel,"audio-output-devices");
    tryVerify(() => !!repeater.itemAt(0),3000);
@@ -78,5 +106,39 @@ Scope {
    mouseRelease(slider,slider.width*0.75,slider.height/2+20);
    verify(findChild(panel,"audio-scroll").interactive);
   }
+  function test_more_panel_fills_right_edge_in_all_bar_positions() {
+   const previous = theme.barPosition;
+   const surface = findChild(panel, "bar-widget-surface");
+   for (const position of ["top", "bottom", "left", "right"]) {
+    theme.barPosition = position;
+    panel.open("extras");
+    wait(40);
+    const geometry = panel.panelGeometry;
+    const top = position === "top" ? 34 : 8;
+    const bottom = position === "bottom" ? 34 : 8;
+    const right = position === "right" ? 52 : 0;
+    compare(surface.motionEdge, "right");
+    compare(geometry.x + geometry.width, panel.width - right);
+    compare(geometry.y, top);
+    compare(geometry.height, panel.height - top - bottom);
+    const outer = findChild(panel, "audio-scroll");
+    verify(!outer.interactive);
+    compare(outer.contentY, 0);
+    const query = findChild(panel, "bar-extras-search");
+    const list = findChild(panel, "bar-extras-results");
+    verify(list.height > 100);
+    tryCompare(query, "activeFocus", true);
+    query.text = "no_such_widget";
+    tryCompare(list, "count", 0);
+    panel.expanded = false;
+    wait(20);
+    compare(surface.transform[0].effectiveEdge, "right");
+    verify(surface.transform[0].x > 0);
+    compare(surface.transform[0].y, 0);
+   }
+   theme.barPosition = previous;
+   panel.open("audio");
+  }
+
  }
 }

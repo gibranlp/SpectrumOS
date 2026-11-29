@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if (($# < 1 || $# > 2)); then
-    printf 'Usage: %s {bar|dashboard|control|appearance|favorites|app-store|appimages|more|typography|mouse|displays|igor|weather|time|wallpapers|audio|power|battery|network|bluetooth|notifications|session|screenshot|recorder|audio-recorder|search|calculator|password|emoji|color|color-history|shortcuts|hotkey|spectrumdrop|updates|focus|breaks|services|magnet|default-apps|questline|new-task|new-scroll|dismiss-notification|clear-notifications} [--repo]\n' "$0" >&2
+    printf 'Usage: %s {bar|dashboard|control|appearance|favorites|app-store|appimages|more|typography|mouse|displays|igor|weather|time|wallpapers|audio|power|battery|network|bluetooth|notifications|session|screenshot|recorder|audio-recorder|search|calculator|password|emoji|color|color-history|shortcuts|hotkey|spectrumdrop|updates|gamemode|focus|timer|breaks|services|magnet|magnet-downloads|default-apps|webapps|clipboard|night-color|questline|new-task|new-scroll|dismiss-notification|clear-notifications} [--repo]\n' "$0" >&2
     exit 2
 fi
 
@@ -31,7 +31,7 @@ case $1 in
     screenshot) method=toggleScreenshot; fallback=none ;;
     audio-recorder) method=toggleAudioRecorder; fallback=none ;;
     recorder) method=toggleRecorder; fallback=recorder ;;
-    search) method=toggleFileSearch; fallback=search ;;
+    search) method=toggleLauncher; fallback=search ;;
     calculator) method=toggleCalculator; fallback=calculator ;;
     password) method=togglePassword; fallback=password ;;
     emoji) method=toggleEmoji; fallback=emoji ;;
@@ -41,11 +41,17 @@ case $1 in
     hotkey) method=toggleHotKey; fallback=none ;;
     shortcuts) method=toggleShortcuts; fallback=shortcuts ;;
     updates) method=toggleUpdates; fallback=updates ;;
+    gamemode) method=toggleGamemode; fallback=none ;;
+    timer) method=toggleTimer; fallback=none ;;
     focus) method=toggleFocusTimer; fallback=home ;;
     breaks) method=toggleBreakReminders; fallback=none ;;
     magnet) method=toggleMagnet; fallback=none ;;
+    magnet-downloads) method=openMagnetDownloads; fallback=none ;;
     services) method=toggleLocalServices; fallback=none ;;
     default-apps) method=toggleDefaultApps; fallback=none ;;
+    clipboard) method=toggleClipboard; fallback=none ;;
+    night-color) method=toggleNightColor; fallback=none ;;
+    webapps) method=toggleWebApps; fallback=none ;;
     questline) method=toggleQuestline; fallback=none ;;
     new-task) method=openQuestlineNewTask; fallback=none ;;
     new-scroll) method=openQuestlineNewScroll; fallback=none ;;

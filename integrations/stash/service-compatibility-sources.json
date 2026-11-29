@@ -1,0 +1,10 @@
+{
+  "src/main.rs": {
+    "before_sha256": "8e9e2603181d24f2a3d5a693055d455c87a1f2eab5a2d9505a5bf1370d609227",
+    "after_sha256": "adf3f3caedf42587aad710e2b713386572361323b2ab2821457533adb442055a"
+  },
+  "src/ipc.rs": {
+    "before_sha256": "3ffd77f2546e8b4dad3bb9c67edb0e024f620d65fdab79e9960d6d5d87b2bf5c",
+    "after_sha256": "8ceb17a99294c2d6ed43334e6a9de56b432adc7c5c47e99daf7051288963300a"
+  }
+}

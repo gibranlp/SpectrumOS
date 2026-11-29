@@ -6,6 +6,7 @@ import Quickshell.Wayland
 PanelWindow {
     id:panel
     required property var theme
+    readonly property rect panelGeometry: Qt.rect(frame.x, frame.y, frame.width, frame.height)
     required property var manager
     property bool expanded:false
     property int topInset:8
@@ -27,17 +28,16 @@ PanelWindow {
         else manager.persist();
     }
     MouseArea {anchors.fill:parent;visible:panel.expanded;onClicked:panel.closeRequested()}
-    ShellSurface {
+    DockedSurface {
+        fullHeightSide: "left"
+        dockTheme: panel.theme
+        dockMonitor: panel.screen ? panel.screen.name : ""
         id:frame
         objectName:"favorites-frame"
-        width:Math.min(960,panel.width-panel.sideInset-8)
-        height:panel.height-panel.topInset-8
-        x:panel.sideInset;y:panel.topInset
+        undockedWidth: 960
+        undockedHeight: availableHeight
         color:panel.theme.colors.surface;radius:32
-        attachTop:true;attachBottom:true;attachLeft:true
-        topAttachmentHeight:panel.theme.barStyle==="islands" && panel.theme.barPosition==="top"?Math.max(0,y-8):0
-        leftAttachmentWidth:panel.theme.barStyle==="islands" && panel.theme.barPosition==="left"?Math.max(0,x-leftFrameThickness):0
-        transform:ShellMotion {id:motion;surface:frame;expanded:panel.expanded;edge:"left";animationsEnabled:panel.theme.animationsEnabled!==false;bounceEnabled:panel.theme.widgetBounceEnabled!==false;viewportWidth:panel.screen.width;viewportHeight:panel.screen.height}
+        transform:ShellMotion {id:motion;surface:frame;expanded:panel.expanded;edge:"top";animationsEnabled:panel.theme.animationsEnabled!==false;bounceEnabled:panel.theme.widgetBounceEnabled!==false;viewportWidth:panel.screen.width;viewportHeight:panel.screen.height}
         MouseArea {anchors.fill:parent;onClicked:{}}
         ColumnLayout {
             anchors.fill:parent;anchors.margins:22;spacing:12

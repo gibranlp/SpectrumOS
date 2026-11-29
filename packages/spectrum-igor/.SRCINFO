@@ -1,7 +1,7 @@
 pkgbase = spectrum-igor
 	pkgdesc = Free Igor desktop companion runtime for SpectrumOS
-	pkgver = 0.3.5
-	pkgrel = 2
+	pkgver = 0.3.7
+	pkgrel = 1
 	url = https://spectrum.gibranlp.dev
 	arch = any
 	license = MIT
@@ -15,23 +15,9 @@ pkgbase = spectrum-igor
 	depends = quickshell>=0.3.0
 	options = !strip
 	options = !debug
-	source = igor-runtime-0.3.4-967c714997740029.tar.zst::https://spectrum.gibranlp.dev/sources/igor-runtime-0.3.4-967c714997740029.tar.zst
+	source = igor-runtime-0.3.7-909b8fd107bb0e1b.tar.zst::https://spectrum.gibranlp.dev/sources/igor-runtime-0.3.7-909b8fd107bb0e1b.tar.zst
 	source = RuntimeTests.qml
-	source = star-trooper.patch
-	source = star-trooper-accent.png
-	source = star-trooper-base.png
-	source = star-trooper-glow.png
-	source = star-trooper-pauldron-stripes.png
-	source = star-trooper-pauldrons.png
-	source = star-trooper-scan.png
-	sha256sums = ab2fb92bc565670c7f3ff506e516f521f21628602a5db762c94ccaada2f2f307
-	sha256sums = 6547fa8a7eb87e2009a138fc2f00535051a5caebc4d13cd9add4b19ac670789a
-	sha256sums = 31ed1f5cd9a3d05436bb1338b19616aad9cf529e44ca761d60a5bd55996ab49b
-	sha256sums = 3791c98e1a6cdaf3cb87c95a5c4a33b362e604bcf9d1fdc58d6a7708b754d049
-	sha256sums = 2873e77749ab850f354b472a08e8564a5fd2fde5f238d37600f4e905e61455b5
-	sha256sums = 26f6d4e292c8b2689da229038663486e8a3814cedc2d5ad5a15b9c5a1d4774a7
-	sha256sums = f4881badd36c18fd0d50444410f79a7fcb1936f8285ecdba6d375366d1736035
-	sha256sums = 1170c4e47fc272fac77884ed06baa32c34f116da46c8fafdfa83b388f23668a1
-	sha256sums = 41aafefe696750a62280484e7305e2998f6b989c6e488dc294235a8373912f37
+	sha256sums = 480d80b09bac3c1941fe08ca167f1259867c4a5a0efafda2c02e00ebca654216
+	sha256sums = c46ab4c9dff121f5446746bd8addd03aa3af10e7b26647e15997a8b74cd73b2b
 
 pkgname = spectrum-igor

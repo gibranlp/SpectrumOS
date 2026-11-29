@@ -5,6 +5,8 @@ import QtQuick
 Item {
     id: backdrop
     property bool horizontal: true
+    property bool reversed: false
+    property bool attachEnds: false
     property var groups: []
     property color surfaceColor: "#232029"
     property int padding: 10
@@ -44,6 +46,10 @@ Item {
             else
                 merged.push({ start: range.start, end: range.end });
         }
+        if (attachEnds && merged.length) {
+            merged[0].start = 0;
+            merged[merged.length - 1].end = limit;
+        }
         return merged;
     }
 
@@ -76,11 +82,15 @@ Item {
             onShoulderChanged: requestPaint()
             onTipRadiusChanged: requestPaint()
             onDepthChanged: requestPaint()
+            onSegmentStartChanged: requestPaint()
+            onSegmentEndChanged: requestPaint()
             Connections {
                 target: backdrop
                 function onSurfaceColorChanged() { island.requestPaint(); }
                 function onFrameThicknessChanged() { island.requestPaint(); }
                 function onHorizontalChanged() { island.requestPaint(); }
+                function onReversedChanged() { island.requestPaint(); }
+                function onAttachEndsChanged() { island.requestPaint(); }
             }
             onPaint: {
                 const ctx = getContext("2d");
@@ -88,6 +98,10 @@ Item {
                 ctx.save();
                 // Intercambia los ejes para conservar el mismo contorno en la barra superior.
                 if (backdrop.horizontal) ctx.transform(0, 1, 1, 0, 0, 0);
+                if (backdrop.reversed) {
+                    ctx.translate(depth, 0);
+                    ctx.scale(-1, 1);
+                }
                 const frame = backdrop.frameThickness;
                 const start = shoulder;
                 const end = span - shoulder;
@@ -95,14 +109,24 @@ Item {
                 const k = 0.5522847498;
                 // Dos cuartos de círculo se unen con la misma tangente, sin un tramo recto entre ellos.
                 ctx.beginPath();
-                ctx.moveTo(0, 0);
-                ctx.lineTo(frame, 0);
-                ctx.bezierCurveTo(frame, start * k, bend - (bend - frame) * k, start, bend, start);
-                ctx.bezierCurveTo(bend + tipRadius * k, start, depth, start + tipRadius * (1 - k), depth, start + tipRadius);
-                ctx.lineTo(depth, end - tipRadius);
-                ctx.bezierCurveTo(depth, end - tipRadius * (1 - k), bend + tipRadius * k, end, bend, end);
-                ctx.bezierCurveTo(bend - (bend - frame) * k, end, frame, end + shoulder * (1 - k), frame, span);
-                ctx.lineTo(0, span);
+                if (backdrop.attachEnds && segmentStart === 0) {
+                    ctx.moveTo(0, start);
+                    ctx.lineTo(depth, start);
+                } else {
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(frame, 0);
+                    ctx.bezierCurveTo(frame, start * k, bend - (bend - frame) * k, start, bend, start);
+                    ctx.bezierCurveTo(bend + tipRadius * k, start, depth, start + tipRadius * (1 - k), depth, start + tipRadius);
+                }
+                if (backdrop.attachEnds && segmentEnd === backdrop.extent) {
+                    ctx.lineTo(depth, end);
+                    ctx.lineTo(0, end);
+                } else {
+                    ctx.lineTo(depth, end - tipRadius);
+                    ctx.bezierCurveTo(depth, end - tipRadius * (1 - k), bend + tipRadius * k, end, bend, end);
+                    ctx.bezierCurveTo(bend - (bend - frame) * k, end, frame, end + shoulder * (1 - k), frame, span);
+                    ctx.lineTo(0, span);
+                }
                 ctx.closePath();
                 ctx.fillStyle = backdrop.surfaceColor;
                 ctx.fill();

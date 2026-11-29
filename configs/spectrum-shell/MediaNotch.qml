@@ -8,7 +8,7 @@ PanelWindow {
     required property var theme
     required property var samples
     required property string barPosition
-    readonly property bool horizontal: barPosition === "left"
+    readonly property bool horizontal: ["left", "right"].includes(barPosition)
 
     screen: targetScreen
     anchors { top: true; bottom: true; left: true; right: true }
@@ -21,12 +21,13 @@ PanelWindow {
     ShellSurface {
         id: card
         attachTop: notch.horizontal
-        attachLeft: !notch.horizontal
+        attachLeft: !notch.horizontal && notch.barPosition !== "bottom"
+        attachRight: !notch.horizontal && notch.barPosition === "bottom"
         topFrameThickness: leftFrameThickness
         leftEdgeInset: leftFrameThickness
         width: notch.horizontal ? notch.width * 0.2 : 34
         height: notch.horizontal ? 34 : notch.height * 0.2
-        x: notch.horizontal ? (notch.width + 52 - width) / 2 : 0
+        x: notch.horizontal ? (notch.width + 52 - width) / 2 : notch.barPosition === "bottom" ? notch.width - width : 0
         y: notch.horizontal ? 0 : (notch.height - height) / 2
         radius: Math.max(0, (34 - leftFrameThickness) / 2)
         color: notch.theme.colors.surface

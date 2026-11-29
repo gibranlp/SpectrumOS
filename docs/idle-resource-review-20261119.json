@@ -1,0 +1,1318 @@
+{
+  "started_utc": "2026-11-19T14:36:44.224689+00:00",
+  "duration_seconds": 179.91442182600008,
+  "logical_cpus": 12,
+  "sample_count": 181,
+  "windows": [
+    {
+      "window": 1,
+      "seconds": 60.012,
+      "whole_machine_cpu_pct": 7.416,
+      "memory_used_gib": 6.044,
+      "memory_available_gib": 9.445,
+      "swap_used_mib": 0.0,
+      "forks_per_second": 23.079,
+      "cgroups": {
+        "spectrum-hotkey.service": {
+          "cpu_one_core_pct": 0.0236,
+          "memory_mib": 8.14,
+          "tasks": 1
+        },
+        "spectrum-questline-notifications.service": {
+          "cpu_one_core_pct": 0.0065,
+          "memory_mib": 25.68,
+          "tasks": 13
+        },
+        "spectrum-questline-sync.service": {
+          "cpu_one_core_pct": 0.5979,
+          "memory_mib": 62.45,
+          "tasks": 13
+        },
+        "spectrum-resource-monitor.service": {
+          "cpu_one_core_pct": 0.0056,
+          "memory_mib": 9.27,
+          "tasks": 1
+        },
+        "spectrum-shell.service": {
+          "cpu_one_core_pct": 16.9806,
+          "memory_mib": 465.78,
+          "tasks": 143
+        },
+        "spectrum-workspace-layout.service": {
+          "cpu_one_core_pct": 0.1009,
+          "memory_mib": 7.45,
+          "tasks": 1
+        }
+      }
+    },
+    {
+      "window": 2,
+      "seconds": 59.897,
+      "whole_machine_cpu_pct": 4.238,
+      "memory_used_gib": 2.791,
+      "memory_available_gib": 12.698,
+      "swap_used_mib": 0.0,
+      "forks_per_second": 21.687,
+      "cgroups": {
+        "spectrum-hotkey.service": {
+          "cpu_one_core_pct": 0.0214,
+          "memory_mib": 8.14,
+          "tasks": 1
+        },
+        "spectrum-questline-notifications.service": {
+          "cpu_one_core_pct": 0.0061,
+          "memory_mib": 25.68,
+          "tasks": 13
+        },
+        "spectrum-questline-sync.service": {
+          "cpu_one_core_pct": 0.5731,
+          "memory_mib": 62.95,
+          "tasks": 13
+        },
+        "spectrum-resource-monitor.service": {
+          "cpu_one_core_pct": 0.0052,
+          "memory_mib": 9.27,
+          "tasks": 1
+        },
+        "spectrum-shell.service": {
+          "cpu_one_core_pct": 14.4412,
+          "memory_mib": 460.68,
+          "tasks": 143
+        },
+        "spectrum-workspace-layout.service": {
+          "cpu_one_core_pct": 0.0944,
+          "memory_mib": 8.16,
+          "tasks": 1
+        }
+      }
+    },
+    {
+      "window": 3,
+      "seconds": 60.005,
+      "whole_machine_cpu_pct": 3.034,
+      "memory_used_gib": 2.785,
+      "memory_available_gib": 12.704,
+      "swap_used_mib": 0.0,
+      "forks_per_second": 19.765,
+      "cgroups": {
+        "spectrum-hotkey.service": {
+          "cpu_one_core_pct": 0.0208,
+          "memory_mib": 8.14,
+          "tasks": 1
+        },
+        "spectrum-questline-notifications.service": {
+          "cpu_one_core_pct": 0.0058,
+          "memory_mib": 25.68,
+          "tasks": 13
+        },
+        "spectrum-questline-sync.service": {
+          "cpu_one_core_pct": 0.5479,
+          "memory_mib": 62.71,
+          "tasks": 13
+        },
+        "spectrum-resource-monitor.service": {
+          "cpu_one_core_pct": 0.0049,
+          "memory_mib": 9.27,
+          "tasks": 1
+        },
+        "spectrum-shell.service": {
+          "cpu_one_core_pct": 14.0661,
+          "memory_mib": 460.25,
+          "tasks": 143
+        },
+        "spectrum-workspace-layout.service": {
+          "cpu_one_core_pct": 0.0906,
+          "memory_mib": 7.62,
+          "tasks": 1
+        }
+      }
+    }
+  ],
+  "service_totals": {
+    "spectrum-hotkey.service": {
+      "cpu_one_core_pct": 0.0219,
+      "memory_mib_median": 8.14,
+      "memory_mib_min": 8.14,
+      "memory_mib_max": 8.14
+    },
+    "spectrum-questline-notifications.service": {
+      "cpu_one_core_pct": 0.0062,
+      "memory_mib_median": 25.68,
+      "memory_mib_min": 25.68,
+      "memory_mib_max": 26.18
+    },
+    "spectrum-questline-sync.service": {
+      "cpu_one_core_pct": 0.573,
+      "memory_mib_median": 62.7,
+      "memory_mib_min": 62.45,
+      "memory_mib_max": 63.45
+    },
+    "spectrum-resource-monitor.service": {
+      "cpu_one_core_pct": 0.0053,
+      "memory_mib_median": 9.27,
+      "memory_mib_min": 9.27,
+      "memory_mib_max": 9.52
+    },
+    "spectrum-shell.service": {
+      "cpu_one_core_pct": 15.1631,
+      "memory_mib_median": 461.87,
+      "memory_mib_min": 459.25,
+      "memory_mib_max": 489.79
+    },
+    "spectrum-workspace-layout.service": {
+      "cpu_one_core_pct": 0.0953,
+      "memory_mib_median": 7.41,
+      "memory_mib_min": 7.41,
+      "memory_mib_max": 8.39
+    }
+  },
+  "gpu": {
+    "card1": {
+      "gpu_busy_percent": {
+        "min": 10,
+        "median": 13,
+        "max": 17
+      },
+      "mem_info_vram_used": {
+        "min": 1142390784,
+        "median": 1142398976,
+        "max": 2651189248
+      },
+      "mem_info_gtt_used": {
+        "min": 48271360,
+        "median": 48271360,
+        "max": 181006336
+      }
+    }
+  },
+  "selected_processes": [
+    {
+      "pid": 8149,
+      "name": "brave",
+      "cpu_one_core_pct": 13.9122,
+      "rss_mib_median": 713.01,
+      "pss_mib_median": 562.12
+    },
+    {
+      "pid": 2942,
+      "name": "ghostty",
+      "cpu_one_core_pct": 6.3475,
+      "rss_mib_median": 155.94,
+      "pss_mib_median": 86.51
+    },
+    {
+      "pid": 30109,
+      "name": "python3",
+      "cpu_one_core_pct": 4.9134,
+      "rss_mib_median": 31.7,
+      "pss_mib_median": 25.85
+    },
+    {
+      "pid": 3492,
+      "name": "codex",
+      "cpu_one_core_pct": 4.2076,
+      "rss_mib_median": 145.6,
+      "pss_mib_median": 145.86
+    },
+    {
+      "pid": 1674,
+      "name": "quickshell",
+      "cpu_one_core_pct": 4.0353,
+      "rss_mib_median": 468.36,
+      "pss_mib_median": 379.39
+    },
+    {
+      "pid": 1481,
+      "name": "Hyprland",
+      "cpu_one_core_pct": 3.3071,
+      "rss_mib_median": 222.03,
+      "pss_mib_median": 161.67
+    },
+    {
+      "pid": 24378,
+      "name": "QtWebEngineProc",
+      "cpu_one_core_pct": 1.5341,
+      "rss_mib_median": 581.81,
+      "pss_mib_median": 513.71
+    },
+    {
+      "pid": 24665,
+      "name": "vesktop",
+      "cpu_one_core_pct": 1.2506,
+      "rss_mib_median": 482.8,
+      "pss_mib_median": 413.97
+    },
+    {
+      "pid": 2418,
+      "name": "brave",
+      "cpu_one_core_pct": 0.8171,
+      "rss_mib_median": 414.25,
+      "pss_mib_median": 238.69
+    },
+    {
+      "pid": 2476,
+      "name": "brave",
+      "cpu_one_core_pct": 0.7114,
+      "rss_mib_median": 214.47,
+      "pss_mib_median": 90.56
+    },
+    {
+      "pid": 18160,
+      "name": "spectrum-gaming-session",
+      "cpu_one_core_pct": 0.6503,
+      "rss_mib_median": 15.64,
+      "pss_mib_median": 8.52
+    },
+    {
+      "pid": 3151,
+      "name": "codex",
+      "cpu_one_core_pct": 0.5947,
+      "rss_mib_median": 323.95,
+      "pss_mib_median": 277.71
+    },
+    {
+      "pid": 1615,
+      "name": "questline",
+      "cpu_one_core_pct": 0.5725,
+      "rss_mib_median": 27.99,
+      "pss_mib_median": 20.93
+    },
+    {
+      "pid": 2479,
+      "name": "brave",
+      "cpu_one_core_pct": 0.4947,
+      "rss_mib_median": 144.71,
+      "pss_mib_median": 47.04
+    },
+    {
+      "pid": 1366,
+      "name": "systemd",
+      "cpu_one_core_pct": 0.3446,
+      "rss_mib_median": 16.91,
+      "pss_mib_median": null
+    },
+    {
+      "pid": 24247,
+      "name": "whatsie",
+      "cpu_one_core_pct": 0.3057,
+      "rss_mib_median": 402.06,
+      "pss_mib_median": 269.39
+    },
+    {
+      "pid": 24581,
+      "name": "vesktop",
+      "cpu_one_core_pct": 0.2779,
+      "rss_mib_median": 170.73,
+      "pss_mib_median": 72.89
+    },
+    {
+      "pid": 21718,
+      "name": "kworker/u48:2-sdma1",
+      "cpu_one_core_pct": 0.2334,
+      "rss_mib_median": 0.0,
+      "pss_mib_median": null
+    },
+    {
+      "pid": 384,
+      "name": "btrfs-transaction",
+      "cpu_one_core_pct": 0.2223,
+      "rss_mib_median": 0.0,
+      "pss_mib_median": null
+    },
+    {
+      "pid": 22353,
+      "name": "kworker/u49:14-btrfs-endio-write",
+      "cpu_one_core_pct": 0.2001,
+      "rss_mib_median": 0.0,
+      "pss_mib_median": null
+    },
+    {
+      "pid": 10419,
+      "name": "Telegram",
+      "cpu_one_core_pct": 0.1667,
+      "rss_mib_median": 582.82,
+      "pss_mib_median": 476.98
+    },
+    {
+      "pid": 22345,
+      "name": "kworker/u49:6-events_unbound",
+      "cpu_one_core_pct": 0.1612,
+      "rss_mib_median": 0.0,
+      "pss_mib_median": null
+    },
+    {
+      "pid": 22609,
+      "name": "kworker/u49:15-amdgpu_dm_vmin_vmax",
+      "cpu_one_core_pct": 0.1612,
+      "rss_mib_median": 0.0,
+      "pss_mib_median": null
+    },
+    {
+      "pid": 676,
+      "name": "sddm-lockout-st",
+      "cpu_one_core_pct": 0.1501,
+      "rss_mib_median": 17.13,
+      "pss_mib_median": null
+    },
+    {
+      "pid": 2327,
+      "name": "ukvm",
+      "cpu_one_core_pct": 0.1445,
+      "rss_mib_median": 15.2,
+      "pss_mib_median": 12.49
+    },
+    {
+      "pid": 22352,
+      "name": "kworker/u49:13-events_unbound",
+      "cpu_one_core_pct": 0.139,
+      "rss_mib_median": 0.0,
+      "pss_mib_median": null
+    },
+    {
+      "pid": 22351,
+      "name": "kworker/u49:11+events_unbound",
+      "cpu_one_core_pct": 0.1167,
+      "rss_mib_median": 0.0,
+      "pss_mib_median": null
+    },
+    {
+      "pid": 8009,
+      "name": "kworker/u48:0-gfx_0.0.0",
+      "cpu_one_core_pct": 0.1056,
+      "rss_mib_median": 0.0,
+      "pss_mib_median": null
+    },
+    {
+      "pid": 152,
+      "name": "kworker/u49:4-btrfs-endio-write",
+      "cpu_one_core_pct": 0.0834,
+      "rss_mib_median": 0.0,
+      "pss_mib_median": null
+    },
+    {
+      "pid": 726,
+      "name": "kworker/u49:9-btrfs-endio-write",
+      "cpu_one_core_pct": 0.0834,
+      "rss_mib_median": 0.0,
+      "pss_mib_median": null
+    }
+  ],
+  "methodology": {
+    "cpu": "delta process ticks and cgroup usage_usec over elapsed monotonic time",
+    "cpu_percent_basis": "100_percent_is_one_logical_cpu_except_whole_machine_cpu_pct",
+    "memory": "cgroup_memory_current_and_smaps_rollup_pss",
+    "sampling_seconds": 1,
+    "pss_sampling_seconds": 30,
+    "observer_cpu_one_core_pct": 4.9134,
+    "process_sampler_exited_children": "short_lived_children_may_be_missed_by_per_process_sampling_but_included_in_cgroup_cpu",
+    "workload": "existing_user_session_with_applications_exiting_during_measurement",
+    "runtime_modified": false,
+    "clean_login_baseline_measured": false
+  },
+  "runtime": {
+    "monitors": [
+      {
+        "name": "DP-1",
+        "width": 3840,
+        "height": 2160,
+        "refreshRate": 59.997,
+        "scale": 1,
+        "dpmsStatus": true
+      },
+      {
+        "name": "HDMI-A-1",
+        "width": 1920,
+        "height": 1080,
+        "refreshRate": 60.0,
+        "scale": 1,
+        "dpmsStatus": true
+      }
+    ],
+    "gaming": {
+      "enabled": false,
+      "backend": {
+        "active": false,
+        "error": ""
+      },
+      "animationsEnabled": true,
+      "monitors": [
+        {
+          "name": "DP-1",
+          "profile": "standard",
+          "barVisible": true,
+          "leftInset": 52,
+          "topInset": 8
+        },
+        {
+          "name": "HDMI-A-1",
+          "profile": "minimal",
+          "barVisible": false,
+          "leftInset": 8,
+          "topInset": 8
+        }
+      ]
+    },
+    "screensaver": {
+      "active": false,
+      "blocked": false,
+      "mediaPlaying": false,
+      "fullscreenActive": false,
+      "settings": {
+        "enabled": true,
+        "timeout": 300
+      },
+      "error": ""
+    },
+    "bar": {
+      "style": "islands",
+      "position": "left"
+    },
+    "focus_phase": "idle"
+  },
+  "source_consistency": {
+    "compared": 132,
+    "matching": 132,
+    "scope": "123_shell_qml_files_and_nine_selected_backends"
+  },
+  "backend_benchmark": [
+    {
+      "argv": [
+        "/usr/bin/ukvm",
+        "status",
+        "--json"
+      ],
+      "repeats": 10,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "mean_wall_ms": 15.456,
+      "mean_cpu_ms": 6.239
+    },
+    {
+      "argv": [
+        "/usr/lib/spectrumos/performance-mode",
+        "--json"
+      ],
+      "repeats": 3,
+      "exit_codes": [
+        0,
+        0,
+        0
+      ],
+      "mean_wall_ms": 63.596,
+      "mean_cpu_ms": 33.468
+    },
+    {
+      "argv": [
+        "/usr/lib/spectrumos/system-adapter",
+        "--telemetry-json"
+      ],
+      "repeats": 3,
+      "exit_codes": [
+        0,
+        0,
+        0
+      ],
+      "mean_wall_ms": 63.626,
+      "mean_cpu_ms": 36.809
+    },
+    {
+      "argv": [
+        "/usr/lib/spectrumos/system-adapter",
+        "--json"
+      ],
+      "repeats": 3,
+      "exit_codes": [
+        0,
+        0,
+        0
+      ],
+      "mean_wall_ms": 113.707,
+      "mean_cpu_ms": 109.52
+    }
+  ],
+  "gpu_engine_sample": {
+    "seconds": 30.044,
+    "rows": [
+      {
+        "name": "Hyprland",
+        "engines_percent": {
+          "drm-engine-gfx": 3.033
+        }
+      },
+      {
+        "name": "Xwayland",
+        "engines_percent": {
+          "drm-engine-gfx": 0.0
+        }
+      },
+      {
+        "name": "quickshell",
+        "engines_percent": {
+          "drm-engine-gfx": 0.236
+        }
+      },
+      {
+        "name": "ghostty",
+        "engines_percent": {
+          "drm-engine-gfx": 6.375
+        }
+      }
+    ],
+    "coverage": "readable_DRM_clients_only_not_all_clients_have_engine_counters"
+  },
+  "perf": {
+    "duration_seconds": 20,
+    "frequency_hz": 199,
+    "event": "cpu/cycles/P",
+    "samples": 506,
+    "lost_samples": 0,
+    "sampled_cycle_percent_by_comm": {
+      "python3": 90.89,
+      "QThread": 2.63,
+      "hyprctl": 2.42,
+      "quickshell": 1.84,
+      "WaylandEventThr": 1.41,
+      "QSGRenderThread": 0.65
+    },
+    "interpretation": "short_sample_relative_hardware_cycles_not_long_run_cpu_utilization_or_certain_python_script_attribution"
+  },
+  "child_process_sample": {
+    "seconds": 30.017751405000126,
+    "observed_process_starts_or_initial": {
+      "spectrum-shell-session": 1,
+      "quickshell": 1,
+      "nmcli": 2,
+      "spectrum-gaming-session": 31,
+      "performance-mode": 6,
+      "hyprctl": 42,
+      "ukvm": 19,
+      "systemctl": 11
+    },
+    "sampled_cpu_ticks_by_name": {
+      "spectrum-shell-session": 0,
+      "quickshell": 109,
+      "nmcli": 0,
+      "spectrum-gaming-session": 30,
+      "performance-mode": 5,
+      "hyprctl": 0,
+      "ukvm": 0,
+      "systemctl": 0,
+      "python": 1,
+      "python3": 2
+    },
+    "processes": [
+      {
+        "pid": "1612",
+        "name": "spectrum-shell-session",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "1674",
+        "name": "quickshell",
+        "own_ticks_delta": 109,
+        "waited_child_ticks_delta": 245
+      },
+      {
+        "pid": "18147",
+        "name": "nmcli",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "18160",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 12,
+        "waited_child_ticks_delta": 21
+      },
+      {
+        "pid": "22366",
+        "name": "nmcli",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35886",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 1,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35889",
+        "name": "performance-mode",
+        "own_ticks_delta": 1,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35892",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35893",
+        "name": "ukvm",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35894",
+        "name": "systemctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35905",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35907",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35909",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35912",
+        "name": "ukvm",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35913",
+        "name": "systemctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35924",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 1,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35927",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35928",
+        "name": "ukvm",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35929",
+        "name": "systemctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35939",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35941",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35945",
+        "name": "ukvm",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35946",
+        "name": "systemctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35951",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35958",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35959",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35962",
+        "name": "ukvm",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35963",
+        "name": "systemctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35971",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35975",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 2,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35978",
+        "name": "ukvm",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35979",
+        "name": "systemctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35985",
+        "name": "performance-mode",
+        "own_ticks_delta": 1,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35988",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35991",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35993",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35994",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "35997",
+        "name": "ukvm",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36010",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 1,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36033",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36039",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36041",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 2,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36052",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36058",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36074",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36076",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 1,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36087",
+        "name": "performance-mode",
+        "own_ticks_delta": 2,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36095",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36096",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36105",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36112",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36113",
+        "name": "ukvm",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36123",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36126",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36129",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 2,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36130",
+        "name": "ukvm",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36138",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36141",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36145",
+        "name": "ukvm",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36152",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36157",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36162",
+        "name": "ukvm",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36169",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 1,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36175",
+        "name": "performance-mode",
+        "own_ticks_delta": 1,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36177",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36181",
+        "name": "ukvm",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36187",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 1,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36190",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36193",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36197",
+        "name": "ukvm",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36198",
+        "name": "systemctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36204",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36214",
+        "name": "ukvm",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36215",
+        "name": "systemctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36221",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36225",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36228",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36231",
+        "name": "ukvm",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36232",
+        "name": "systemctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36238",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 2,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36240",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36243",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36247",
+        "name": "ukvm",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36248",
+        "name": "systemctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36255",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36262",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36263",
+        "name": "python",
+        "own_ticks_delta": 1,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36266",
+        "name": "ukvm",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36267",
+        "name": "systemctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36274",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 1,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36282",
+        "name": "ukvm",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36283",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36291",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36306",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36308",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36313",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36325",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 1,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36327",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36339",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36342",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36343",
+        "name": "python3",
+        "own_ticks_delta": 2,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36350",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36358",
+        "name": "performance-mode",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36363",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36367",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36378",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36379",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 1,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36392",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36397",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36403",
+        "name": "ukvm",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36412",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36413",
+        "name": "spectrum-gaming-session",
+        "own_ticks_delta": 1,
+        "waited_child_ticks_delta": 0
+      },
+      {
+        "pid": "36449",
+        "name": "hyprctl",
+        "own_ticks_delta": 0,
+        "waited_child_ticks_delta": 0
+      }
+    ]
+  },
+  "duplicate_nmcli_monitor": {
+    "count": 2,
+    "same_parent_pid": 1674,
+    "start_times_local": [
+      "2026-11-19T09:21:40-05:00",
+      "2026-11-19T09:27:43-05:00"
+    ],
+    "cause": "reload_generation_retention_suspected_not_proven"
+  },
+  "selected_system_cgroup_memory_mib": {
+    "proton.VPN": 358.62,
+    "docker": 128.29,
+    "containerd": 84.02,
+    "tuned": 32.02,
+    "tuned-ppd": 18.66,
+    "tailscaled": 70.1,
+    "transmission-daemon": 7.03,
+    "spectrumos-login-lockout": 20.61,
+    "sshd": 1.68,
+    "bluetooth": 3.58,
+    "NetworkManager": 22.02,
+    "avahi-daemon": 1.6,
+    "upower": 4.69
+  }
+}

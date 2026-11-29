@@ -110,20 +110,21 @@ class AudioRecorderTests(unittest.TestCase):
         module = load()
         with tempfile.TemporaryDirectory() as directory:
             for fmt, codec in (("mp3", "mp3"), ("opus", "opus"), ("aac", "aac"), ("flac", "flac"), ("wav", "pcm_s16le")):
-                with self.subTest(format=fmt):
-                    output = Path(directory) / ("tone." + module.FORMATS[fmt][0])
-                    args = module.command(dict(input="mic", format=fmt, bitrate=128, channels=1, sample_rate=48000), AUDIO, output)
-                    start = args.index("-thread_queue_size")
-                    end = args.index("-map")
-                    args[start:end] = ["-f", "lavfi", "-i", "sine=frequency=440:duration=0.25:sample_rate=48000"]
-                    result = subprocess.run(args, capture_output=True, text=True, timeout=10)
-                    self.assertEqual(result.returncode, 0, result.stderr)
-                    probe = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", str(output)]))
-                    stream = probe["streams"][0]
-                    self.assertEqual(stream["codec_name"], codec)
-                    self.assertEqual(int(stream["sample_rate"]), 48000)
-                    self.assertEqual(stream["channels"], 1)
-                    self.assertGreater(float(probe["format"]["duration"]), 0)
+                for mode in ("input", "output", "both"):
+                    with self.subTest(format=fmt, mode=mode):
+                        output = Path(directory) / (mode + "." + module.FORMATS[fmt][0])
+                        args = module.command(dict(mode=mode, input="mic", output="speaker", format=fmt, bitrate=128, channels=1, sample_rate=48000), AUDIO, output)
+                        while "pulse" in args:
+                            start = args.index("pulse") - 1
+                            args[start:start + 4] = ["-f", "lavfi", "-i", "sine=frequency=440:duration=0.25:sample_rate=48000"]
+                        result = subprocess.run(args, capture_output=True, text=True, timeout=10)
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        probe = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", str(output)]))
+                        stream = probe["streams"][0]
+                        self.assertEqual(stream["codec_name"], codec)
+                        self.assertEqual(int(stream["sample_rate"]), 48000)
+                        self.assertEqual(stream["channels"], 1)
+                        self.assertGreater(float(probe["format"]["duration"]), 0)
 
     def test_control_center_omits_mouse_and_recorder_and_shortcuts_match_bindings(self):
         center = (ROOT / "configs/spectrum-shell/ControlCenter.qml").read_text()

@@ -1,11 +1,12 @@
 [Desktop Entry]
 Type=Application
 Name=Magnet
-Comment=Search for torrents and manage downloads in the terminal
-Exec=/usr/lib/spectrumos/magnet-open
+Comment=Open magnet links and torrent files in the downloads widget
+Exec=/usr/lib/spectrumos/magnet-open %U
 Icon=folder-download
 Terminal=false
 StartupWMClass=com.spectrumos.magnet
+MimeType=x-scheme-handler/magnet;application/x-bittorrent;
 Categories=Network;FileTransfer;
 Keywords=Torrent;Magnet;Download;Search;
 Actions=Downloads;

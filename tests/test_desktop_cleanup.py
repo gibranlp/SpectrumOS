@@ -1,5 +1,6 @@
 from pathlib import Path
 import runpy
+import json
 import subprocess
 import tempfile
 import unittest
@@ -10,6 +11,33 @@ MIGRATE_KITTY = runpy.run_path(str(ROOT / "scripts/spectrum-desktop-cleanup"))["
 
 
 class DesktopCleanupTests(unittest.TestCase):
+    def test_original_igor_migration_preserves_later_choices_and_other_state(self):
+        migrate = runpy.run_path(str(ROOT / "scripts/spectrum-desktop-cleanup"))["migrate_original_igor"]
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            self.assertTrue(migrate(home))
+            path = home / '.config/igor/wardrobe.json'
+            state = json.loads(path.read_text())
+            self.assertEqual(state['selection'], {'mode': 'none', 'outfitId': 'none'})
+            self.assertEqual(state['activatedWeek'], '2026-W48-pirate')
+            state['selection'] = {'mode': 'manual', 'outfitId': 'winter'}
+            state['personal'] = True
+            path.write_text(json.dumps(state))
+            self.assertFalse(migrate(home))
+            self.assertEqual(json.loads(path.read_text()), state)
+
+    def test_original_igor_migration_updates_existing_weekly_selection(self):
+        migrate = runpy.run_path(str(ROOT / "scripts/spectrum-desktop-cleanup"))["migrate_original_igor"]
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            path = home / '.config/igor/wardrobe.json'
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps({'version': 1, 'selection': {'mode': 'manual', 'outfitId': 'pirate'}, 'personal': 42}))
+            self.assertTrue(migrate(home))
+            state = json.loads(path.read_text())
+            self.assertEqual(state['selection']['outfitId'], 'none')
+            self.assertEqual(state['personal'], 42)
+
     def test_kitty_upgrade_updates_legacy_copy_without_losing_settings(self):
         for setting in ("", "remember_window_size yes\n", "  remember_window_size no # old setting\n"):
             with self.subTest(setting=setting), tempfile.TemporaryDirectory() as directory:

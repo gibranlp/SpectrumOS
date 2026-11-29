@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
+import QtQuick.Dialogs
 import Quickshell
 import Quickshell.Io
 
@@ -24,16 +25,20 @@ ColumnLayout {
     readonly property bool searching: searchProcess.running
     readonly property var categories: ["all", "games", "movies", "tv", "anime", "music", "other"]
     readonly property var categoryLabels: [qsTranslate("Spectrum", "All"), qsTranslate("Spectrum", "Games"), qsTranslate("Spectrum", "Movies"), "TV", qsTranslate("Spectrum", "Anime"), qsTranslate("Spectrum", "Music"), qsTranslate("Spectrum", "Other")]
-    readonly property var stateLabels: ({Starting: qsTranslate("Spectrum", "Finding peers"), Downloading: qsTranslate("Spectrum", "Downloading"), Seeding: qsTranslate("Spectrum", "Seeding"), Paused: qsTranslate("Spectrum", "Paused"), Done: qsTranslate("Spectrum", "Finished"), Error: qsTranslate("Spectrum", "Error")})
+    readonly property var stateLabels: ({Starting: qsTranslate("Spectrum", "Finding peers"), Downloading: qsTranslate("Spectrum", "Downloading"), Seeding: qsTranslate("Spectrum", "Seeding"), Paused: qsTranslate("Spectrum", "Paused"), Done: qsTranslate("Spectrum", "Finished"), Error: qsTranslate("Spectrum", "Error"), MissingFiles: qsTranslate("Spectrum", "Files not found")})
     property string lastAction: ""
     property string submittedMagnet: ""
     property var queuedMagnets: []
     property string pendingRemoval: ""
+    property var pendingAdds: []
     readonly property bool busy: backend.running
     spacing: 12
 
     function command(args): void {
-        if (backend.running) return;
+        if (backend.running) {
+            if (args[0] === "add") pendingAdds = pendingAdds.concat([args]);
+            return;
+        }
         lastAction = args[0];
         if (lastAction !== "status") { actionError = ""; message = ""; }
         if (lastAction === "add") submittedMagnet = args[1];
@@ -50,6 +55,14 @@ ColumnLayout {
         searchProcess.exec([backendDir + "/magnet-adapter", "search", submittedQuery, category]);
     }
     function download(magnet, name): void { command(["add", magnet, name || ""]); }
+    function isTorrent(value): bool { return /^(file:\/\/|\/|~\/).*\.torrent$/i.test(value.trim()); }
+    function submit(): void { if (isMagnet(query.text) || isTorrent(query.text)) download(query.text); else search(); }
+    FileDialog {
+        id: torrentPicker
+        title: qsTranslate("Spectrum", "Open torrent file")
+        nameFilters: [qsTranslate("Spectrum", "Torrent files (*.torrent)")]
+        onAccepted: downloads.download(selectedFile.toString())
+    }
     function isMagnet(value): bool { return /^magnet:\?/i.test(value.trim()) || /^[a-fA-F0-9]{40}$|^[A-Za-z2-7]{32}$/.test(value.trim()); }
     function bytes(value): string {
         const units = ["B", "KiB", "MiB", "GiB", "TiB"];
@@ -86,7 +99,11 @@ ColumnLayout {
                 if (downloads.lastAction === "status" && !downloads.error) downloads.error = qsTranslate("Spectrum", "Could not contact Magnet");
                 else if (downloads.lastAction !== "status" && !downloads.actionError) downloads.actionError = qsTranslate("Spectrum", "Could not contact Magnet");
             }
-            if (downloads.lastAction !== "status" && downloads.active) Qt.callLater(() => downloads.command(["status"]));
+            if (downloads.pendingAdds.length) {
+                const next = downloads.pendingAdds[0];
+                downloads.pendingAdds = downloads.pendingAdds.slice(1);
+                Qt.callLater(() => downloads.command(next));
+            } else if (downloads.lastAction !== "status" && downloads.active) Qt.callLater(() => downloads.command(["status"]));
         }
     }
     Process {
@@ -128,6 +145,16 @@ ColumnLayout {
         }
         Item { Layout.fillWidth: true }
         ShellButton {
+            objectName: "magnet-open-torrent"
+            label: qsTranslate("Spectrum", "Open torrent file")
+            enabled: !downloads.busy
+            fontFamily: downloads.theme.fontFamily
+            fontSize: downloads.theme.fontSize
+            backgroundColor: downloads.theme.colors.surface_alt
+            foregroundColor: downloads.theme.colors.foreground
+            onClicked: torrentPicker.open()
+        }
+        ShellButton {
             label: qsTranslate("Spectrum", "Open terminal")
             fontFamily: downloads.theme.fontFamily
             fontSize: downloads.theme.fontSize
@@ -144,24 +171,24 @@ ColumnLayout {
             objectName: "magnet-query"
             Layout.fillWidth: true
             selectByMouse: true
-            placeholderText: qsTranslate("Spectrum", "Search torrents or paste a magnet link")
+            placeholderText: qsTranslate("Spectrum", "Search, paste a magnet link, or enter a .torrent path")
             color: downloads.theme.colors.foreground
             placeholderTextColor: downloads.theme.colors.muted
             selectionColor: downloads.theme.colors.accent
             selectedTextColor: downloads.theme.colors.background
             font { family: downloads.theme.fontFamily; pixelSize: downloads.theme.fontSize }
             background: Rectangle { color: downloads.theme.colors.surface_alt; radius: 8; border.width: query.activeFocus ? 1 : 0; border.color: downloads.theme.colors.accent }
-            onAccepted: { if (downloads.isMagnet(text)) downloads.download(text); else downloads.search(); }
+            onAccepted: downloads.submit()
         }
         ShellButton {
             objectName: "magnet-search-submit"
-            label: downloads.isMagnet(query.text) ? qsTranslate("Spectrum", "Download") : downloads.searching ? qsTranslate("Spectrum", "Searching…") : qsTranslate("Spectrum", "Search")
-            enabled: downloads.isMagnet(query.text) ? !downloads.busy : !downloads.searching
+            label: (downloads.isMagnet(query.text) || downloads.isTorrent(query.text)) ? qsTranslate("Spectrum", "Download") : downloads.searching ? qsTranslate("Spectrum", "Searching…") : qsTranslate("Spectrum", "Search")
+            enabled: (downloads.isMagnet(query.text) || downloads.isTorrent(query.text)) ? !downloads.busy : !downloads.searching
             fontFamily: downloads.theme.fontFamily
             fontSize: downloads.theme.fontSize
             backgroundColor: downloads.theme.colors.accent
             foregroundColor: downloads.theme.colors.background
-            onClicked: { if (downloads.isMagnet(query.text)) downloads.download(query.text); else downloads.search(); }
+            onClicked: downloads.submit()
         }
     }
     ShellButton {
@@ -312,6 +339,7 @@ ColumnLayout {
                 Rectangle {
                     id: row
                     required property var modelData
+                    readonly property bool missingFiles: modelData.state === "MissingFiles"
                     Layout.fillWidth: true
                     implicitHeight: body.implicitHeight + 24
                     radius: 12
@@ -330,6 +358,7 @@ ColumnLayout {
                         }
                         Rectangle {
                             Layout.fillWidth: true
+                            visible: !row.missingFiles
                             height: 5
                             radius: 2
                             color: downloads.theme.colors.background
@@ -342,7 +371,7 @@ ColumnLayout {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: (downloads.stateLabels[row.modelData.state] || row.modelData.state) + " · " + downloads.bytes(row.modelData.done) + " / " + downloads.bytes(row.modelData.total) + " · ↓ " + downloads.bytes(row.modelData.down) + "/s" + (row.modelData.eta ? " · " + Math.ceil(row.modelData.eta / 60) + qsTranslate("Spectrum", " min remaining") : "")
+                            text: row.missingFiles ? downloads.stateLabels.MissingFiles : (downloads.stateLabels[row.modelData.state] || row.modelData.state) + " · " + downloads.bytes(row.modelData.done) + " / " + downloads.bytes(row.modelData.total) + " · ↓ " + downloads.bytes(row.modelData.down) + "/s" + (row.modelData.eta ? " · " + Math.ceil(row.modelData.eta / 60) + qsTranslate("Spectrum", " min remaining") : "")
                             wrapMode: Text.Wrap
                             color: downloads.theme.colors.muted
                             font { family: downloads.theme.fontFamily; pixelSize: downloads.theme.fontSize - 1 }
@@ -350,7 +379,7 @@ ColumnLayout {
                         Text {
                             Layout.fillWidth: true
                             visible: !!row.modelData.error
-                            text: row.modelData.error || ""
+                            text: row.missingFiles ? qsTranslate("Spectrum", "Downloaded files are missing or unavailable. Automatic downloading is blocked.") : row.modelData.error || ""
                             textFormat: Text.PlainText
                             wrapMode: Text.Wrap
                             color: downloads.theme.colors.accent
@@ -358,6 +387,18 @@ ColumnLayout {
                         }
                         RowLayout {
                             ShellButton {
+                                objectName: "magnet-redownload"
+                                visible: row.missingFiles
+                                label: qsTranslate("Spectrum", "Download again")
+                                enabled: !downloads.busy
+                                fontFamily: downloads.theme.fontFamily
+                                fontSize: downloads.theme.fontSize
+                                backgroundColor: downloads.theme.colors.background
+                                foregroundColor: downloads.theme.colors.accent
+                                onClicked: downloads.command(["redownload", String(row.modelData.id)])
+                            }
+                            ShellButton {
+                                visible: !row.missingFiles
                                 label: ["Paused", "Done"].includes(row.modelData.state) ? qsTranslate("Spectrum", "Resume") : qsTranslate("Spectrum", "Pause")
                                 enabled: !downloads.busy && row.modelData.state !== "Starting" && row.modelData.state !== "Error"
                                 fontFamily: downloads.theme.fontFamily
@@ -367,6 +408,7 @@ ColumnLayout {
                                 onClicked: downloads.command(["toggle", String(row.modelData.id)])
                             }
                             ShellButton {
+                                visible: !row.missingFiles
                                 label: qsTranslate("Spectrum", "Open folder")
                                 fontFamily: downloads.theme.fontFamily
                                 fontSize: downloads.theme.fontSize
@@ -392,6 +434,7 @@ ColumnLayout {
                         }
                         ShellButton {
                             objectName: "magnet-delete-files"
+                            visible: !row.missingFiles
                             label: downloads.pendingRemoval === "delete:" + row.modelData.info_hash ? qsTranslate("Spectrum", "Confirm file deletion") : qsTranslate("Spectrum", "Delete files")
                             enabled: !downloads.busy
                             fontFamily: downloads.theme.fontFamily

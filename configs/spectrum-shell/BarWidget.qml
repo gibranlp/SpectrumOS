@@ -11,6 +11,7 @@ PanelWindow {
     id: widget
     required property var targetScreen
     required property var theme
+    readonly property rect panelGeometry: Qt.rect(card.x, card.y, card.width, card.height)
     property string page: "audio"
     property string barPosition: "top"
     property string barProfile: "standard"
@@ -56,40 +57,36 @@ PanelWindow {
         theme.actionError = "";
         expanded = true;
         theme.refreshControls(name);
+        if (name === "extras") {
+            bodyScroll.contentY = 0;
+            extrasContent.ensureLoaded();
+            extrasContent.item.activate();
+        }
     }
 
     AppImageManager { id: appImageManager; theme: widget.theme }
 
     MouseArea { anchors.fill: parent; onClicked: widget.expanded = false }
 
-    ShellSurface {
+    DockedSurface {
+        fullHeightSide: ["igor", "extras"].includes(widget.page) ? "right" : ""
+        dockTheme: widget.theme
+        dockMonitor: widget.screen ? widget.screen.name : ""
         id: card
+        objectName: "bar-widget-surface"
         transform: ShellMotion {
             id: motion
             surface: card
             animationsEnabled: widget.theme.animationsEnabled !== false
             bounceEnabled: widget.theme.widgetBounceEnabled !== false
             expanded: widget.expanded
-            edge: widget.page === "igor" ? "right" : widget.barPosition === "top" ? "top" : "left"
+            edge: "top"
             viewportWidth: widget.screen.width
             viewportHeight: widget.screen.height
         }
-        topAttachmentHeight: widget.theme.barStyle === "islands" && widget.theme.barPosition === "top"
-            ? Math.max(0, y - 8) : 0
-        attachTop: widget.page === "igor" || widget.barPosition === "top"
-        attachRight: widget.page === "igor" || widget.barPosition === "top"
-        attachLeft: widget.page !== "igor" && widget.barPosition === "left"
-        leftAttachmentWidth: widget.theme.barStyle === "islands" && widget.theme.barPosition === "left"
-            ? Math.max(0, x - leftFrameThickness) : 0
-        attachBottom: widget.barPosition === "left" || widget.page === "igor"
         readonly property int contentHeight: body.implicitHeight + 44
-        width: Math.min(widget.page === "igor" ? 640 : ["displays", "appimages"].includes(widget.page) ? 560 : 440, widget.width - (widget.barPosition === "left" ? widget.panelLeftInset + 16 : 16))
-        readonly property int availableHeight: widget.height - (widget.barPosition === "top" ? widget.panelTopInset + 16 : 24)
-        height: widget.page === "igor"
-            ? widget.height - widget.panelTopInset - (widget.theme.gamingActive ? 0 : 8)
-            : Math.min(contentHeight, availableHeight)
-        x: widget.page === "igor" || widget.barPosition === "top" ? widget.width - width : widget.panelLeftInset
-        y: widget.page === "igor" || widget.barPosition === "top" ? widget.panelTopInset : widget.height - height - (widget.theme.gamingActive ? 0 : 8)
+        undockedWidth: widget.page === "igor" ? 640 : ["displays", "appimages"].includes(widget.page) ? 560 : 440
+        undockedHeight: ["igor", "extras"].includes(widget.page) ? availableHeight : contentHeight
         radius: 26
         color: widget.theme.colors.surface
         focus: widget.expanded
@@ -100,7 +97,7 @@ PanelWindow {
         Flickable {
             id: bodyScroll
             objectName: "audio-scroll"
-            interactive: widget.page !== "igor" && !widget.draggingVolume
+            interactive: !["igor", "extras"].includes(widget.page) && !widget.draggingVolume
             flickableDirection: Flickable.VerticalFlick
             anchors.fill: parent
             anchors.margins: 22
@@ -112,7 +109,7 @@ PanelWindow {
             ColumnLayout {
                 id: body
                 width: parent.width
-                height: widget.page === "igor" ? bodyScroll.height : implicitHeight
+                height: ["igor", "extras"].includes(widget.page) ? bodyScroll.height : implicitHeight
                 spacing: 9
 
                 RowLayout {
@@ -136,14 +133,17 @@ PanelWindow {
 
                 CachedContent {
                     id: extrasContent
+                    Layout.fillHeight: widget.page === "extras"
                     requested: widget.expanded && widget.page === "extras"
                     visible: widget.page === "extras"
                     Layout.fillWidth: true
                     sourceComponent: BarExtras {
                         detailed: widget.barProfile === "detailed"
+                        multimedia: widget.barProfile === "multimedia"
                         theme: widget.theme
                         window: widget
                         onChosen: action => { widget.expanded = false; widget.extraRequested(action); }
+                        onCloseRequested: widget.expanded = false
                     }
                 }
                 CachedContent {
@@ -497,6 +497,12 @@ PanelWindow {
                         device: modelData
                         output: false
                     }
+                }
+
+                AudioApplicationControls {
+                    visible: widget.page === "audio"
+                    Layout.fillWidth: true
+                    theme: widget.theme
                 }
 
                 RowLayout {

@@ -69,4 +69,44 @@ TestCase {
         compare(state.eyeElapsed, 0);
         compare(state.movementElapsed, 0);
     }
+    function test_warning_two_snoozes_and_forced_break() {
+        state.settings = {enabled:true, eye_minutes:20, movement_minutes:50, enforce_breaks:true};
+        const now = Date.now();
+        state.previousTick = now - 1000;
+        state.eyeElapsed = 1199;
+        state.inhibited = true;
+        state.tick(now);
+        compare(state.sent[0], "warning");
+        verify(!state.inputBlocked);
+        compare(state.warningUntil, now + 10000);
+        verify(state.snooze(5, now + 1000));
+        state.tick(now + 301000);
+        verify(state.warningActive);
+        verify(state.snooze(30, now + 302000));
+        state.tick(now + 2102000);
+        verify(state.warningActive);
+        verify(!state.snooze(10, now + 2103000));
+        state.tick(now + 2112000);
+        verify(state.inputBlocked);
+        compare(state.remaining, 180);
+        state.tick(now + 2292000);
+        verify(!state.inputBlocked);
+        compare(state.snoozeCount, 0);
+        compare(state.sent[state.sent.length - 1], "resumed");
+    }
+    function test_break_expires_while_inhibited() {
+        const now = Date.now();
+        state.breakUntil = now + 1000;
+        state.inhibited = true;
+        state.tick(now + 1000);
+        compare(state.breakUntil, 0);
+        compare(state.sent[0], "resumed");
+    }
+    function test_invalid_snooze_and_active_break() {
+        verify(!state.snooze(99));
+        compare(state.snoozeCount, 0);
+        state.breakUntil = Date.now() + 180000;
+        verify(!state.snooze(5));
+    }
+
 }

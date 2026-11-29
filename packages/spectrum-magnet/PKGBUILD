@@ -1,5 +1,5 @@
 pkgname=spectrum-magnet
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc="Magnet torrent search and background downloads for SpectrumOS"
 arch=(x86_64)
@@ -10,11 +10,11 @@ makedepends=(cargo)
 provides=("magnet=$pkgver")
 conflicts=(magnet magnet-bin)
 options=(!lto !debug)
-_source_revision=423acb6b5c2728a1
+_source_revision=5f849fc5f0cf9d46
 _source_version=1.0.0
 _source_root="spectrumos-source-$_source_version"
 source=("spectrumos-source-$_source_version-$_source_revision.tar.zst")
-sha256sums=('2d9a27b1aa9841c2a68119b4a7f2759e2aae1246275f20bc543b4590cd6ca4b0')
+sha256sums=('f69f74adb233bb4519a6b5dffd600062bae7a687412c05b959947e46fa40a106')
 
 prepare() {
     export CARGO_HOME="$srcdir/cargo-home"

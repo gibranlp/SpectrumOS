@@ -165,6 +165,16 @@ notify-send() { :; }
         self.assertIn("mode=$(printf '%s\\n' \"${modes[@]}\" | shuf -n 1)", random_block)
         self.assertIn("scheme=$(random_scheme)", random_block)
 
+    def test_surprise_me_preserves_each_saved_variant(self):
+        content = MENU.read_text(encoding="utf-8")
+        block = content.split("elif [[ $random_only == true ]]; then", 1)[1].split("elif [[ $random_wallpaper_only == true ]]; then", 1)[0]
+        for variant in ("auto", "dark", "light"):
+            result = subprocess.run(
+                ["bash", "-c", 'variant="$1"; random_wallpaper() { echo image.png; }; random_scheme() { echo none; }; modes=(spectrum);' + block + '\nprintf "%s" "$variant"', "test", variant],
+                check=True, capture_output=True, text=True,
+            )
+            self.assertEqual(result.stdout, variant)
+
     def test_random_wallpaper_only_keeps_the_current_palette_variant_and_scheme(self):
         # Super+R (theme-menu --random-wallpaper) is deliberately narrower than "Surprise
         # me" (--random, tested above): it only rerolls the wallpaper, leaving mode/variant/

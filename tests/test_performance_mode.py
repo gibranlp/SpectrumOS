@@ -261,6 +261,18 @@ class PerformanceModeTests(unittest.TestCase):
             self.module.game_end()
         self.assertEqual(set_calls, ["balanced"])
 
+    def test_gaming_without_performance_capability_keeps_supported_mode(self):
+        for backend, modes in [('power-profiles-daemon', ['balanced', 'power-saver']), ('none', [])]:
+            with self.subTest(backend=backend), \
+                 mock.patch.object(self.module, 'backend', return_value=backend), \
+                 mock.patch.object(self.module, 'available_modes', return_value=modes), \
+                 mock.patch.object(self.module, 'current_mode', return_value='balanced'), \
+                 mock.patch.object(self.module, 'set_mode') as change:
+                self.assertEqual(self.module.game_start(), 0)
+                self.assertEqual(self.module.game_requests(), {'gamemode'})
+                self.assertEqual(self.module.game_end(), 0)
+                change.assert_not_called()
+
     def test_duplicate_hook_is_idempotent(self):
         with mock.patch.object(self.module, "backend", return_value="none"):
             self.module.game_start()
@@ -301,6 +313,26 @@ class PerformanceModeTests(unittest.TestCase):
             self.assertEqual(self.module.game_start("session"), 0)
             change.assert_not_called()
             self.assertEqual(self.module.PRE_GAME_FILE.read_text(), "power-saver")
+
+    def test_noop_reconciliation_does_not_query_backend_or_rewrite(self):
+        self.module.STATE_DIR.mkdir(parents=True, exist_ok=True)
+        path = self.module.STATE_DIR / "game-requests.json"
+        path.write_text('[]')
+        self.module._write_count(0)
+        before = path.stat().st_mtime_ns
+        with mock.patch.object(self.module, "backend") as backend:
+            self.assertEqual(self.module.update_game_requests(set()), 0)
+        backend.assert_not_called()
+        self.assertEqual(path.stat().st_mtime_ns, before)
+
+    def test_invalid_request_file_is_repaired_instead_of_skipped(self):
+        self.module.STATE_DIR.mkdir(parents=True, exist_ok=True)
+        path = self.module.STATE_DIR / "game-requests.json"
+        path.write_text('broken')
+        self.module._write_count(0)
+        with mock.patch.object(self.module, "backend", return_value="none"):
+            self.assertEqual(self.module.update_game_requests(set()), 0)
+        self.assertEqual(path.read_text(), '[]')
 
 
 if __name__ == "__main__":

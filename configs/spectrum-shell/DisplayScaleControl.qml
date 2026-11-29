@@ -6,6 +6,7 @@ Column {
     required property var theme
     required property string monitorName
     required property real currentScale
+    property var scaleChoices: [1, 1.25, 1.5, 1.75, 2]
     spacing: 6
 
     Text {
@@ -18,12 +19,12 @@ Column {
         width: parent.width
         spacing: 5
         Repeater {
-            model: [1, 1.25, 1.5, 1.75, 2]
+            model: control.scaleChoices
             ShellButton {
                 required property real modelData
                 readonly property bool selected: Math.abs(control.currentScale - modelData) < 0.01
                 objectName: "display-scale-" + control.monitorName + "-" + modelData
-                label: modelData + "×"
+                label: Number(modelData.toFixed(3)) + "×"
                 enabled: !control.theme.actionBusy
                 fontFamily: control.theme.fontFamily
                 fontSize: control.theme.fontSize - 1
@@ -36,7 +37,7 @@ Column {
     }
     Text {
         width: parent.width
-        text: qsTranslate("Spectrum", "Some resolutions use the nearest supported scale.")
+        text: qsTranslate("Spectrum", "Scale options match the current display mode.")
         wrapMode: Text.Wrap
         color: control.theme.colors.muted
         font { family: control.theme.fontFamily; pixelSize: control.theme.fontSize - 2 }

@@ -20,7 +20,7 @@ def main():
                                 env={**os.environ, 'QT_QPA_PLATFORM': 'offscreen', 'QT_QUICK_BACKEND': 'software', 'XDG_RUNTIME_DIR': directory})
         output = result.stdout + result.stderr
         print(output)
-        if result.returncode or 'BREAK_TESTS 5 0' not in output:
+        if result.returncode or 'BREAK_TESTS 8 0' not in output:
             raise SystemExit(1)
 
 

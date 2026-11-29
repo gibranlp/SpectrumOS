@@ -20,10 +20,18 @@ function palette(notification,colors) {
     return {kind:"",background:colors.surface,alternate:colors.surface_alt,accent:colors.accent,foreground:colors.foreground,muted:colors.muted,persistent:false};
 }
 function isStableUpdate(notification) {
-    return notification.appName === "SpectrumOS Updates" && (notification.hints || {})["x-spectrumos-kind"] === "stable-updates";
+    return notification.stableUpdate === true || (notification.appName === "SpectrumOS Updates" && (notification.hints || {})["x-spectrumos-kind"] === "stable-updates");
 }
 function actions(notification) {
     if (isStableUpdate(notification)) return [{identifier:"spectrum-open-updates",text:"Open Updates"}];
     if (kind(notification)==="hydration") return [{identifier:"questline-drink",text:"Drink"}];
     return Array.from(notification.actions || []).filter(action=>action.identifier!=="default").map(action=>({identifier:action.identifier,text:action.text}));
+}
+
+function snapshot(notification, iconSource) {
+    return {notificationId: Number(notification.id === undefined ? notification.notificationId : notification.id),
+        appName: String(notification.appName || ""), summary: String(notification.summary || ""),
+        body: String(notification.body || ""), iconSource: String(iconSource || notification.iconSource || notification.appIcon || ""),
+        questlineKind: kind(notification), reminderToken: token(notification), stableUpdate: isStableUpdate(notification),
+        actionsJson: JSON.stringify(actions(notification))};
 }

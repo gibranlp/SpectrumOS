@@ -3,7 +3,9 @@
 //! seeding finished torrents while Magnet is open.
 
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+use base64::Engine as _;
+use crate::missing::{self, MissingStore};
 
 use anyhow::{Context, Result};
 use librqbit::{
@@ -57,6 +59,7 @@ pub enum State {
     Paused,
     Done,
     Error,
+    MissingFiles,
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -85,13 +88,18 @@ impl Row {
 pub struct Engine {
     session: Arc<Session>,
     pub out: PathBuf,
+    missing: Mutex<MissingStore>,
+    state_dir: PathBuf,
+    operations: tokio::sync::Mutex<()>,
 }
 
 impl Engine {
     pub async fn start() -> Result<Self> {
         let out = download_dir();
         std::fs::create_dir_all(&out).with_context(|| format!("creating {}", out.display()))?;
+        let mut missing = MissingStore::load(&data_dir())?;
         let state = data_dir().join("session");
+        missing.preflight(&state)?;
         std::fs::create_dir_all(&state).ok();
         let trackers = crate::magnet::TRACKERS
             .iter()
@@ -99,7 +107,7 @@ impl Engine {
             .collect();
         let opts = SessionOptions {
             fastresume: true,
-            persistence: Some(SessionPersistenceConfig::Json { folder: Some(state) }),
+            persistence: Some(SessionPersistenceConfig::Json { folder: Some(state.clone()) }),
             listen: Some(ListenerOptions {
                 mode: ListenerMode::TcpAndUtp,
                 listen_addr: (std::net::Ipv6Addr::UNSPECIFIED, 0).into(),
@@ -113,7 +121,7 @@ impl Engine {
         let session = Session::new_with_opts(out.clone(), opts)
             .await
             .context("starting the torrent engine")?;
-        Ok(Self { session, out })
+        Ok(Self { session, out, missing: Mutex::new(missing), state_dir: state, operations: tokio::sync::Mutex::new(()) })
     }
 
     /// Queue a magnet. Returns the torrent's id.
@@ -135,7 +143,10 @@ impl Engine {
 
     /// Queue a local .torrent file.
     pub async fn add_file(&self, path: &str) -> Result<usize> {
+        let _operation = self.operations.lock().await;
         let bytes = tokio::fs::read(path).await.with_context(|| format!("reading {path}"))?;
+        let hash = librqbit::torrent_from_bytes(&bytes)?.info_hash.as_string();
+        if let Some(entry) = self.missing.lock().unwrap().entries.get(&hash) { return Ok(entry.row.id); }
         let resp = self
             .session
             .add_torrent(
@@ -185,12 +196,70 @@ impl Engine {
             })
             .collect::<Vec<_>>()
         });
+        let missing = self.missing.lock().unwrap();
+        rows.retain(|row| !missing.entries.contains_key(&row.info_hash));
+        rows.extend(missing.entries.values().map(|entry| entry.row.clone()));
         rows.sort_by_key(|r| r.id);
         rows
     }
 
+    pub fn is_missing(&self, id: usize) -> bool { self.missing.lock().unwrap().find(id).is_some() }
+
+    pub async fn check_files(&self) -> Result<()> {
+        let _operation = self.operations.lock().await;
+        self.check_files_locked().await
+    }
+
+    async fn check_files_locked(&self) -> Result<()> {
+        let handles = self.session.with_torrents(|items| items.map(|(_, handle)| handle.clone()).collect::<Vec<_>>());
+        let missing = tokio::task::spawn_blocking(move || handles.into_iter().filter(|handle| {
+            if matches!(handle.stats().state, TorrentStatsState::Initializing { .. }) { return false; }
+            handle.with_metadata(|metadata| {
+                let selected = handle.only_files();
+                let files = metadata.file_infos.iter().enumerate()
+                    .filter(|(index,file)| !file.attrs.padding && selected.as_ref().is_none_or(|selected| selected.contains(index)))
+                    .map(|(_,file)| (handle.output_folder().join(&file.relative_filename),file.len)).collect::<Vec<_>>();
+                missing::files_unavailable(&files)
+            }).unwrap_or(false)
+        }).collect::<Vec<_>>()).await?;
+        for handle in missing {
+            let hash = handle.info_hash().as_string();
+            if !handle.is_paused() { let _ = self.session.pause(&handle).await; }
+            let row = self.rows().into_iter().find(|row| row.info_hash == hash).context("download disappeared during file check")?;
+            let bytes = handle.with_metadata(|metadata| metadata.torrent_bytes.to_vec()).unwrap_or_default();
+            let record = missing::runtime_record(&hash, handle.output_folder(), handle.only_files(), handle.shared().trackers.iter().map(ToString::to_string).collect());
+            self.missing.lock().unwrap().insert(row, record, &bytes)?;
+            self.session.delete(TorrentIdOrHash::Id(handle.id()), false).await?;
+        }
+        Ok(())
+    }
+
+    pub async fn redownload(&self, id: usize) -> Result<()> {
+        let _operation = self.operations.lock().await;
+        let entry = self.missing.lock().unwrap().find(id).context("this download has no missing-file warning")?;
+        let bytes = base64::prelude::BASE64_STANDARD.decode(&entry.metainfo)?;
+        if bytes.is_empty() { anyhow::bail!("Saved torrent metadata is unavailable. Remove this entry, then add the original magnet link or torrent file again."); }
+        let selected: Option<Vec<usize>> = serde_json::from_value(entry.record.get("only_files").cloned().unwrap_or(serde_json::Value::Null))?;
+        self.remove_managed(&entry.row.info_hash).await?;
+        self.clear_resume(&entry.row.info_hash)?;
+        let response = self.session.add_torrent(AddTorrent::from_bytes(bytes), Some(AddTorrentOptions {
+            overwrite:true, output_folder:Some(entry.row.folder.to_string_lossy().into_owned()), only_files:selected,
+            ..Default::default()
+        })).await?;
+        let handle = response.into_handle().context("torrent was not added")?;
+        let result = self.missing.lock().unwrap().forget(&entry.row.info_hash);
+        if let Err(error) = result {
+            let _ = self.session.pause(&handle).await;
+            return Err(error);
+        }
+        Ok(())
+    }
+
     /// Pause a running torrent, or resume a paused one.
     pub async fn toggle(&self, id: usize) -> Result<()> {
+        let _operation = self.operations.lock().await;
+        self.check_files_locked().await?;
+        if self.is_missing(id) { anyhow::bail!("Files are missing. Choose Download again explicitly."); }
         let h = self
             .session
             .get(TorrentIdOrHash::Id(id))
@@ -204,7 +273,33 @@ impl Engine {
 
     /// Forget a torrent. Files on disk are kept unless `delete_files`.
     pub async fn remove(&self, id: usize, delete_files: bool) -> Result<()> {
+        let _operation = self.operations.lock().await;
+        let entry = self.missing.lock().unwrap().find(id);
+        if let Some(entry) = entry {
+            if delete_files { anyhow::bail!("Files are missing. Use Remove to forget the entry and keep any remaining files."); }
+            self.remove_managed(&entry.row.info_hash).await?;
+            self.clear_resume(&entry.row.info_hash)?;
+            return self.missing.lock().unwrap().forget(&entry.row.info_hash);
+        }
         self.session.delete(TorrentIdOrHash::Id(id), delete_files).await
+    }
+
+    async fn remove_managed(&self, hash: &str) -> Result<()> {
+        let id = self.session.with_torrents(|items| items.filter_map(|(id, handle)| (handle.info_hash().as_string() == hash).then_some(id)).next());
+        if let Some(id) = id { self.session.delete(TorrentIdOrHash::Id(id), false).await?; }
+        Ok(())
+    }
+
+    fn clear_resume(&self, hash: &str) -> Result<()> {
+        anyhow::ensure!(hash.len() == 40 && hash.bytes().all(|byte| byte.is_ascii_hexdigit()), "invalid torrent hash");
+        for extension in ["bitv", "torrent"] {
+            match std::fs::remove_file(self.state_dir.join(format!("{hash}.{extension}"))) {
+                Ok(()) => {},
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {},
+                Err(error) => return Err(error.into()),
+            }
+        }
+        Ok(())
     }
 
     pub fn stop(&self) {
@@ -212,5 +307,69 @@ impl Engine {
         // closes sockets cleanly.
         let s = self.session.clone();
         tokio::spawn(async move { s.stop().await });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    async fn engine(root: &std::path::Path) -> Engine {
+        let out = root.join("downloads");
+        let state_dir = root.join("session");
+        let mut missing = MissingStore::load(root).unwrap();
+        missing.preflight(&state_dir).unwrap();
+        let session = Session::new_with_opts(out.clone(), SessionOptions {
+            dht: None, disable_trackers: true, fastresume: true,
+            persistence: Some(SessionPersistenceConfig::Json { folder: Some(state_dir.clone()) }),
+            ..Default::default()
+        }).await.unwrap();
+        Engine { session, out, missing: Mutex::new(missing), state_dir, operations: tokio::sync::Mutex::new(()) }
+    }
+
+    #[tokio::test]
+    async fn deleted_payload_stays_missing_until_explicit_retry() {
+        let root = std::env::temp_dir().join(format!("magnet-engine-test-{}",std::process::id()));
+        std::fs::create_dir_all(root.join("downloads")).unwrap();
+        let torrent = root.join("example.torrent");
+        let mut bytes = b"d4:infod6:lengthi4e4:name8:file.txt12:piece lengthi4e6:pieces20:".to_vec();
+        bytes.extend([0xa9,0x4a,0x8f,0xe5,0xcc,0xb1,0x9b,0xa6,0x1c,0x4c,0x08,0x73,0xd3,0x91,0xe9,0x87,0x98,0x2f,0xbb,0xd3]); bytes.extend(b"ee");
+        std::fs::write(root.join("downloads/file.txt"),b"test").unwrap();
+        std::fs::write(&torrent,bytes).unwrap();
+        let first = engine(&root).await;
+        let id = first.add_file(torrent.to_str().unwrap()).await.unwrap();
+        let handle = first.session.get(TorrentIdOrHash::Id(id)).unwrap();
+        handle.wait_until_initialized().await.unwrap();
+        first.check_files().await.unwrap();
+        assert!(handle.stats().finished);
+        assert!(!first.is_missing(id));
+        let file = root.join("downloads/file.txt");
+        std::fs::remove_file(&file).unwrap();
+        first.check_files().await.unwrap();
+        let missing = first.rows().pop().unwrap();
+        assert_eq!(missing.state,State::MissingFiles);
+        assert!(!file.exists());
+        assert!(first.toggle(missing.id).await.is_err());
+        assert_eq!(first.add_file(torrent.to_str().unwrap()).await.unwrap(),missing.id);
+        assert!(!file.exists());
+        first.session.stop().await;
+        drop(first);
+        let second = engine(&root).await;
+        assert_eq!(second.rows()[0].state,State::MissingFiles);
+        assert!(!file.exists());
+        let stale = second.state_dir.join(format!("{}.bitv",missing.info_hash));
+        std::fs::write(stale,[255u8;64]).unwrap();
+        second.redownload(missing.id).await.unwrap();
+        let row = second.rows().pop().unwrap();
+        let handle = second.session.get(TorrentIdOrHash::Id(row.id)).unwrap();
+        handle.wait_until_initialized().await.unwrap();
+        assert!(file.exists());
+        assert!(!handle.stats().finished);
+        assert_eq!(handle.stats().progress_bytes,0);
+        second.check_files().await.unwrap();
+        assert!(second.missing.lock().unwrap().entries.is_empty());
+        second.remove(row.id,false).await.unwrap();
+        assert!(file.exists());
+        second.session.stop().await;
+        std::fs::remove_dir_all(root).unwrap();
     }
 }

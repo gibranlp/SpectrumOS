@@ -45,7 +45,7 @@ def main():
             ) else "bottom-right",
             "igor_enabled": data.get("igor_enabled", True) is not False,
             "widget_bounce_enabled": data.get("widget_bounce_enabled", True) is not False,
-            "bar_position": position if position in ("top", "left") else "left",
+            "bar_position": position if position in ("top", "bottom", "left", "right") else "left",
             "bar_style": data.get("bar_style") if data.get("bar_style") in ("full", "islands") else "full",
             "gaming_enabled": data.get("gaming_enabled", False) is True,
             "bar_profile": profile if profile in profiles else "standard",
@@ -85,7 +85,7 @@ def main():
         temporary.write_text(json.dumps(data, indent=2) + "\n")
         os.replace(temporary, path)
         return 0
-    if len(sys.argv) == 3 and sys.argv[1] == "set" and sys.argv[2] in ("top", "left"):
+    if len(sys.argv) == 3 and sys.argv[1] == "set" and sys.argv[2] in ("top", "bottom", "left", "right"):
         data["bar_position"] = sys.argv[2]
         path.parent.mkdir(parents=True, exist_ok=True)
         temporary = path.with_suffix(".json.tmp")
@@ -117,7 +117,7 @@ def main():
         temporary.write_text(json.dumps(data, indent=2) + "\n")
         os.replace(temporary, path)
         return 0
-    print("Usage: spectrum-shell-layout --json | set top|left | set-style full|islands | set-bounce on|off | set-mascot on|off | set-logo on|off | set-gaming on|off | set-logo-corner top-left|top-right|bottom-left|bottom-right | set-profile standard|minimal|detailed|multimedia|gaming [MONITOR]", file=sys.stderr)
+    print("Usage: spectrum-shell-layout --json | set top|bottom|left|right | set-style full|islands | set-bounce on|off | set-mascot on|off | set-logo on|off | set-gaming on|off | set-logo-corner top-left|top-right|bottom-left|bottom-right | set-profile standard|minimal|detailed|multimedia|gaming [MONITOR]", file=sys.stderr)
     return 2
 
 

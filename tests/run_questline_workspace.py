@@ -18,6 +18,9 @@ with tempfile.TemporaryDirectory(prefix='spectrum-questline-widget-') as tempora
         shutil.copy2(root/'tests/fixtures/questline-widget-backend.py',directory/name)
         (directory/name).chmod(0o755)
     shutil.copy2(root/'scripts/questline-widget-state',directory/'questline-widget-state')
+    calendar = directory/'calendar-adapter'
+    calendar.write_text('#!/usr/bin/env python3\nimport json,sys\nrequest=json.loads(sys.argv[2]); print(json.dumps(dict(ok=True,month=request.get("month"),available=False,calendars=[],events=[],errors=[],limited=False)))\n')
+    calendar.chmod(0o755)
     sound = directory/'questline-sound'
     sound.write_text('#!/bin/sh\nexit 0\n')
     sound.chmod(0o755)

@@ -1,0 +1,94 @@
+{
+  "date": "2026-11-25",
+  "change": "magnet_missing_files_site",
+  "changelog_date": "2026-11-29",
+  "locales": [
+    "en",
+    "es"
+  ],
+  "changelog_items_per_locale": 13,
+  "older_changelog_entries_preserved": true,
+  "spellbook_pdf_and_preview_regenerated": true,
+  "poster_visual_review": "passed",
+  "source_files": [
+    {
+      "path": "scripts/render-spectrum-shortcuts.py",
+      "sha256": "c78f57efed5efacb5c9e9501ef1f1b594b809bc6f012f28bac3154d9fb97f9bc"
+    },
+    {
+      "path": "static/downloads/spectrumos/spectrumos-shortcuts-a3-en.pdf",
+      "sha256": "69241a7f5e5d8ecda80e941cf072cc4e71f5da12a057d07583083eb1b3c0bab3"
+    },
+    {
+      "path": "static/images/spectrumos/spectrumos-shortcuts-en.png",
+      "sha256": "0f1fae12d677d4f701c635819e4ae79a14c35a388936de3e897fc54ceb84e365"
+    },
+    {
+      "path": "static/images/spectrumos/spectrumos-shortcuts-en.webp",
+      "sha256": "f927e0d500af245b4f2903c00d7b6a73487d436ccbe7163870b4a3d1911e089f"
+    },
+    {
+      "path": "spectrum-site/src/content/en.json",
+      "sha256": "4211d8a41323950e3b356ff18aa8f5487d490576621d2f4860a79e2008c81cfa"
+    },
+    {
+      "path": "spectrum-site/src/content/es.json",
+      "sha256": "3d6cc45ea4ad4059e440def9d9968e9ad6a4ce9fc4f0b42200fbaff390f8fae1"
+    },
+    {
+      "path": "spectrum-site/index.html",
+      "sha256": "e5d15ffa9e8375f5828a7fb6ae8a12676d72af4e7b2fc601c35e735d1111c578"
+    },
+    {
+      "path": "spectrum-site/es/index.html",
+      "sha256": "eeabf4fb03ddb97ffd7f59cf72cd6e4c9c20a11316cc0894a803b230f919210d"
+    },
+    {
+      "path": "spectrum-site/assets/spectrumos-shortcuts-a3-en.pdf",
+      "sha256": "69241a7f5e5d8ecda80e941cf072cc4e71f5da12a057d07583083eb1b3c0bab3"
+    },
+    {
+      "path": "spectrum-site/assets/img/shortcuts-en.webp",
+      "sha256": "f927e0d500af245b4f2903c00d7b6a73487d436ccbe7163870b4a3d1911e089f"
+    },
+    {
+      "path": "spectrum-site/README.md",
+      "sha256": "a745b4ae68651364f86f5492433ccba169d230ff21957e7c0fd1f5067947d9d7"
+    }
+  ],
+  "checks": [
+    {
+      "argv": [
+        "python3",
+        "/tmp/spectrum-site-magnet/project/scripts/render-spectrum-shortcuts.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "python3",
+        "/tmp/spectrum-site-magnet/project/spectrum-site/src/build.py",
+        "--date",
+        "2026-11-29"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "python3",
+        "/tmp/spectrum-site-magnet/check.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "/tmp/spectrum-site-magnet/save-source.py"
+      ],
+      "exit_code": 0,
+      "files_verified": 11
+    }
+  ],
+  "deployed": false,
+  "published": false,
+  "preview_server_started": false
+}

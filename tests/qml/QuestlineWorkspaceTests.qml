@@ -21,6 +21,7 @@ Scope {
     }
     Shell.Dashboard {
         id: dashboard
+        backendDir: panel.backendDir
         targetScreen: Quickshell.screens[0]
         theme: panel.theme
         weather: ({icon:"☀",temperature:"28°",location:"Cancun"})
@@ -61,12 +62,107 @@ Scope {
             companion.expanded=false;
             dashboard.expanded=false;
             panel.expanded=false;
-            panel.page="search";
+            panel.page="shortcuts";
             panel.questlineCampaignId="";panel.questlineTreasuryCampaignId="";panel.questlineScrollProjectId="";
             workspace.views=({});workspace.drafts=({});workspace.activeTab="Overview";workspace.selectedProjectId="";
             panel.open("questline");
             tryCompare(panel,"questlineLoaded",true,3000);
             wait(80);
+        }
+        function test_shortcut_categories_filter_group_and_reset() {
+            try {
+            panel.open("shortcuts");
+            const search = findChild(panel, "utility-search-input");
+            const results = findChild(panel, "shortcut-results");
+            const categoriesFlow = findChild(panel, "shortcut-categories");
+            verify(categoriesFlow !== null);
+            const capture = Array.from(categoriesFlow.children).find(item => item.objectName === "shortcut-category-capture");
+            const all = Array.from(categoriesFlow.children).find(item => item.objectName === "shortcut-category-all");
+            verify(capture !== undefined && all !== undefined);
+            compare(panel.shortcutCategory, "all");
+            compare(results.count, panel.shortcuts.length);
+            const categories = panel.shortcutCategories.filter(item => item.id !== "all");
+            let total = 0;
+            for (const category of categories) {
+                const members = panel.shortcuts.filter(item => item.category === category.id);
+                verify(members.length > 0);
+                total += members.length;
+            }
+            compare(total, panel.shortcuts.length);
+            capture.clicked();
+            compare(panel.shortcutCategory, "capture");
+            verify(capture.selected && !all.selected);
+            verify(Qt.colorEqual(capture.backgroundColor, panel.theme.colors.accent));
+            verify(panel.filteredShortcuts.every(item => item.category === "capture"));
+            search.text = "window";
+            tryCompare(results, "count", 1);
+            compare(panel.filteredShortcuts[0].action, "Window screenshot");
+            search.text = "";
+            all.clicked();
+            const boundary = panel.filteredShortcuts.findIndex(item => item.category === "windows");
+            verify(boundary > 0);
+            results.currentIndex = boundary - 1;
+            panel.moveShortcutSelection(1);
+            compare(results.currentIndex, boundary);
+            search.text = "workspaces";
+            verify(panel.filteredShortcuts.length > 0);
+            verify(panel.filteredShortcuts.every(item => item.category === "workspaces"));
+            search.text = "";
+            capture.clicked();
+            panel.expanded = false;
+            panel.open("shortcuts");
+            compare(panel.shortcutCategory, "all");
+            compare(results.count, panel.shortcuts.length);
+            panel.expanded = false;
+            } catch (error) { console.warn("shortcut_categories", error.message, String(error.stack)); throw error; }
+        }
+        function test_shortcuts_search_filters_keys_and_launches_filtered_result() {
+            try {
+            panel.open("shortcuts");
+            const search = findChild(panel, "utility-search-input");
+            const results = findChild(panel, "shortcut-results");
+            verify(search !== null);
+            tryCompare(search, "activeFocus", true);
+            compare(results.count, panel.shortcuts.length);
+            search.text = "GaMeMoDe";
+            tryCompare(results, "count", 1);
+            compare(panel.filteredShortcuts[0].action, "Toggle gamemode");
+            search.text = "super+shift+z";
+            tryCompare(results, "count", 1);
+            compare(panel.filteredShortcuts[0].combo, "Super + Shift + Z");
+            search.text = "no_such_shortcut";
+            tryCompare(results, "count", 0);
+            keyClick(Qt.Key_Escape);
+            compare(search.text, "");
+            verify(panel.expanded);
+            search.text = "gamemode";
+            tryCompare(results, "count", 1);
+            keyClick(Qt.Key_Return);
+            compare(panel.pendingShortcut[panel.pendingShortcut.length - 1], "gamemode");
+            verify(!panel.expanded);
+            wait(450);
+            } catch (error) { console.warn("shortcut_search", error.message, String(error.stack)); throw error; }
+        }
+        function test_corner_and_full_height_tools_keep_their_sides() {
+            const previous = panel.theme;
+            try {
+                companion.expanded = false;
+                for (const page of ["spectrumdrop", "breaks", "shortcuts"])
+                    for (const edge of ["top", "bottom", "left", "right"])
+                        for (const style of ["full", "islands"])
+                            for (const profile of ["standard", "detailed", "multimedia", "minimal", "gaming"]) {
+                                panel.theme = Object.assign({}, previous, {barPosition:edge,barStyle:style,barProfile:profile,barProfiles:{}});
+                                panel.page = page;
+                                const rect = panel.panelGeometry;
+                                const shown = !["minimal", "gaming"].includes(profile);
+                                compare(rect.y, shown && edge === "top" ? 34 : 8);
+                                if (page === "shortcuts") {
+                                    compare(rect.x, shown && edge === "left" ? 52 : 0);
+                                    compare(rect.y + rect.height, panel.height - (shown && edge === "bottom" ? 34 : 8));
+                                } else compare(rect.x + rect.width, panel.width - (shown && edge === "right" ? 52 : 0));
+                                verify(rect.y + rect.height <= panel.height - (shown && edge === "bottom" ? 34 : 8));
+                            }
+            } finally { panel.theme = previous; panel.page = "questline"; }
         }
         function test_audio_open_tabs_and_successful_completion_only() {
             const sounds = findChild(panel, "test-questline-sounds");
@@ -86,12 +182,20 @@ Scope {
             tryCompare(workspace, "busy", false, 3000);
             panel.runQuestlineAction({action:"complete_task",id:"task-a",fixture_fail:true});
             tryCompare(workspace, "externalActions", 0, 3000);
+            tryCompare(panel, "questlineError", "Fixture action failed", 3000);
             verify(!sounds.events.includes("complete"));
             panel.runQuestlineAction({action:"complete_task",id:"task-a"});
             tryCompare(workspace, "externalActions", 0, 3000);
-            compare(sounds.events.filter(event => event === "complete").length, 1);
+            tryVerify(() => sounds.events.filter(event => event === "complete").length === 1, 3000);
         }
-        function test_calculator_companion_preserves_questline_editor() {
+        function test_calculator_companion_preserves_questline_editor_data() {
+            return ["top", "bottom", "left", "right"].map(edge => ({tag:edge, edge:edge}));
+        }
+        function test_calculator_companion_preserves_questline_editor(data) {
+            const previousTheme = panel.theme;
+            const previousTopInset = panel.topInset;
+            panel.theme = Object.assign({}, panel.theme, {barPosition:data.edge, panelLeftInset:data.edge === "left" ? 52 : 0});
+            panel.topInset = data.edge === "top" ? 34 : 8;
             try {
             panel.openQuestlineSearchResult({kind:"Scrolls", item:panel.questline.scrolls[0]});
             panel.questlineTab = "Scrolls";
@@ -146,6 +250,7 @@ Scope {
             verify(companion.expanded);
             verify(!companion.paired);
             } catch (error) { console.warn("Calculator companion", error.message, String(error.stack)); throw error; }
+            finally { panel.theme = previousTheme; panel.topInset = previousTopInset; }
         }
         function test_password_copy_confirmation_resets_and_repeated_copy_extends_it() {
             panel.open("password");
@@ -233,6 +338,9 @@ Scope {
                 panel.switchQuestlineTab(tab);wait(30);
                 verify(field("campaign-bar").visible,tab);
                 mouseClick(campaignButton("campaign-b"));wait(30);assertCampaign("campaign-b");
+                const expectedTab = ["Tasks", "Scrolls", "Treasury"].includes(tab) ? tab : "Tasks";
+                compare(panel.questlineTab, expectedTab, tab + " campaign switch destination");
+                verify(!panel.questlineEditing);
                 mouseClick(campaignButton("campaign-a"));wait(30);assertCampaign("campaign-a");
             }
             panel.switchQuestlineTab("Overview");
@@ -257,6 +365,37 @@ Scope {
             panel.restoreQuestline("Scrolls",workspace.drafts[key].view);wait(50);
             assertCampaign("campaign-a");compare(field("body").text,body);
             } catch(error) {console.warn("test_campaign_switch_from_scroll_editor_keeps_draft",error.message,String(error.stack));throw error;}
+        }
+        function test_scroll_editor_follows_keyboard_cursor() {
+            try {
+            panel.switchQuestlineTab("Scrolls");
+            panel.beginQuestlineEdit(panel.questline.scrolls[0]);
+            wait(50);
+            const body = field("body");
+            const viewport = field("editor-scroll");
+            body.text = Array.from({length:150}, (_, i) => "Line " + i).join("\n");
+            body.cursorPosition = 0;
+            body.forceActiveFocus();
+            wait(50);
+            function cursorVisible() {
+                return body.cursorRectangle.y >= viewport.contentY - 1
+                    && body.cursorRectangle.y + body.cursorRectangle.height <= viewport.contentY + viewport.height + 1;
+            }
+            verify(viewport.contentHeight > viewport.height);
+            keyClick(Qt.Key_End, Qt.ControlModifier);
+            tryVerify(cursorVisible);
+            verify(viewport.contentY > 0);
+            keyClick(Qt.Key_Home, Qt.ControlModifier);
+            tryVerify(cursorVisible);
+            compare(viewport.contentY, 0);
+            for (let i = 0; i < 100; i++) keyClick(Qt.Key_Down, Qt.ShiftModifier);
+            tryVerify(cursorVisible);
+            verify(body.selectedText.length > 0);
+            keyClick(Qt.Key_End, Qt.ControlModifier);
+            keyClick(Qt.Key_Return);
+            keyClick(Qt.Key_N);
+            tryVerify(cursorVisible);
+            } catch(error) { console.warn("cursor regression", error.message, String(error.stack)); throw error; }
         }
         function test_scroll_markdown_renders_and_edit_preserves_source() {
             const markdown = "# Heading\n\n**Bold** and *italic* with [Example](https://example.com).\n\n- First\n- Second\n\n> Quote\n\n```text\ncode <literal>\n```\n\n| Name | Value |\n| --- | --- |\n| Item | 42 |\n";
@@ -349,6 +488,20 @@ Scope {
             compare(panel.questlineStepSelected.id,"step-a");
             verify(panel.questlineEditing);
         }
+        function test_search_unified_opens_exact_item_and_rejects_another_profile() {
+            const previous = panel.questline;
+            try {
+                panel.questline = Object.assign({},previous,{profile_key:"unified-search-fixture:"});
+                panel.unifiedQuestlineTarget = {id:"scroll-a",section:"Scrolls",profile:"unified-search-fixture:"};
+                panel.continueUnifiedQuestlineResult();
+                compare(panel.questlineTab,"Scrolls");
+                compare(panel.questlineSelected.id,"scroll-a");
+                panel.unifiedQuestlineTarget = {id:"task-a",section:"Tasks",profile:"another-profile:"};
+                panel.continueUnifiedQuestlineResult();
+                verify(panel.questlineError.length>0);
+                compare(panel.questlineSelected.id,"scroll-a");
+            } finally { panel.questline=previous; panel.unifiedQuestlineTarget=null; }
+        }
         function test_calendar_missing_item_reports_error_without_opening_another_task() {
             panel.openQuestlineDueItem("missing-task","step-a");
             tryCompare(panel,"questlineDueTarget",null,3000);
@@ -406,8 +559,34 @@ Scope {
             const previous=list.contentX;mouseWheel(list,list.width/2,list.height/2,0,120);wait(100);verify(list.contentX<previous);
             } catch(e) {console.warn("campaign_overflow",e.message,String(e.stack));throw e;}
         }
+        function test_settings_preserves_draft_and_resets_on_profile_change() {
+            panel.questline = Object.assign({}, panel.questline, {profile_key:"settings-test:", settings:{streak_workday_mask:127,streak_active_from:0,streak_active_to:24,quest_visibility_horizon_days:15,hydration_enabled:false,hydration_target:8,hydration_interval_mins:60,hydration_active_from:9,hydration_active_to:18,hydration_pause_focus:false}});
+            panel.switchQuestlineTab("Settings");
+            const editor = findChild(panel, "questline-settings");
+            verify(editor !== null);
+            verify(editor.visible);
+            compare(editor.values.hydration_target, 8);
+            editor.setValue("hydration_target", 12);
+            panel.switchQuestlineTab("Tasks");
+            panel.switchQuestlineTab("Settings");
+            compare(editor.values.hydration_target, 12);
+            verify(editor.dirty);
+            editor.reset();
+            compare(editor.values.hydration_target, 8);
+            editor.setValue("hydration_target", 10);
+            panel.questline = Object.assign({}, panel.questline, {profile_key:"changed-profile:"});
+            compare(editor.dirty, false);
+            compare(editor.values.hydration_target, 8);
+            editor.setValue("hydration_target", 10);
+            const save = findChild(panel, "questline-settings-save");
+            verify(save.enabled);
+            save.clicked();
+            tryCompare(editor, "dirty", false, 3000);
+            tryCompare(workspace, "externalActions", 0, 3000);
+            compare(panel.questlineError, "");
+        }
         function test_campaign_tab_order_places_sidequests_after_hero() {
-            compare(field("tabs").model,["Overview","Tasks","Scrolls","Treasury","Chronicles","Tree","Focus","Hero","Sidequests","Sync"]);
+            compare(field("tabs").model,["Overview","Tasks","Scrolls","Treasury","Chronicles","Tree","Focus","Hero","Sidequests","Settings","Sync"]);
         }
         function test_campaign_scrolls_without_visible_scrollbar_across_tabs() {
             panel.questline=Object.assign({},panel.questline,{campaigns:panel.questline.campaigns.concat(Array.from({length:35},(_,i)=>({id:"extra-"+i,name:"Project "+String(i).padStart(2,"0"),is_shared:false})))});
@@ -448,7 +627,7 @@ Scope {
             } catch(error) {console.warn("character_header",error.message,String(error.stack));throw error;}
         }
         function test_new_task_shortcut_campaign_buttons_preserve_the_draft() {
-            panel.switchQuestlineTab("Chronicles");panel.selectQuestlineProject("campaign-b");
+            panel.selectQuestlineProject("campaign-b");panel.switchQuestlineTab("Chronicles");
             panel.expanded=false;panel.openQuestlineNewTask();wait(100);
             compare(panel.questlineTab,"Tasks");verify(panel.questlineEditing);
             compare(panel.questlineEditCampaignId,"campaign-b");
@@ -486,7 +665,9 @@ Scope {
             compare(panel.questlineItems().length,1);
             compare(field("detail-text").text,"Beta daily log");
             mouseClick(campaignButton("campaign-a"));wait(50);
-            assertCampaign("campaign-a");compare(panel.questlineSelected.id,"journal-a");
+            assertCampaign("campaign-a");compare(panel.questlineTab,"Tasks");
+            panel.switchQuestlineTab("Chronicles");wait(50);
+            compare(panel.questlineSelected.id,"journal-a");
             panel.switchQuestlineTab("Treasury");panel.selectQuestlineProject("campaign-b");
             panel.switchQuestlineTab("Chronicles");wait(50);
             assertCampaign("campaign-b");compare(panel.questlineSelected.id,"journal-b");
@@ -524,7 +705,7 @@ Scope {
             panel.questline=Object.assign({},panel.questline,{chronicles:[
                 {id:"journal-a",project_id:"campaign-a",title:"2026-10-18",description:"An existing chronicle",campaign:"Alpha",author_username:"Igor"}
             ]});
-            panel.switchQuestlineTab("Chronicles");panel.selectQuestlineProject("campaign-a");wait(50);
+            panel.selectQuestlineProject("campaign-a");panel.switchQuestlineTab("Chronicles");wait(50);
             const edit=field("edit-item");verify(edit.visible);verify(edit.enabled);
             mouseClick(edit);wait(50);compare(field("body").text,"An existing chronicle");
             compare(panel.questlineDraftPayload().payload.action,"update_chronicle");
@@ -772,6 +953,7 @@ Scope {
             compare(panel.questlineSidequestFrequency,"Weekly");
             compare(panel.questlineSidequestReward,35);
         }
-        function cleanup() {if (qtest_results.failed) console.log("Failed test:",qtest_results.functionName);panel.expanded=false;tryCompare(workspace,"busy",false,3000);wait(300);}
+        function cleanup() {
+if (qtest_results.failed) console.log("Failed test:",qtest_results.functionName);panel.expanded=false;tryCompare(workspace,"busy",false,3000);wait(300);}
     }
 }

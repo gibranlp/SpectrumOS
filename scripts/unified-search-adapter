@@ -1,0 +1,267 @@
+#!/usr/bin/env python3
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+import json
+import os
+from pathlib import Path
+import re
+import runpy
+import sqlite3
+import subprocess
+import sys
+import time
+from spectrum_i18n import translate
+
+BACKEND = Path(__file__).resolve().parent
+ACTIONS = {
+    "dashboard": "Dashboard calendar agenda", "questline": "Questline tasks notes campaigns",
+    "new-task": "New task", "new-scroll": "New note Scroll", "clipboard": "Clipboard history",
+    "night-color": "Night Color warmth schedule", "control": "Control Center settings appearance",
+    "audio": "Audio volume microphone devices", "brightness": "Brightness",
+    "displays": "Displays monitors resolution scaling", "network": "Network Wi-Fi VPN",
+    "bluetooth": "Bluetooth", "mouse": "Mouse cursor", "typography": "Typography fonts keyboard layout",
+    "time": "Time region language", "weather": "Weather", "battery": "Power battery",
+    "app-store": "App Store install software", "appimages": "AppImages", "webapps": "Web Apps",
+    "updates": "Updates", "favorites": "Favorites bookmarks",
+    "calculator": "Calculator", "password": "Password generator", "emoji": "Emoji",
+    "color-history": "Saved colors", "shortcuts": "Keyboard shortcuts", "hotkey": "HotKey sequences",
+    "services": "Local services containers logs", "spectrumdrop": "SpectrumDrop send files",
+    "focus": "Focus timer", "timer": "Timer", "breaks": "Break reminders",
+    "screenshot": "Screenshot capture", "recorder": "Screen recorder", "audio-recorder": "Audio recorder",
+    "wallpapers": "Wallpapers", "notifications": "Notifications history", "igor": "Igor wardrobe",
+}
+
+LABELS = {
+    'dashboard': translate('Dashboard'),
+    'questline': translate('Questline'),
+    'new-task': translate('New task'),
+    'new-scroll': translate('New Scroll'),
+    'clipboard': translate('Clipboard history'),
+    'night-color': translate('Night Color'),
+    'control': translate('Control Center'),
+    'audio': translate('Audio'),
+    'brightness': translate('Brightness'),
+    'displays': translate('Displays'),
+    'network': translate('Network'),
+    'bluetooth': translate('Bluetooth'),
+    'mouse': translate('Mouse'),
+    'typography': translate('Typography'),
+    'time': translate('Time & region'),
+    'weather': translate('Weather'),
+    'battery': translate('Power & battery'),
+    'app-store': translate('App Store'),
+    'appimages': translate('AppImages'),
+    'webapps': translate('Web Apps'),
+    'updates': translate('Updates'),
+    'favorites': translate('Favorites'),
+    'calculator': translate('Calculator'),
+    'password': translate('Password generator'),
+    'emoji': translate('Emoji'),
+    'color-history': translate('Saved colors'),
+    'shortcuts': translate('Keyboard shortcuts'),
+    'hotkey': translate('HotKey'),
+    'services': translate('Local services'),
+    'spectrumdrop': translate('SpectrumDrop'),
+    'focus': translate('Focus timer'),
+    'timer': translate('Timer'),
+    'breaks': translate('Break reminders'),
+    'screenshot': translate('Screenshot'),
+    'recorder': translate('Screen recorder'),
+    'audio-recorder': translate('Audio recorder'),
+    'wallpapers': translate('Wallpapers'),
+    'notifications': translate('Notifications'),
+    'igor': translate('Igor wardrobe'),
+}
+
+
+def command(argv, timeout=3):
+    result = subprocess.run([str(part) for part in argv], capture_output=True, text=True, timeout=timeout)
+    if result.returncode:
+        raise ValueError(result.stderr.strip() or "The search source did not respond.")
+    return result.stdout
+
+
+def row(kind, identifier, name, detail="", **extra):
+    return dict(kind=kind, id=str(identifier), name=str(name), genericName=detail, icon="folder" if extra.get("isDirectory") else "system-search", **extra)
+
+
+def matches(query, *values):
+    text = " ".join(str(value or "") for value in values).casefold()
+    return all(word in text for word in query.casefold().split())
+
+
+def windows(query):
+    return [row("window", item["address"], item.get("title") or item.get("class"),
+                "Window · " + item.get("class", ""))
+            for item in json.loads(command(["hyprctl", "-j", "clients"]))
+            if item.get("mapped", True) and matches(query, item.get("title"), item.get("class"))][:12]
+
+
+def favorites(query):
+    path = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "spectrumos/favorites/favorites.json"
+    if not path.exists():
+        return []
+    return [row("favorite", item["id"], item["title"], "Favorite · " + item["url"])
+            for item in json.loads(path.read_text()).get("favorites", [])
+            if matches(query, item.get("title"), item.get("url"))][:12]
+
+
+def questline(query):
+    adapter = runpy.run_path(str(BACKEND / "questline-adapter"))
+    path = adapter["storage_path"]()
+    if not path.exists():
+        return []
+    result = []
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=0.2)) as connection:
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA query_only=ON")
+        profile = adapter["profile_key"](connection)
+        deadline = time.monotonic() + 0.5
+        connection.set_progress_handler(lambda: time.monotonic() > deadline, 1000)
+        for kind, sql in (("Tasks", "SELECT id,title,description FROM tasks WHERE completed=0 AND parent_task_id IS NULL ORDER BY created_at DESC LIMIT 3000"),
+                          ("Scrolls", "SELECT id,title,markdown_content FROM notes ORDER BY updated_at DESC LIMIT 3000"),
+                          ("Campaigns", "SELECT id,name FROM projects WHERE archived=0 AND completed=0 LIMIT 1000")):
+            found = 0
+            for item in connection.execute(sql):
+                if matches(query, *item):
+                    result.append(row("questline", item[0], item[1], "Questline · " + kind, section=kind, profile=profile))
+                    found += 1
+                    if found == 6:
+                        break
+    return result
+
+
+def files(query):
+    if len(query.strip()) < 2:
+        return []
+    def literal(term):
+        return "*" + "".join({"[": "[[]", "*": "[*]", "?": "[?]"}.get(char, char) for char in term) + "*"
+    arguments = ["plocate", "--ignore-case", "--null", "--limit", "200"]
+    if "/" not in query:
+        arguments.append("--basename")
+    response = subprocess.run([*arguments, "--", *(literal(term) for term in query.split())],
+                              capture_output=True, timeout=3)
+    if response.returncode not in (0, 1) or response.stderr:
+        raise ValueError("The file index is unavailable.")
+    result = []
+    for encoded in response.stdout.split(b"\0"):
+        if not encoded:
+            continue
+        path = Path(os.fsdecode(encoded))
+        directory = path.is_dir()
+        if not path.is_absolute() or not (directory or path.is_file()) or not os.access(path, os.R_OK):
+            continue
+        result.append(row("file", str(path), path.name,
+                          str(translate("Folder") if directory else translate("File")) + " · " + str(path.parent),
+                          isDirectory=directory))
+    result.sort(key=lambda item: (not Path(item["id"]).is_relative_to(Path.home()),
+                                  not item["name"].casefold().startswith(query.casefold()), item["name"].casefold()))
+    return result[:32]
+
+
+def favorite_request(action, payload):
+    response = subprocess.run([str(BACKEND / "favorites-adapter"), action],
+                              input=json.dumps(payload) + "\n", capture_output=True, text=True, timeout=30)
+    try:
+        result = json.loads(response.stdout)
+    except ValueError as error:
+        raise ValueError("Could not read the Favorites response.") from error
+    if response.returncode or not result.get("ok"):
+        raise ValueError(result.get("error") or "The favorite could not be opened.")
+    return result
+
+
+def browsers():
+    helper = runpy.run_path(str(BACKEND / "favorites-adapter"))
+    catalog = helper["browser_catalog"]()
+    return dict(ok=True, browsers=catalog["browsers"], defaultBrowser=catalog["defaultBrowser"])
+
+
+def calculator(query):
+    expression = query[1:].strip() if query.startswith("=") else query
+    if not query.startswith("=") and not re.fullmatch(r"[\d\s.+*/()%^−-]+", expression):
+        return []
+    if not expression:
+        return []
+    data = json.loads(command([BACKEND / "spectrum-shell-tools", "calculate-json", json.dumps(dict(expression=expression))]))
+    return [row("calculation", data["result"], data["result"], "Calculation · " + expression)] if data.get("ok") else []
+
+
+def search(request):
+    query = request.get("query", "")
+    if not isinstance(query, str) or len(query) > 512:
+        raise ValueError("Enter a shorter search.")
+    scope = request.get("scope", "all")
+    sources = {"window": windows, "favorite": favorites, "questline": questline, "file": files, "calculation": calculator,
+               "tool": lambda q: [row("tool", key, LABELS[key], translate("Desktop tools")) for key, label in ACTIONS.items() if matches(q, label, LABELS[key])]}
+    if scope not in ("all", "application", *sources):
+        raise ValueError("Unknown search scope.")
+    if not query.strip() or scope == "application":
+        return dict(ok=True, results=[], warnings=[], query=query, scope=scope)
+    results, warnings = [], []
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        pending = [(name, pool.submit(source, query.strip())) for name, source in sources.items() if scope in ("all", name)]
+        for name, future in pending:
+            try:
+                results.extend(future.result())
+            except (OSError, ValueError, sqlite3.Error, subprocess.SubprocessError):
+                warnings.append(name)
+    results.sort(key=lambda item: (not item["name"].casefold().startswith(query.strip().casefold()), item["kind"], item["name"].casefold()))
+    return dict(ok=True, results=results[:70], warnings=warnings, query=query, scope=scope)
+
+
+def reveal_file(path):
+    from gi.repository import Gio, GLib
+
+    if not path.is_dir():
+        try:
+            connection = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+            connection.call_sync("org.xfce.Thunar", "/org/xfce/FileManager", "org.xfce.FileManager",
+                                 "DisplayFolderAndSelect", GLib.Variant("(ssss)",
+                                     (path.parent.as_uri(), path.name, "", os.environ.get("DESKTOP_STARTUP_ID", ""))),
+                                 None, Gio.DBusCallFlags.NONE, 3000, None)
+            return
+        except GLib.Error:
+            path = path.parent
+    subprocess.Popen(["thunar", str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def activate(item):
+    kind, identifier = item.get("kind"), item.get("id", "")
+    if not isinstance(identifier, str) or len(identifier) > 8192:
+        raise ValueError("Invalid search result.")
+    if kind == "tool" and identifier in ACTIONS:
+        command([BACKEND / "spectrum-shell-open", identifier])
+    elif kind == "window" and re.fullmatch(r"0x[0-9a-fA-F]+", identifier):
+        clients = json.loads(command(["hyprctl", "-j", "clients"]))
+        if not any(client["address"] == identifier for client in clients):
+            raise ValueError("This window has closed.")
+        command(["hyprctl", "dispatch", f'hl.dsp.focus({{window="address:{identifier}"}})'])
+    elif kind == "favorite":
+        payload = dict(id=identifier)
+        if "browser" in item:
+            if not isinstance(item["browser"], str) or not item["browser"] or len(item["browser"]) > 512:
+                raise ValueError("Choose an installed browser.")
+            payload["browser"] = item["browser"]
+        favorite_request("open", payload)
+    elif kind == "file" and Path(identifier).is_absolute() and (Path(identifier).is_file() or Path(identifier).is_dir()):
+        reveal_file(Path(identifier))
+    elif kind == "calculation":
+        subprocess.run(["wl-copy", "--type", "text/plain"], input=identifier.encode(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3, check=True)
+    elif kind == "questline" and item.get("section") in ("Tasks", "Scrolls", "Campaigns"):
+        command(["qs", "--path", "/usr/share/spectrumos/spectrum-shell", "ipc", "call", "spectrum-shell", "openUnifiedQuestlineResult", json.dumps(item)])
+    else:
+        raise ValueError("This search result is no longer available.")
+    return dict(ok=True)
+
+
+if __name__ == "__main__":
+    try:
+        request = json.loads(sys.argv[2])
+        action = sys.argv[1]
+        if not isinstance(request, dict):
+            raise ValueError("Invalid search request.")
+        print(json.dumps(search(request) if action == "search" else browsers() if action == "browsers" else activate(request) if action == "activate" else dict(ok=False, error="Unknown operation.")))
+    except (OSError, ValueError, sqlite3.Error, subprocess.SubprocessError) as error:
+        print(json.dumps(dict(ok=False, error=str(error))))
+        sys.exit(1)

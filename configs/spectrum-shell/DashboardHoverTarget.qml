@@ -10,8 +10,8 @@ Item {
     property bool barVisible: true
     property int leftInset: 0
     property bool dashboardOpen: false
-    readonly property bool topBarActive: barVisible && barPosition === "top"
-    readonly property bool coversNotch: barVisible && barPosition === "left" && barProfile === "multimedia"
+    readonly property bool topBarActive: barVisible && ["top", "bottom"].includes(barPosition)
+    readonly property bool coversNotch: barVisible && ["left", "right"].includes(barPosition) && barProfile === "multimedia"
     signal openRequested()
 
     DashboardHoverArea {

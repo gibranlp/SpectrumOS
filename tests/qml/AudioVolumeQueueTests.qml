@@ -18,13 +18,19 @@ Scope {
    wait(40);
    for(let value=11;value<=83;value++)manager.setVolume("sink","output",value);
    manager.setVolume("source","microphone",37);
+   for(let value=-100;value<=62;value++)manager.setBalance("sink","output",value);
+   manager.setBalance("source","microphone",-24);
    tryCompare(manager,"busy",false,3000);
    reader.running=true;tryVerify(()=>root.receipts.length>=2,3000);
-   const sinks=root.receipts.filter(args=>args[0]==="set-sink-volume");
-   const sources=root.receipts.filter(args=>args[0]==="set-source-volume");
-   compare(sinks[sinks.length-1],["set-sink-volume","output","83%"]);
-   compare(sources[sources.length-1],["set-source-volume","microphone","37%"]);
-   verify(root.receipts.length<=4);
+   const sinks=root.receipts.filter(args=>args[1]==="sink" && args[3]==="volume");
+   const sources=root.receipts.filter(args=>args[1]==="source" && args[3]==="volume");
+   compare(sinks[sinks.length-1],["audio-level","sink","output","volume","83"]);
+   compare(sources[sources.length-1],["audio-level","source","microphone","volume","37"]);
+   const outputBalances=root.receipts.filter(args=>args[1]==="sink" && args[3]==="balance");
+   const inputBalances=root.receipts.filter(args=>args[1]==="source" && args[3]==="balance");
+   compare(outputBalances[outputBalances.length-1],["audio-level","sink","output","balance","62"]);
+   compare(inputBalances[inputBalances.length-1],["audio-level","source","microphone","balance","-24"]);
+   verify(root.receipts.length<=6);
    compare(root.errors,0);
   }
  }

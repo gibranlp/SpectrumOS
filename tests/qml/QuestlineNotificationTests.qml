@@ -1,13 +1,15 @@
 import QtQuick
 import QtTest
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Services.Notifications
 import "../../configs/spectrum-shell" as Shell
 import "../../configs/spectrum-shell/NotificationStyle.js" as NotificationStyle
+import "../../configs/spectrum-shell/NotificationSound.js" as NotificationAudioPolicy
 
 Scope {
     id:shell
-    property var colors:({surface:"#222222",surface_alt:"#333333",foreground:"#eeeeee",muted:"#aaaaaa",accent:"#ffbb00"})
+    property var colors:({background:"#111111",surface:"#222222",surface_alt:"#333333",foreground:"#eeeeee",muted:"#aaaaaa",accent:"#ffbb00"})
     property var notificationHistory:[]
     property int nextToastId:0
     property alias toastNotifications:toastModel
@@ -15,12 +17,31 @@ Scope {
     property var fixtures:[]
     property var updatesRequests:[]
     QtObject {
+        id: notificationSounds
+        property bool enabled: true
+        property var events: []
+        function toggle() { enabled = !enabled; }
+        function play(event) { events = events.concat([event]); }
+    }
+    QtObject {
         id: questlineSounds
         property var events: []
         function play(event) { events = events.concat([event]); }
     }
+    Component {
+        id: persistedSounds
+        Shell.NotificationSound {
+            backendDir: shell.backendDir
+            settingsPath: shell.backendDir + "/sound-toggle-test.ini"
+        }
+    }
     function openOnFocused(method){updatesRequests=updatesRequests.concat([method]);}
     ListModel {id:toastModel}
+    property bool gamingActive:false
+    property bool doNotDisturb:false
+    QtObject { id: bar; property bool expanded:false }
+    QtObject { id: breakReminders; property bool inputBlocked:false }
+    function focusedBar() { return bar; }
     property bool nativeMode:false
     property var notificationServer:nativeMode ? liveNotificationServer : fakeNotificationServer
     QtObject {id:fakeNotificationServer;property var trackedNotifications:({values:[]})}
@@ -48,6 +69,9 @@ Scope {
             property string appName:"Questline"
             property string summary:"Hydration reminder"
             property string body:"3/12 today"
+            property string image:""
+            property string desktopEntry:""
+            property int urgency:1
             property string appIcon:""
             property var hints:({"x-questline-kind":"hydration","x-questline-reminder-token":"reminder"})
             property var actions:[]
@@ -84,7 +108,7 @@ Scope {
                     Timer {
                         interval:Math.max(1,card.model.expiresAt-Date.now())
                         running:card.revealed && card.model.expiresAt>0
-                        onTriggered:card.revealed=false
+                        onTriggered:shell.expireNotification(card.model.notificationId)
                     }
                 }
             }
@@ -96,12 +120,16 @@ Scope {
         notificationModel:notificationServer.trackedNotifications
         history:shell.notificationHistory
         doNotDisturb:false
+        soundsEnabled: notificationSounds.enabled
+        onToggleSounds: notificationSounds.toggle()
         expanded:false
         topInset:8
-        onQuestlineDrinkRequested:item=>shell.invokeNotificationAction(item.id,"questline-drink")
+        onDismissHistory:item=>shell.notificationHistory=shell.notificationHistory.filter(row=>row.notificationId!==item.notificationId)
+        onActionRequested:(id,action)=>shell.invokeNotificationAction(id,action)
+        onQuestlineDrinkRequested:item=>shell.invokeNotificationAction(item.notificationId,"questline-drink")
         onUpdatesRequested:item=> {
                     shell.openOnFocused("openUpdates");
-                    if (item.dismiss) item.dismiss();
+                    center.dismissItem(item.notificationId);
                 }
     }
     TestCase {
@@ -109,7 +137,7 @@ Scope {
         when:true
         onCompletedChanged:if(completed){console.log("Questline notifications:",qtest_results.passCount,"passed",qtest_results.failCount,"failed");Qt.quit();}
         function settle(){tryVerify(()=>questlineNotificationActions.job===null && questlineNotificationActions.queue.length===0,5000);wait(30);}
-        function init(){shell.updatesRequests=[];settle();toastModel.clear();shell.nativeMode=qtest_results.functionName.startsWith("test_native_");if(!shell.nativeMode)fakeNotificationServer.trackedNotifications={values:[]};shell.notificationHistory=[];shell.colors={surface:"#222222",surface_alt:"#333333",foreground:"#eeeeee",muted:"#aaaaaa",accent:"#ffbb00"};}
+        function init(){shell.gamingActive=false;shell.doNotDisturb=false;bar.expanded=false;breakReminders.inputBlocked=false;shell.updatesRequests=[];settle();toastModel.clear();shell.nativeMode=qtest_results.functionName.startsWith("test_native_");if(!shell.nativeMode)fakeNotificationServer.trackedNotifications={values:[]};shell.notificationHistory=[];shell.colors={background:"#111111",surface:"#222222",surface_alt:"#333333",foreground:"#eeeeee",muted:"#aaaaaa",accent:"#ffbb00"};}
         function cleanup(){center.expanded=false;if(shell.nativeMode)for(const item of Array.from(liveNotificationServer.trackedNotifications.values))item.dismiss();settle();toastModel.clear();if(!shell.nativeMode)fakeNotificationServer.trackedNotifications={values:[]};for(const item of shell.fixtures)item.destroy();shell.fixtures=[];}
         function test_swarm_sound_plays_once_for_new_notification(){
             questlineSounds.events = [];
@@ -120,6 +148,86 @@ Scope {
             compare(questlineSounds.events.length, 1);
             makeNotification(902, {appName:"Other app"});
             compare(questlineSounds.events.length, 1);
+        }
+        function test_fallback_notification_sound_plays_once(){
+            notificationSounds.events = [];
+            const item = makeNotification(910, {appName:"Test app", hints:{}});
+            compare(notificationSounds.events.join(","), "notification");
+            acceptNotification(item);
+            item.body = "Updated";
+            wait(30);
+            compare(notificationSounds.events.length, 1);
+        }
+        function test_timer_uses_its_own_sound(){
+            notificationSounds.events = [];
+            makeNotification(911, {appName:"SpectrumOS", hints:{"x-spectrum-sound":"timer"}});
+            compare(notificationSounds.events.join(","), "timer");
+        }
+        function test_sound_toggle_mutes_notifications_and_timer(){
+            notificationSounds.events = [];
+            questlineSounds.events = [];
+            notificationSounds.enabled = true;
+            const button = findChild(center, "notification-center-sounds");
+            verify(button);
+            button.activate();
+            verify(!notificationSounds.enabled);
+            compare(button.label, "Sounds: off");
+            makeNotification(920, {appName:"Test app", hints:{}});
+            makeNotification(921, {appName:"SpectrumOS", hints:{"x-spectrum-sound":"timer"}});
+            makeNotification(922);
+            compare(notificationSounds.events.length, 0);
+            compare(questlineSounds.events.length, 0);
+            button.activate();
+            verify(notificationSounds.enabled);
+            compare(button.label, "Sounds: on");
+            makeNotification(923, {appName:"Test app", hints:{}});
+            compare(notificationSounds.events.join(","), "notification");
+        }
+        function test_sound_preference_survives_component_recreation(){
+            let sounds = persistedSounds.createObject(shell);
+            verify(sounds.enabled);
+            sounds.toggle();
+            verify(!sounds.enabled);
+            sounds.play("notification");
+            verify(!sounds.notificationSound.running);
+            sounds.destroy();
+            wait(50);
+            sounds = persistedSounds.createObject(shell);
+            verify(!sounds.enabled);
+            sounds.toggle();
+            verify(sounds.enabled);
+            sounds.destroy();
+            wait(30);
+        }
+        function test_native_widget_timer_completion_sound(){
+            notificationSounds.events = [];
+            simpleTimer.setDuration(1);
+            simpleTimer.startCountdown();
+            tryVerify(()=>notificationSounds.events.length === 1, 4000);
+            compare(notificationSounds.events[0], "timer");
+            verify(simpleTimer.countdownFinished);
+            wait(150);
+            compare(notificationSounds.events.length, 1);
+        }
+        function test_sound_policy_preserves_app_sounds_and_silence(){
+            const cases = [
+                {appName:"Telegram Desktop"}, {desktopEntry:"org.telegram.desktop"},
+                {appName:"WhatsApp"}, {appName:"Whatsie"}, {appName:"Questline"},
+                {hints:{"suppress-sound":true}}, {hints:{"sound-file":"/tmp/custom.wav"}},
+                {hints:{"sound-name":"message-new-instant"}}, {hints:{value:50}}
+            ];
+            for (const value of cases)
+                compare(NotificationAudioPolicy.eventFor(value, false), "");
+            compare(NotificationAudioPolicy.eventFor({appName:"Test app"}, true), "");
+        }
+        function test_muted_notifications_are_silent(){
+            notificationSounds.events = [];
+            shell.doNotDisturb = true;
+            makeNotification(912, {appName:"Test app", hints:{}});
+            shell.doNotDisturb = false;
+            shell.gamingActive = true;
+            makeNotification(913, {appName:"SpectrumOS", hints:{"x-spectrum-sound":"timer"}});
+            compare(notificationSounds.events.length, 0);
         }
         function test_hydration_reminder_sound_excludes_progress_and_replacements(){
             questlineSounds.events = [];
@@ -178,6 +286,36 @@ Scope {
         function nativeNotification(kind,token,body) {
             Quickshell.execDetached(["notify-send","--app-name=Questline","--expire-time=0","--hint=string:x-questline-kind:"+kind,"--hint=string:x-questline-reminder-token:"+token,kind==="swarm"?"Notification Swarm":"Hydration reminder",body]);
         }
+        function test_native_history_survives_destroyed_notifications_and_reopening() {
+            for (let index = 0; index < 6; index++) {
+                Quickshell.execDetached(["notify-send", "--app-name=History lifetime fixture", "--expire-time=0",
+                    "--hint=string:fixture-data:native-hint", "Archived " + index, "Preserved body " + index]);
+                tryCompare(toastModel, "count", 1, 3000);
+                const id = toastModel.get(0).notificationId;
+                expireNotification(id);
+                tryCompare(toastModel, "count", 0, 3000);
+                wait(20);
+            }
+            compare(shell.notificationHistory.length, 6);
+            for (const row of shell.notificationHistory) {
+                verify(row.notification === undefined);
+                verify(row.hints === undefined);
+                for (const value of Object.values(row))
+                    verify(["string", "number", "boolean"].includes(typeof value));
+            }
+            gc();
+            for (let index = 0; index < 25; index++) {
+                center.expanded = true;
+                const list = findChild(center, "notification-center-items");
+                list.forceLayout();
+                wait(5);
+                compare(center.visibleItems.length, 6);
+                verify(list.itemAtIndex(0) !== null);
+                center.expanded = false;
+            }
+            center.dismissItem(shell.notificationHistory[0].notificationId);
+            compare(shell.notificationHistory.length, 5);
+        }
         function test_native_dbus_drink_action_closes_the_real_notification(){
             try {
             nativeNotification("hydration","native-drink","3/12 today");tryCompare(toastModel,"count",1,3000);wait(50);
@@ -191,6 +329,51 @@ Scope {
         function test_native_dbus_refresh_replaces_the_existing_card(){
             nativeNotification("hydration","native-refresh","3/12 today");tryCompare(toastModel,"count",1,3000);
             nativeNotification("hydration","native-refresh","4/12 today");tryVerify(()=>toastModel.count===1 && toastModel.get(0).body==="4/12 today",3000);compare(Array.from(liveNotificationServer.trackedNotifications.values).length,1);
+        }
+        function test_toasts_during_gaming_and_widgets_only_dnd_suppresses() {
+            makeNotification(990, {appName:"Other", hints:{}, expireTimeout:0});
+            for (const gaming of [false, true]) {
+                shell.gamingActive = gaming;
+                for (const widget of [false, true]) {
+                    bar.expanded = widget;
+                    shell.doNotDisturb = false;
+                    verify(toastPolicy.shown);
+                    compare(toastPolicy.layer, gaming ? WlrLayer.Overlay : WlrLayer.Top);
+                    shell.doNotDisturb = true;
+                    verify(!toastPolicy.shown);
+                }
+            }
+            shell.doNotDisturb = false;
+            breakReminders.inputBlocked = true;
+            compare(toastPolicy.layer, WlrLayer.Top);
+        }
+        function test_native_thunar_replacement_updates_and_expires() {
+            Quickshell.execDetached(["notify-send", "--app-name=Thunar", "--expire-time=0", "Writing data to device", "Please wait before removing the drive."]);
+            tryCompare(toastModel, "count", 1, 3000);
+            const id = toastModel.get(0).notificationId;
+            compare(toastModel.get(0).expiresAt, 0);
+            Quickshell.execDetached(["notify-send", "--app-name=Thunar", "--replace-id=" + id, "--expire-time=100", "Device can be removed", "Unmount completed."]);
+            tryVerify(() => toastModel.count === 1 && toastModel.get(0).summary === "Device can be removed", 3000);
+            verify(toastModel.get(0).expiresAt > 0);
+            tryCompare(toastModel, "count", 0, 3000);
+        }
+        function test_native_thunar_finish_changes_only_timeout() {
+            Quickshell.execDetached(["notify-send", "--app-name=Thunar", "--expire-time=0", "Writing data to device", "Please wait before removing the drive."]);
+            tryCompare(toastModel, "count", 1, 3000);
+            const id = toastModel.get(0).notificationId;
+            const cardId = toastModel.get(0).toastId;
+            Quickshell.execDetached(["notify-send", "--app-name=Thunar", "--replace-id=" + id, "--expire-time=200", "Writing data to device", "Please wait before removing the drive."]);
+            tryVerify(() => toastModel.count === 1 && toastModel.get(0).expiresAt > 0, 3000);
+            compare(toastModel.get(0).toastId, cardId);
+            tryCompare(toastModel, "count", 0, 3000);
+            compare(Array.from(liveNotificationServer.trackedNotifications.values).length, 0);
+        }
+        function test_native_thunar_close_removes_persistent_toast() {
+            Quickshell.execDetached(["notify-send", "--app-name=Thunar", "--expire-time=0", "Writing data to device", "Please wait before removing the drive."]);
+            tryCompare(toastModel, "count", 1, 3000);
+            const id = toastModel.get(0).notificationId;
+            Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications", "--method", "org.freedesktop.Notifications.CloseNotification", String(id)]);
+            tryCompare(toastModel, "count", 0, 3000);
         }
         function test_native_stable_update_button_opens_widget_once(){
             Quickshell.execDetached(["notify-send","--app-name=SpectrumOS Updates","--expire-time=0","--hint=string:x-spectrumos-kind:stable-updates","Fresh loot on Stable","1 SpectrumOS package update is ready."]);

@@ -70,8 +70,10 @@ The desktop installs `50-spectrumos-gamemode.rules`, allowing active local membe
 of `spectrumos` to use GameMode's CPU governor and kernel tuning helpers. This
 avoids the authorization failures when the desktop user is not in `gamemode`.
 
-Battle.net launch wrappers and runtime containers are checked for descendant game
-processes and mapped game windows. Battle.net itself and its background agents do
-not hold automatic Gaming active after a title exits. WoW process detection also
-covers startup before its window appears. External native GameMode clients retain
-their normal lifetime behavior.
+External GameMode registrations are authoritative, including Battle.net launch
+wrappers and runtime containers. SpectrumOS keeps Gaming and the Performance
+request active until their final registration ends. If a launcher requests
+GameMode for its whole lifetime, closing a title while leaving that launcher open
+keeps Gaming active. Filtering those clients would contradict GameMode's active
+hooks and incorrectly restore Balanced while GameMode is still running. Steam
+process detection remains available for titles that do not request GameMode.

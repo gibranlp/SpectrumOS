@@ -22,7 +22,7 @@ The first release includes search, app details, source selection, installation, 
 
 ## User experience
 
-Use a wide, responsive panel attached to the shell, with a search field, **Discover**, **Installed**, and **Activity** views. Open from More, an App Store desktop entry, and a shortcut selected after checking both source and live bindings. Add the shortcut to the alphabetically sorted Super+K list.
+Use a wide, responsive panel attached to the shell, with a search field, **Discover**, **Installed**, and **Activity** views. Open from More, an App Store desktop entry, and a shortcut selected after checking both source and live bindings. Add the shortcut to the categorized shortcuts widget (tap Super).
 
 Search defaults to applications and offers **All sources**, **System packages**, **AUR**, and **Flatpak** filters. A separate **Show technical packages** option exposes libraries and command-line tools. Missing application metadata must not prevent exact package-name searches.
 

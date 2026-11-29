@@ -1,0 +1,186 @@
+{
+  "site_root": "/home/gibranlp/gibranlp-spectrum/spectrum-site",
+  "preview_url": "http://127.0.0.1:8000",
+  "preview_session_id": 84154,
+  "changelog_date": "2026-11-29",
+  "changelog_items_per_locale": 12,
+  "locales": [
+    "en",
+    "es"
+  ],
+  "topics": [
+    "unified_launcher",
+    "global_file_folder_index",
+    "clipboard_history",
+    "evolution_questline_agenda",
+    "scheduled_night_color",
+    "categorized_super_tap_shortcuts"
+  ],
+  "poster": {
+    "format": "A3 landscape PDF",
+    "language": "en",
+    "widget_shortcut_coverage": true,
+    "removed": [
+      "Super+K",
+      "Super+S"
+    ],
+    "added": [
+      "Super alone",
+      "Super+Ctrl+C",
+      "Super+Shift+8",
+      "Super+Ctrl+W",
+      "Super+Ctrl+T"
+    ],
+    "restored_missing": [
+      "Super+Shift+J",
+      "Super+Shift+Z"
+    ],
+    "preview_image_updated": true
+  },
+  "changed_files": [
+    {
+      "path": "scripts/render-spectrum-shortcuts.py",
+      "sha256": "98611d203e5ff0ce29cbb979800b9dbdf8687e3852862cfe6ef4580b244bcae4"
+    },
+    {
+      "path": "spectrum-site/index.html",
+      "sha256": "0d806846cd76daf125f19657748838332d9e2c772c18534b49fb99e39e94d9cb"
+    },
+    {
+      "path": "spectrum-site/README.md",
+      "sha256": "d92c024692ab9c1a49c81e7202bffc0eb847e9a0009b8abebf420e582fffbc5f"
+    },
+    {
+      "path": "spectrum-site/src/build.py",
+      "sha256": "e919a0a304dece3b7cb70fced9f470ea1d44ac42af4de086831600a2a120a595"
+    },
+    {
+      "path": "spectrum-site/es/index.html",
+      "sha256": "22ad5feeb13232e78bba7e483089d227f4e89b9b3447c31ab1c6996bad079fc4"
+    },
+    {
+      "path": "spectrum-site/assets/spectrumos-shortcuts-a3-en.pdf",
+      "sha256": "90d7a8c85135a5240ff595f658dcb6f07faec0c720b8b14fa986a18ef54174e0"
+    },
+    {
+      "path": "spectrum-site/assets/img/shortcuts-en.webp",
+      "sha256": "56fbe1486b9275e3e13b8b4dc7e5142d9524601a33f367697a6e47f7a0befdf6"
+    },
+    {
+      "path": "spectrum-site/src/content/es.json",
+      "sha256": "6cc7d309e2e3a17990bf8f7439f6dcb32a760243e6a72234a2461b2a3f0bed9f"
+    },
+    {
+      "path": "spectrum-site/src/content/en.json",
+      "sha256": "f1520488ee27405b1181d8297e792a606f40b2eeb081e3a9a72845f6e4dd820f"
+    },
+    {
+      "path": "static/images/spectrumos/spectrumos-shortcuts-en.webp",
+      "sha256": "56fbe1486b9275e3e13b8b4dc7e5142d9524601a33f367697a6e47f7a0befdf6"
+    },
+    {
+      "path": "static/images/spectrumos/spectrumos-shortcuts-en.png",
+      "sha256": "54c9a48f944b018638b63bb7231b9e9725e2aa4c0fe072fb791ef8f4fc88b991"
+    },
+    {
+      "path": "static/downloads/spectrumos/spectrumos-shortcuts-a3-en.pdf",
+      "sha256": "90d7a8c85135a5240ff595f658dcb6f07faec0c720b8b14fa986a18ef54174e0"
+    }
+  ],
+  "browser_checks": [
+    {
+      "language": "en",
+      "viewport": "desktop",
+      "changelog_items": 12,
+      "javascript_errors": [],
+      "missing_local_assets": [],
+      "poster_loaded": true,
+      "pdf_loaded": true,
+      "no_horizontal_overflow": true
+    },
+    {
+      "language": "en",
+      "viewport": "mobile",
+      "changelog_items": 12,
+      "javascript_errors": [],
+      "missing_local_assets": [],
+      "poster_loaded": true,
+      "pdf_loaded": true,
+      "no_horizontal_overflow": true
+    },
+    {
+      "language": "es",
+      "viewport": "desktop",
+      "changelog_items": 12,
+      "javascript_errors": [],
+      "missing_local_assets": [],
+      "poster_loaded": true,
+      "pdf_loaded": true,
+      "no_horizontal_overflow": true
+    },
+    {
+      "language": "es",
+      "viewport": "mobile",
+      "changelog_items": 12,
+      "javascript_errors": [],
+      "missing_local_assets": [],
+      "poster_loaded": true,
+      "pdf_loaded": true,
+      "no_horizontal_overflow": true
+    }
+  ],
+  "checks": [
+    {
+      "argv": [
+        "python3",
+        "/tmp/spectrum-site-nov29/project/scripts/render-spectrum-shortcuts.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "python3",
+        "/tmp/spectrum-site-nov29/project/spectrum-site/src/build.py",
+        "--date",
+        "2026-11-29"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "python3",
+        "/tmp/spectrum-site-nov29/check.py",
+        "http://127.0.0.1:8000"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "/tmp/spectrum-site-nov29/apply.py"
+      ],
+      "exit_code": 0,
+      "verified_files": 12
+    },
+    {
+      "argv": [
+        "curl",
+        "-sI",
+        "http://127.0.0.1:8000/"
+      ],
+      "exit_code": 0,
+      "http_status": 200
+    }
+  ],
+  "preserved": [
+    "previous_changelog_releases",
+    "six_existing_nov29_items",
+    "iso_release_metadata",
+    "igor_week_registry"
+  ],
+  "published": false,
+  "iso_built": false,
+  "resolved_verification_findings": [
+    "poster_missing_existing_magnet_and_gamemode_shortcuts",
+    "preview_required_host_network_namespace"
+  ]
+}

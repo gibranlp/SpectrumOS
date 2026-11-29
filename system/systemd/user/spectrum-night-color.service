@@ -1,0 +1,10 @@
+[Unit]
+Description=SpectrumOS scheduled Night Color
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/spectrumos/night-color-adapter run
+Restart=on-failure
+RestartSec=5

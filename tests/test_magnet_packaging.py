@@ -12,6 +12,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class MagnetPackagingTests(unittest.TestCase):
+    def test_desktop_magnet_and_torrent_associations(self):
+        desktop = (ROOT / 'system/magnet.desktop').read_text()
+        defaults = (ROOT / 'configs/xdg/mimeapps.list').read_text()
+        self.assertIn('Exec=/usr/lib/spectrumos/magnet-open %U', desktop)
+        for mime in ('x-scheme-handler/magnet', 'application/x-bittorrent'):
+            self.assertIn(mime + ';', desktop)
+            self.assertIn(mime + '=magnet.desktop', defaults)
+
     def test_vendored_snapshot_matches_provenance(self):
         source = ROOT / 'integrations/magnet'
         provenance = json.loads((source / 'provenance.json').read_text())
@@ -23,7 +31,7 @@ class MagnetPackagingTests(unittest.TestCase):
 
     def test_desktop_requires_engine_for_updates_and_both_install_profiles(self):
         dependencies = subprocess.check_output(['bash', '-c', 'source packages/spectrum-desktop/PKGBUILD; printf "%s\\n" "${depends[@]}"'], cwd=ROOT, text=True).splitlines()
-        self.assertIn('spectrum-magnet>=0.1.0', dependencies)
+        self.assertIn('spectrum-magnet>=0.1.1', dependencies)
         self.assertIn('spectrum-magnet', (ROOT / 'bootstrap/packages/desktop.txt').read_text().splitlines())
         self.assertNotIn('spectrum-magnet', (ROOT / 'bootstrap/packages/desktop-lean-exclude.txt').read_text().splitlines())
         self.assertIn('spectrum-magnet', (ROOT / 'iso/spectrumos/packages.x86_64').read_text().splitlines())

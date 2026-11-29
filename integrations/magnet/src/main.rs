@@ -6,6 +6,7 @@ mod daemon;
 mod engine;
 mod format;
 mod magnet;
+mod missing;
 mod sources;
 mod theme;
 
@@ -180,7 +181,7 @@ async fn get(args: &[String]) -> Result<i32> {
             let mut code = 0;
             for r in &rows {
                 match r.state {
-                    engine::State::Error => {
+                    engine::State::Error | engine::State::MissingFiles => {
                         eprintln!("✗ {}: {}", r.name, r.error.clone().unwrap_or_default());
                         code = 1;
                     }
