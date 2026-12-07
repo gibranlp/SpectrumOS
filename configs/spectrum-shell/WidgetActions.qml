@@ -38,7 +38,7 @@ QtObject {
         {icon:"󰖕", label:qsTranslate("Spectrum", "Weather"), action:"weather", shortcut:"Super+Shift+W"},
         {icon:"󰥔", label:qsTranslate("Spectrum", "Time & region"), action:"time", shortcut:"Super+Shift+T"},
         {icon:"󰓅", label:qsTranslate("Spectrum", "Power & battery"), action:"battery", shortcut:"Super+Shift+P"},
-        {icon:"󰂚", label:qsTranslate("Spectrum", "Notifications"), action:"notifications", shortcut:"Super+N"},
+        {icon:"󰂚", label:qsTranslate("Spectrum", "Notifications"), action:"notifications", shortcut:"Super+Shift+N"},
         {icon:"󰹑", label:qsTranslate("Spectrum", "Screenshot"), action:"screenshot", shortcut:"Print"},
         {icon:"󰑋", label:qsTranslate("Spectrum", "Screen recorder"), action:"recorder", shortcut:"Super+Shift+S"},
         {icon:"󰍬", label:qsTranslate("Spectrum", "Audio recorder"), action:"audio-recorder", shortcut:"Super+Shift+A"},

@@ -2,6 +2,7 @@ import QtQuick
 
 Item {
     id: hotspot
+    z: 1
     property bool dashboardOpen: false
     property int delay: 180
     readonly property bool hovered: pointer.hovered

@@ -1,18 +1,24 @@
 import QtQuick
 import QtQuick.Layouts
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: content
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(content.theme.colors, "displays")
     spacing: 9
 
     Text {
         text: qsTranslate("Spectrum", "CONNECTED DISPLAYS")
-        color: content.theme.colors.accent
+        color: content.featureAccent
         font { family: content.theme.fontFamily; pixelSize: content.theme.fontSize; bold: true }
     }
     Repeater {
-        model: content.theme.displays.monitors || []
+        model: {
+            const monitors = content.theme.displays.monitors || [];
+            return monitors.filter(monitor => monitor.primary)
+                .concat(monitors.filter(monitor => !monitor.primary));
+        }
         Rectangle {
             id: displayRow
             required property var modelData
@@ -27,8 +33,8 @@ ColumnLayout {
                 spacing: 6
                 Text {
                     text: displayRow.modelData.name + (displayRow.modelData.primary ? qsTranslate("Spectrum", "  ·  Primary") : "")
-                    color: content.theme.colors.foreground
-                    font { family: content.theme.fontFamily; pixelSize: content.theme.fontSize; bold: true }
+                    color: content.featureAccent
+                    font { family: content.theme.fontFamily; pixelSize: content.theme.fontSize + 4; bold: true }
                 }
                 Text {
                     text: displayRow.modelData.resolution + "  ·  " + displayRow.modelData.refresh + "  ·  " + displayRow.modelData.scale
@@ -95,7 +101,7 @@ ColumnLayout {
                             label: String(modelData)
                             fontFamily: content.theme.fontFamily
                             fontSize: content.theme.fontSize - 1
-                            backgroundColor: assigned ? content.theme.colors.accent : content.theme.colors.surface
+                            backgroundColor: assigned ? content.featureAccent : content.theme.colors.surface
                             foregroundColor: assigned ? content.theme.colors.background : content.theme.colors.foreground
                             onClicked: content.theme.runAction([content.theme.backend("workspace-layout"), "--workspace", String(modelData), displayRow.modelData.name])
                         }

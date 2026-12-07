@@ -45,7 +45,7 @@ Choose a source to narrow the results. Selecting a calculation copies its answer
 search, pins, pause, delete, and clear controls. History is session-only by default;
 keeping it after signing out is an explicit choice.
 
-**Night Color (Super + Shift + 8)** offers adjustable warmth and a daily local-time
+**Night Color (Super + S)** offers adjustable warmth and a daily local-time
 schedule, including overnight hours. It starts disabled and applies to every
 monitor. Open either tool from More or the launcher. See the
 [productivity tools guide](docs/productivity-tools.md) for limits and settings.
@@ -111,7 +111,7 @@ Run `questline` for the terminal adventure, or press **Super + Shift + Q** for i
 - **Markdown reading and plain-text editing:** Scrolls render headings, emphasis, lists, links, quotes, code blocks, and tables in the reading view. Edit shows the original Markdown source; links open in the default application.
 - **Autosave and restored navigation:** valid edits save after a short typing pause. Incomplete or failed edits remain local drafts, with a status and a way to resume. The widget remembers your selected campaign, item, editor, cursor, and scroll position.
 - Open a due task or step directly from the Dashboard calendar, or use **Super + T** to start a new task.
-- Press **Super + Shift + N** for a quick Scroll in your selected project. When a project choice is needed, choose one and start writing.
+- Press **Super + N** for a quick Scroll in your selected project. When a project choice is needed, choose one and start writing.
 - Review sync status, create backups, and preview supported restore operations from **Sync**. See the [sync guide](docs/questline-sync.md).
 
 Questline 2.0.2 adds desktop alerts for actual XP gains, level-ups and unlocked achievements. A background service keeps Swarm and water reminders alive when the terminal is closed, following your existing Questline preferences. See [Questline notifications](docs/questline-notifications.md).
@@ -184,7 +184,7 @@ Game compatibility depends on drivers, Proton, and anti-cheat support. Calling e
 | --- | --- |
 | `Super + D` | Unified search and application launcher |
 | `Super + Ctrl + C` | Clipboard history |
-| `Super + Shift + 8` | Night Color |
+| `Super + S` | Night Color |
 | `Super + Enter` | Terminal |
 | `Super + E` | Files |
 | `Super + P` | Control Center |
@@ -192,7 +192,7 @@ Game compatibility depends on drivers, Proton, and anti-cheat support. Calling e
 | `Super + Shift + H` | Dashboard and calendar |
 | `Super + Shift + Q` | Questline widget |
 | `Super + T` | New Questline task |
-| `Super + Shift + N` | Quick Scroll in the current project, or choose a project |
+| `Super + N` | Quick Scroll in the current project, or choose a project |
 | `Super + Shift + K` | UKVM widget |
 | `Super + Shift + F` | Focus timer |
 | `Super + Shift + B` | Break reminders |

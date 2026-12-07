@@ -174,7 +174,7 @@ def main():
         return 1
 
 
-def browser_command(config, folder, cache):
+def browser_command(config, folder, cache, *, tabs=False):
     choice = config.get('browser', 'auto')
     candidates = {
         'auto': ('brave', 'brave-browser', 'google-chrome-stable', 'google-chrome', 'chromium'),
@@ -186,10 +186,11 @@ def browser_command(config, folder, cache):
     for name in candidates[choice]:
         browser = shutil.which(name)
         if browser:
-            identity = 'spectrum-webapp-content-' + config['id']
+            identity = ('spectrum-webapp-content-' if tabs else 'spectrum-webapp-') + config['id']
             profile_name = 'browser-profile-brave' if name.startswith('brave') else 'browser-profile'
             cache_name = 'browser-brave' if name.startswith('brave') else 'browser'
-            return [browser, '--no-startup-window', '--remote-debugging-pipe',
+            launch = ['--no-startup-window', '--remote-debugging-pipe'] if tabs else ['--app=' + config['url']]
+            return [browser, *launch,
                     '--user-data-dir=' + str(folder/profile_name),
                     '--disk-cache-dir=' + str(cache/cache_name), '--class=' + identity,
                     '--no-first-run', '--no-default-browser-check', '--disable-background-mode',
@@ -201,14 +202,65 @@ def browser_command(config, folder, cache):
 
 
 def run_browser(identifier):
-    from spectrum_webapp_tabs import run as run_tabs
-    return run_tabs(identifier)
+    store = Store()
+    with store.locked():
+        config = store.read(identifier)
+        folder = store.folder(identifier)
+        lock = (folder/'running.lock').open('a')
+    identity = 'spectrum-webapp-' + config['id']
+    with lock:
+        deadline = time.monotonic() + 5
+        while True:
+            try:
+                with store.locked():
+                    config = store.read(identifier)
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if focus_browser(identity):
+                    return 0
+                if time.monotonic() >= deadline:
+                    raise ValueError('This web app is already running. Try opening it again in a moment.')
+                time.sleep(.1)
+
+        command = browser_command(config, folder, store.cache/identifier)
+        environment = {**os.environ, 'CHROME_DESKTOP': identity + '.desktop'}
+        process = subprocess.Popen(command, env=environment)
+        previous = {}
+        try:
+            for signum in (signal.SIGTERM, signal.SIGINT):
+                previous[signum] = signal.signal(signum, lambda number, _: process.send_signal(number))
+            return process.wait()
+        finally:
+            for signum, handler in previous.items():
+                signal.signal(signum, handler)
+
+
+def focus_browser(identity):
+    if not os.environ.get('HYPRLAND_INSTANCE_SIGNATURE'):
+        return False
+    try:
+        clients = subprocess.run(['hyprctl', '-j', 'clients'], capture_output=True, text=True, check=True, timeout=1)
+        for window in json.loads(clients.stdout):
+            if window['class'] == identity and window['mapped'] and not window['hidden']:
+                selector = json.dumps('address:' + window['address'])
+                result = subprocess.run(
+                    ['hyprctl', 'eval', 'hl.dispatch(hl.dsp.focus({ window = ' + selector + ' }))'],
+                    capture_output=True, text=True, check=True, timeout=1)
+                return result.stdout.strip() == 'ok'
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    return False
 
 
 def run(identifier):
-    if os.environ.get('SPECTRUM_WEBAPP_ENGINE') != 'qt':
-        return run_browser(identifier)
-    return run_embedded(identifier)
+    engine = os.environ.get('SPECTRUM_WEBAPP_ENGINE')
+    if engine == 'qt':
+        return run_embedded(identifier)
+    if engine == 'tabs':
+        from spectrum_webapp_tabs import run as run_tabs
+        return run_tabs(identifier)
+    return run_browser(identifier)
 
 
 def run_embedded(identifier):

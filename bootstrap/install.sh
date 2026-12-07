@@ -6,4 +6,3 @@ printf '%s\n' \
   'The current repository contains audited manifests and architecture only.' \
   'No system changes were made.'
 exit 2
-

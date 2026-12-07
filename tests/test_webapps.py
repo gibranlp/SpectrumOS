@@ -118,6 +118,7 @@ class WebAppTests(unittest.TestCase):
         result=self.store.save(dict(app,icon_path=source.as_uri()))
         source.unlink()
         self.assertEqual(Image.open(result['icon']).getpixel((128,128))[:3],(0,0,255))
+        self.assertEqual(self.store.listing()['apps'][0]['icon_bounds'], [112, 112, 32, 32])
 
     def test_edited_icon_changes_launcher_path_and_cleans_previous_icon(self):
         app=self.create()
@@ -269,13 +270,13 @@ class BrowserRuntimeTests(unittest.TestCase):
         with patch.object(runtime.shutil, 'which', side_effect=lambda name: '/usr/bin/chromium' if name == 'chromium' else None):
             first = runtime.browser_command({'id':'a'*32,'url':'https://youtube.com/'}, Path('/tmp/apps/a'), Path('/tmp/cache/a'))
             second = runtime.browser_command({'id':'b'*32,'url':'https://youtube.com/'}, Path('/tmp/apps/b'), Path('/tmp/cache/b'))
-        self.assertIn('--no-startup-window', first)
-        self.assertIn('--remote-debugging-pipe', first)
+        self.assertNotIn('--no-startup-window', first)
+        self.assertNotIn('--remote-debugging-pipe', first)
         self.assertFalse(any(option.startswith('--remote-debugging-port') for option in first))
-        self.assertFalse(any(option.startswith('--app=') for option in first))
+        self.assertIn('--app=https://youtube.com/', first)
         self.assertIn('--user-data-dir=/tmp/apps/a/browser-profile', first)
         self.assertIn('--disk-cache-dir=/tmp/cache/a/browser', first)
-        self.assertIn('--class=spectrum-webapp-content-'+'a'*32, first)
+        self.assertIn('--class=spectrum-webapp-'+'a'*32, first)
         self.assertNotEqual(first, second)
         self.assertNotIn('--no-sandbox', first)
         self.assertFalse(any('user-agent' in option for option in first))

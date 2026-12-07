@@ -133,11 +133,24 @@ def applications() -> list[dict]:
             "name": name,
             "source": source,
             "detail": entry.get("Comment", entry.get("GenericName", "Application")).strip() or "Application",
+            "desktopActions": [{"id": action, "name": parser["Desktop Action "+action].get("Name", action)}
+                               for action in entry.get("Actions", "").split(";")
+                               if action and re.fullmatch(r'[A-Za-z0-9_-]{1,80}', action) and "Desktop Action "+action in parser],
         }
     return sorted(items.values(), key=lambda item: item["name"].casefold())
 
 
 def main() -> int:
+    if len(sys.argv) == 4 and sys.argv[1] == "desktop-action":
+        selected = next((item for item in applications() if item["token"] == sys.argv[2]), None)
+        if selected is None or not any(action["id"] == sys.argv[3] for action in selected["desktopActions"]):
+            return 2
+        from gi.repository import Gio
+        app = Gio.DesktopAppInfo.new(selected["desktop_id"])
+        if app is None or sys.argv[3] not in app.list_actions():
+            return 2
+        app.launch_action(sys.argv[3], None)
+        return 0
     if len(sys.argv) == 2 and sys.argv[1] == "--json":
         items = applications()
         print(json.dumps({"count": len(items), "applications": items}, ensure_ascii=False, separators=(",", ":")))

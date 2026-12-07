@@ -3,10 +3,12 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
 import Quickshell.Io
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: widget
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(widget.theme.colors, "default-apps")
     required property string backendDir
     property bool active: false
     property bool byType: false
@@ -97,13 +99,6 @@ ColumnLayout {
         }
     }
     Timer { id: filterDelay; interval: 220; onTriggered: { typeChoice.currentIndex = 0; widget.refresh(); } }
-    Text {
-        textFormat: Text.PlainText
-        Layout.fillWidth: true
-        text: qsTranslate("Spectrum", "Choose what opens your links and files.")
-        color: widget.theme.colors.muted
-        font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize }
-    }
     RowLayout {
         Layout.fillWidth: true
         Repeater {
@@ -116,7 +111,7 @@ ColumnLayout {
                 enabled: !widget.busy
                 fontFamily: widget.theme.fontFamily
                 fontSize: widget.theme.fontSize
-                backgroundColor: widget.byType === (index === 1) ? widget.theme.colors.accent : widget.theme.colors.surface_alt
+                backgroundColor: widget.byType === (index === 1) ? widget.featureAccent : widget.theme.colors.surface_alt
                 foregroundColor: widget.byType === (index === 1) ? widget.theme.colors.background : widget.theme.colors.foreground
                 onClicked: {
                     widget.byType = index === 1;
@@ -173,7 +168,7 @@ ColumnLayout {
         textFormat: Text.PlainText
         Layout.fillWidth: true
         text: widget.busy ? qsTranslate("Spectrum", "Reading applications…") : qsTranslate("Spectrum", "CURRENT DEFAULTS")
-        color: widget.theme.colors.accent
+        color: widget.featureAccent
         font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize; bold: true }
     }
     ListView {
@@ -187,7 +182,7 @@ ColumnLayout {
         delegate: RowLayout {
             required property var modelData
             width: ListView.view.width
-            height: Math.max(30, mimeLabel.implicitHeight)
+            height: Math.max(42, mimeLabel.implicitHeight, appLabel.implicitHeight)
             Text {
                 textFormat: Text.PlainText
                 id: mimeLabel
@@ -199,20 +194,21 @@ ColumnLayout {
             }
             Text {
                 textFormat: Text.PlainText
-                Layout.preferredWidth: Math.min(240, widget.width * 0.45)
+                id: appLabel
+                Layout.preferredWidth: Math.min(270, widget.width * 0.50)
                 text: modelData.name
-                color: widget.theme.colors.foreground
+                color: widget.featureAccent
                 elide: Text.ElideRight
                 horizontalAlignment: Text.AlignRight
-                font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize }
+                font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize + 2; weight: Font.DemiBold }
             }
         }
-        Controls.ScrollBar.vertical: Controls.ScrollBar { policy: Controls.ScrollBar.AsNeeded }
+        Controls.ScrollBar.vertical: ThinScrollBar { thumbColor: widget.theme.colors.muted }
     }
     Text {
         textFormat: Text.PlainText
         text: qsTranslate("Spectrum", "OPEN WITH")
-        color: widget.theme.colors.accent
+        color: widget.featureAccent
         font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize; bold: true }
     }
     FocusChoice {
@@ -220,7 +216,7 @@ ColumnLayout {
         objectName: "default-apps-application"
         Layout.fillWidth: true
         theme: widget.theme
-        model: widget.apps.map(app => app.name + " · " + app.id)
+        model: widget.apps.map(app => app.name)
         enabled: !widget.busy && widget.selectionMatches && widget.apps.length > 0
         currentIndex: -1
         displayText: widget.chosenApp ? currentText : widget.apps.length ? qsTranslate("Spectrum", "Choose an application") : qsTranslate("Spectrum", "No compatible applications found")
@@ -240,7 +236,7 @@ ColumnLayout {
         visible: !!widget.error || !!widget.message
         text: qsTranslate("Spectrum", widget.error) || widget.message
         wrapMode: Text.WordWrap
-        color: widget.error ? widget.theme.colors.accent : widget.theme.colors.foreground
+        color: widget.error ? widget.featureAccent : widget.theme.colors.foreground
         font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize }
     }
     ShellButton {
@@ -250,7 +246,7 @@ ColumnLayout {
         enabled: !widget.busy && widget.selectionMatches && !!widget.chosenApp && widget.defaults.length > 0 && !widget.unchanged
         fontFamily: widget.theme.fontFamily
         fontSize: widget.theme.fontSize
-        backgroundColor: widget.theme.colors.accent
+        backgroundColor: widget.featureAccent
         foregroundColor: widget.theme.colors.background
         onClicked: {
             const request = widget.options();

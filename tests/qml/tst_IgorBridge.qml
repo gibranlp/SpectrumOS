@@ -20,6 +20,7 @@ Item {
             bridge.visitsEnabled = true;
             bridge.playing = false;
             bridge.meeting = false;
+            bridge.gaming = false;
             bridge.blockedMonitors = [];
         }
         function cleanup() { bridge.visitsEnabled = false; bridge.retreat(); }
@@ -35,6 +36,22 @@ Item {
             verify(bridge.appear("right", "HDMI-A-1"));
             compare(bridge.selectedMonitor, "HDMI-A-1");
             compare(bridge.edge, "right");
+        }
+        function test_gaming_mode_uses_its_own_visit_and_suppresses_media() {
+            verify(bridge.gamingSupported);
+            verify(!bridge.gamingActive);
+            bridge.gaming = true;
+            verify(bridge.gamingActive);
+            tryCompare(bridge, "visiting", true);
+            bridge.playing = true;
+            bridge.mediaKind = "music";
+            verify(!bridge.musicPlaying);
+            bridge.mediaKind = "video";
+            verify(!bridge.watching);
+            bridge.playing = false;
+            bridge.gaming = false;
+            verify(!bridge.gamingActive);
+            verify(!bridge.visiting);
         }
         function test_missing_runtime_is_a_safe_disabled_companion() {
             bridge.runtimeSource = "../../tests/fixtures/igor-runtime/Absent.qml";

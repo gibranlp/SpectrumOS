@@ -4,10 +4,12 @@ import QtQuick.Window
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import Quickshell
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: content
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(content.theme.colors, "favorites")
     required property var manager
     readonly property bool selectedCategoryHasFavorites: manager.favorites.some(f=>f.category===manager.view.category)
     function cancelDrag(): void { dragGhost.Drag.cancel();dragGhost.sourceArea=null; }
@@ -58,9 +60,9 @@ ColumnLayout {
         font.family:content.theme.fontFamily
         font.pixelSize:content.theme.fontSize
         selectByMouse:true
-        background:Rectangle { radius:8; color:content.theme.colors.surface_alt; border.width:parent.activeFocus?1:0; border.color:content.theme.colors.accent }
+        background:Rectangle { radius:8; color:content.theme.colors.surface_alt; border.width:parent.activeFocus?1:0; border.color:content.featureAccent }
     }
-    component Choice: Controls.ComboBox {
+    component Choice: ShellComboBox {
         id:choice
         Layout.minimumWidth:0
         implicitHeight:38
@@ -68,7 +70,7 @@ ColumnLayout {
         textRole:"name"
         font.family:content.theme.fontFamily
         font.pixelSize:content.theme.fontSize
-        background:Rectangle { radius:8; color:content.theme.colors.surface_alt; border.width:choice.activeFocus?1:0; border.color:content.theme.colors.accent }
+        background:Rectangle { radius:8; color:content.theme.colors.surface_alt; border.width:choice.activeFocus?1:0; border.color:content.featureAccent }
         contentItem:Text { text:choice.displayText; font:choice.font; color:content.theme.colors.foreground; verticalAlignment:Text.AlignVCenter; leftPadding:10; rightPadding:28; elide:Text.ElideRight }
         delegate:Controls.ItemDelegate {
             id:option
@@ -76,7 +78,7 @@ ColumnLayout {
             required property int index
             width:choice.width
             contentItem:Text { text:option.modelData.name; color:content.theme.colors.foreground; font:choice.font; elide:Text.ElideRight }
-            background:Rectangle { color:option.highlighted?content.theme.colors.accent:content.theme.colors.surface_alt }
+            background:Rectangle { color:option.highlighted?content.featureAccent:content.theme.colors.surface_alt }
             highlighted:choice.highlightedIndex===index
         }
         indicator:Text { x:choice.width-width-10; y:(choice.height-height)/2; text:"⌄"; color:content.theme.colors.foreground; font:choice.font }
@@ -89,7 +91,7 @@ ColumnLayout {
         Button { objectName:"favorites-import"; label:qsTranslate("Spectrum", "Import"); onClicked: { content.manager.persist(); content.manager.run("choose-import"); } }
         Button { objectName:"favorites-export"; label:qsTranslate("Spectrum", "Export"); onClicked: { content.manager.persist(); content.manager.run("choose-export"); } }
     }
-    Label { visible:content.manager.error.length>0; Layout.fillWidth:true; text:qsTranslate("Spectrum", content.manager.error); color:content.theme.colors.accent }
+    Label { visible:content.manager.error.length>0; Layout.fillWidth:true; text:qsTranslate("Spectrum", content.manager.error); color:content.featureAccent }
     RowLayout {
         visible:content.manager.preview!==null
         Layout.fillWidth:true
@@ -107,7 +109,8 @@ ColumnLayout {
     }
     RowLayout {
         Layout.fillWidth:true;Layout.fillHeight:true;spacing:14
-        Controls.ScrollView {
+        ThinScrollView {
+            thumbColor: content.theme.colors.muted
             id:categoryScroll
             Layout.preferredWidth:Math.min(240,content.width*0.32)
             Layout.minimumWidth:0
@@ -130,7 +133,7 @@ ColumnLayout {
                         label:""
                         implicitHeight:Math.max(34,categoryLabel.implicitHeight+14)
                         Accessible.name:categoryText
-                        backgroundColor:categoryDrop.containsDrag || content.manager.view.category===modelData.id?content.theme.colors.accent:content.theme.colors.surface_alt
+                        backgroundColor:categoryDrop.containsDrag || content.manager.view.category===modelData.id?content.featureAccent:content.theme.colors.surface_alt
                         foregroundColor:categoryDrop.containsDrag || content.manager.view.category===modelData.id?content.theme.colors.background:content.theme.colors.foreground
                         onClicked:content.manager.selectCategory(modelData.id)
                         Text {
@@ -166,7 +169,7 @@ ColumnLayout {
             RowLayout {
                 visible:!content.manager.view.editor
                 Layout.fillWidth:true
-                Label { Layout.fillWidth:true; text:content.manager.view.search?qsTranslate("Spectrum", "Search results"):content.manager.view.category==="top"?qsTranslate("Spectrum", "TOP"):content.manager.categoryName(content.manager.view.category);font.bold:true;color:content.theme.colors.accent }
+                Label { Layout.fillWidth:true; text:content.manager.view.search?qsTranslate("Spectrum", "Search results"):content.manager.view.category==="top"?qsTranslate("Spectrum", "TOP"):content.manager.categoryName(content.manager.view.category);font.bold:true;color:content.featureAccent }
                 Button { objectName:"favorites-category-edit";visible:!["top","uncategorized"].includes(content.manager.view.category);label:qsTranslate("Spectrum", "Edit");onClicked:content.manager.editCategory(content.manager.categories.find(c=>c.id===content.manager.view.category)) }
                 Button { objectName:"favorites-category-delete";visible:!["top","uncategorized"].includes(content.manager.view.category);label:qsTranslate("Spectrum", "Delete");enabled:content.manager.ready && !content.manager.choosing && !content.selectedCategoryHasFavorites;onClicked:{content.manager.persist();content.manager.run("category-delete",{id:content.manager.view.category});} }
             }
@@ -180,12 +183,10 @@ ColumnLayout {
                 model:content.manager.visibleFavorites
                 boundsBehavior:Flickable.StopAtBounds
                 flickableDirection:Flickable.VerticalFlick
-                Controls.ScrollBar.vertical:Controls.ScrollBar {
-                    id:linksScroll
-                    objectName:"favorites-links-scroll"
-                    policy:grid.contentHeight>grid.height ? Controls.ScrollBar.AlwaysOn : Controls.ScrollBar.AlwaysOff
-                    minimumSize:0.08
-                    contentItem:Rectangle {implicitWidth:8;radius:4;color:content.theme.colors.accent;opacity:linksScroll.pressed?1:0.65}
+                Controls.ScrollBar.vertical: ThinScrollBar {
+                    objectName: "favorites-links-scroll"
+                    thumbColor: content.featureAccent
+                    policy: grid.contentHeight > grid.height ? Controls.ScrollBar.AlwaysOn : Controls.ScrollBar.AlwaysOff
                 }
                 delegate:Rectangle {
                     id:card
@@ -201,11 +202,11 @@ ColumnLayout {
                                 Item {
                                     Layout.preferredWidth:24;Layout.preferredHeight:24
                                     Image { id:favicon;anchors.fill:parent;source:card.modelData.icon||"";asynchronous:true;fillMode:Image.PreserveAspectFit;visible:status===Image.Ready }
-                                    Label { anchors.centerIn:parent;visible:favicon.status!==Image.Ready;text:"★";color:content.theme.colors.accent }
+                                    Label { anchors.centerIn:parent;visible:favicon.status!==Image.Ready;text:"★";color:content.featureAccent }
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth:true;spacing:3
-                                    Label { Layout.fillWidth:true;text:card.modelData.title;maximumLineCount:2;elide:Text.ElideRight;font.bold:true }
+                                    Label { Layout.fillWidth:true;text:card.modelData.title;maximumLineCount:2;elide:Text.ElideRight;font.bold:true;font.pixelSize:content.theme.fontSize+1 }
                                     Label { Layout.fillWidth:true;text:card.modelData.host||"";elide:Text.ElideRight;maximumLineCount:1;color:content.theme.colors.muted;font.pixelSize:Math.max(10,content.theme.fontSize-2) }
                                 }
                             }
@@ -268,7 +269,8 @@ ColumnLayout {
                     }
                 }
             }
-            Controls.ScrollView {
+            ThinScrollView {
+                thumbColor: content.theme.colors.muted
                 id:editorScroll
                 objectName:"favorites-editor-scroll"
                 visible:content.manager.view.editor!==""
@@ -288,7 +290,7 @@ ColumnLayout {
                         currentIndex:content.manager.categories.findIndex(c=>c.id===content.manager.view.draft.category)
                         onActivated:index=>content.manager.draft({category:content.manager.categories[index].id})
                     }
-                    Label {visible:content.manager.draftError.length>0;Layout.fillWidth:true;text:content.manager.draftError;color:content.theme.colors.accent}
+                    Label {visible:content.manager.draftError.length>0;Layout.fillWidth:true;text:content.manager.draftError;color:content.featureAccent}
                     RowLayout {
                         Layout.fillWidth:true
                         Button {objectName:"favorites-save";label:qsTranslate("Spectrum", "Save");enabled:content.manager.ready && !content.manager.busy && !content.manager.choosing;onClicked:content.manager.save()}
@@ -323,7 +325,7 @@ ColumnLayout {
         width:Math.min(260,ghostLabel.implicitWidth+28);height:42;radius:10
         z:10000
         visible:Drag.active
-        color:content.theme.colors.accent
+        color:content.featureAccent
         Drag.active:sourceArea!==null && sourceArea.drag.active
         Drag.source:dragGhost
         Drag.keys:["spectrum-favorite"]

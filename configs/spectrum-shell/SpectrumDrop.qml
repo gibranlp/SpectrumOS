@@ -2,10 +2,13 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
+import "ShellPalette.js" as ShellPalette
 
-Controls.ScrollView {
+ThinScrollView {
+    thumbColor: drop.theme.colors.muted
     id: drop
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(drop.theme.colors, "spectrumdrop")
     required property var backend
     signal openFolderRequested(string path)
     readonly property bool networkMode: backend.transport === "pc"
@@ -18,7 +21,7 @@ Controls.ScrollView {
     function revealSelection(): void { contentItem.contentY = 0; }
     onSelectionKeyChanged: if (choosingRecipient) Qt.callLater(revealSelection)
     contentHeight: contentBody.implicitHeight
-    palette { window: theme.colors.surface; base: theme.colors.background; text: theme.colors.foreground; button: theme.colors.surface_alt; buttonText: theme.colors.foreground; highlight: theme.colors.accent; highlightedText: theme.colors.background }
+    palette { window: theme.colors.surface; base: theme.colors.background; text: theme.colors.foreground; button: theme.colors.surface_alt; buttonText: theme.colors.foreground; highlight: drop.featureAccent; highlightedText: theme.colors.background }
     contentWidth: availableWidth
     clip: true
 
@@ -47,12 +50,12 @@ Controls.ScrollView {
         maximumLength: 24
         color: drop.theme.colors.foreground
         placeholderTextColor: drop.theme.colors.muted
-        selectionColor: drop.theme.colors.accent
+        selectionColor: drop.featureAccent
         font.family: drop.theme.fontFamily
         font.pixelSize: drop.theme.fontSize
         echoMode: TextInput.Password
         padding: 10
-        background: Rectangle { radius: 8; color: drop.theme.colors.background; border.width: parent.activeFocus ? 1 : 0; border.color: drop.theme.colors.accent }
+        background: Rectangle { radius: 8; color: drop.theme.colors.background; border.width: parent.activeFocus ? 1 : 0; border.color: drop.featureAccent }
     }
 
     ColumnLayout {
@@ -67,7 +70,7 @@ Controls.ScrollView {
                     required property var modelData
                     Layout.fillWidth: true
                     label: modelData.label
-                    backgroundColor: (drop.networkMode ? "pc" : "airdrop") === modelData.id ? drop.theme.colors.accent : drop.theme.colors.surface_alt
+                    backgroundColor: (drop.networkMode ? "pc" : "airdrop") === modelData.id ? drop.featureAccent : drop.theme.colors.surface_alt
                     foregroundColor: (drop.networkMode ? "pc" : "airdrop") === modelData.id ? drop.theme.colors.background : drop.theme.colors.foreground
                     enabled: !drop.backend.busy && !drop.backend.state.transfer?.active
                     onClicked: drop.backend.selectTransport(modelData.id)
@@ -94,7 +97,7 @@ Controls.ScrollView {
             visible: !drop.choosingRecipient || !drop.networkMode
             Layout.fillWidth: true
             spacing: 16
-            Label { text: "󰀂"; font.pixelSize: 44; color: drop.receiveState.receiving ? drop.theme.colors.accent : drop.theme.colors.muted }
+            Label { text: "󰀂"; font.pixelSize: 44; color: drop.receiveState.receiving ? drop.featureAccent : drop.theme.colors.muted }
             ColumnLayout {
                 Layout.fillWidth: true
                 Label { Layout.fillWidth: true; text: drop.receiveState.receiving ? qsTranslate("Spectrum", "Ready to receive") : qsTranslate("Spectrum", "Receive files"); font.pixelSize: drop.theme.fontSize + 5; font.bold: true }
@@ -207,7 +210,7 @@ Controls.ScrollView {
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
                 RowLayout {
                     Layout.fillWidth: true
-                    Label { text: drop.backend.state.transfer?.phase === "failed" ? "󰅚" : drop.backend.state.transfer?.phase === "complete" ? "󰄬" : "󰇠"; font.pixelSize: 28; color: drop.theme.colors.accent }
+                    Label { text: drop.backend.state.transfer?.phase === "failed" ? "󰅚" : drop.backend.state.transfer?.phase === "complete" ? "󰄬" : "󰇠"; font.pixelSize: 28; color: drop.featureAccent }
                     Label {
                         Layout.fillWidth: true
                         objectName: "drop-transfer-status"
@@ -339,6 +342,6 @@ Controls.ScrollView {
             }
         }
         Label { Layout.fillWidth: true; visible: drop.networkMode && !!drop.receiveState.error; text: qsTranslate("Spectrum", drop.receiveState.error || ""); color: drop.theme.colors.muted }
-        Label { Layout.fillWidth: true; objectName: "drop-error"; visible: !!drop.backend.error; text: qsTranslate("Spectrum", drop.backend.error); color: drop.theme.colors.accent }
+        Label { Layout.fillWidth: true; objectName: "drop-error"; visible: !!drop.backend.error; text: qsTranslate("Spectrum", drop.backend.error); color: drop.featureAccent }
     }
 }

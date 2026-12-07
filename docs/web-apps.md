@@ -8,17 +8,11 @@ Each app appears in SpectrumShell's normal launcher and in the widget with **Ope
 
 ## Runtime and navigation
 
-`spectrum-webapp` starts an on-demand Chromium-family browser in app mode, hosted beneath a compact SpectrumOS tab bar. Brave is preferred, with Google Chrome and Chromium as fallbacks. Brave keeps its built-in Shields enabled. The desktop package includes Chromium. Each app uses its existing private browser user-data directory and cache. Authentication redirects and popup windows share that app's profile, independently of your personal browser and every other webapp. There is no idle Web Apps daemon.
+`spectrum-webapp` launches a native Chromium-family app window directly, without an address bar or SpectrumOS tab strip. Brave is preferred, with Google Chrome and Chromium as fallbacks. Brave keeps its built-in Shields enabled. Each app uses the same private profile and disk cache as before, so existing sign-ins carry over. The browser handles authentication redirects, popup windows, permissions, downloads, and certificates. Additional links and sign-in popups follow the browser's own behavior inside the app's profile.
 
-The slim tab strip is 24 logical pixels high and shows page titles and close buttons, without an address bar or browser navigation toolbar. **Ctrl + Tab** cycles forward, **Ctrl + Shift + Tab** cycles backward, and **Ctrl + W** closes the current tab. **Ctrl + T** or the **+** button opens the app's home URL in another tab. Middle-click or Ctrl-click a link to open a background tab; add Shift to select the new tab. Background tabs load their website only when first selected, so opening YouTube videos in the background cannot start playback. Previously viewed tabs retain their normal playback behavior. Links with `target="_blank"` open a foreground tab. Downloads retain their browser behavior. Closing the final hosted tab closes the app.
+App windows use XWayland to preserve the `spectrum-webapp-<uuid>` window identity used by the launcher and Hyprland. Reopening a running app from the launcher focuses its existing window. There is no idle Web Apps daemon. The launcher holds the app's runtime lock while the browser is running.
 
-Each running web app permits at most **five page tabs in total**, including sign-in popup windows and additional windows in its private profile. An attempt to open a sixth page shows “Five-tab limit. Close a tab before opening another.” Existing tabs stay open. Closing a tab immediately frees a slot. Shortcuts, middle clicks, scripted popups, and new windows all use the same limit. Sign-in popups retain their real browser opener and can close themselves after authentication.
-
-The Qt Widgets host embeds actual XWayland browser app windows; it does not replace Brave or Chrome with Qt WebEngine. Native shortcuts are grabbed only within that app's host window, including when focus is inside the browser. A small isolated-world link handler routes new-tab gestures to the host; the tab bar is outside the website. The launcher controls the browser through inherited private pipes, with no debugging TCP port or extension installation. Its controller exits with the app and retains the Chromium sandbox.
-
-App windows use XWayland because Chromium's native Wayland app mode overrides custom window identities. The tiled host uses `spectrum-webapp-<uuid>` for its launcher icon and second-launch activation. Internal browser windows use `spectrum-webapp-content-<uuid>` and a floating, non-animated compositor rule so creating a view does not split the tiled layout or resize existing pages. The Chromium sandbox stays enabled. The browser handles certificate checks, permissions, and popup protections.
-
-The old domain list is retained for the embedded diagnostic engine, but does not restrict standalone browser login redirects. Popups can use a separate app-owned window in the same private profile. Existing Qt profiles remain in `profile/`; the native engine uses `browser-profile/` for Chrome/Chromium and `browser-profile-brave/` for Brave, so existing apps need a fresh sign-in once. Personal browser cookies are never imported or shared.
+`SPECTRUM_WEBAPP_ENGINE=tabs` enables the previous Qt tab host for comparison. It embeds browser windows, uses a private browser control pipe, and supports up to five pages. Close the app before switching engines.
 
 `SPECTRUM_WEBAPP_ENGINE=qt` selects the legacy embedded engine for diagnostics and regression testing. It retains the allowed-domain navigation policy and may be rejected by authentication providers.
 
@@ -28,11 +22,11 @@ Paths honor the user's XDG base directories:
 
 - `$XDG_DATA_HOME/spectrumos/webapps/apps/<uuid>/app.json`: version 2 configuration.
 - The same app directory contains a content-versioned `icon-<hash>.png`, `profile/`, `browser-profile/`, `browser-profile-brave/`, and a runtime lock.
-- A temporary `tabs-*/tab.html` within that app directory identifies new browser windows before the host attaches them. It contains no account data and is removed on normal exit.
+- The optional tab host uses a temporary `tabs-*/tab.html` within that app directory identifies new browser windows before the host attaches them. It contains no account data and is removed on normal exit.
 - `$XDG_CACHE_HOME/spectrumos/webapps/<uuid>/`: engine cache, with a separate `browser/` subdirectory for the standalone engine.
 - `$XDG_CACHE_HOME/spectrumos/webapps/previews/<token>/`: temporary preview metadata and icons. Used previews are removed after saving; unused previews expire during later inspections.
 - `$XDG_DATA_HOME/applications/spectrum-webapp-<uuid>.desktop`: standard launcher registration.
-- `$XDG_RUNTIME_DIR/spectrum-webapp-<uid>-<uuid>.sock`: same-user activation socket, removed on normal exit.
+- `$XDG_RUNTIME_DIR/spectrum-webapp-<uid>-<uuid>.sock`: same-user activation socket used by the optional Qt engines, removed on normal exit.
 
 Defaults are `~/.local/share`, `~/.cache`, and the normal per-user runtime directory. App directories and metadata are private; launcher files are readable desktop entries. Nothing modifies personal Chromium, Chrome, Firefox, or other browser settings. Runtime session locks prevent profile sharing and protect against edits leaving an older domain policy active. The backend serializes inventory mutations and atomically writes configuration and launcher files, rolling back failed saves. Existing unrelated launcher files are protected by an ownership marker. Network inspection uses bounded resource sizes, redirects, timeouts, and verified TLS; unreachable sites can still be previewed using a generated icon.
 

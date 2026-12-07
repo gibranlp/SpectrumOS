@@ -1,6 +1,46 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+sync_picture() (
+    local username appearance_dir shared_staging
+    username=$(id -un) || return
+    appearance_dir=${SPECTRUM_APPEARANCE_DIR:-/var/lib/spectrumos/appearance}
+    # Comparte el bloqueo con la actualización de apariencia para publicar siempre la foto vigente.
+    umask 0002
+    exec 8>>"$appearance_dir/.stage.lock" || return
+    flock 8 || return
+    shared_staging=$(mktemp --tmpdir="$appearance_dir" .avatar.XXXXXX.png) || return
+    trap 'rm -f -- "$shared_staging"' EXIT
+    cp -- "$HOME/$username.png" "$shared_staging" || return
+    chmod 0644 "$shared_staging" || return
+    mv -fT -- "$shared_staging" "$appearance_dir/$username.png"
+)
+
+if [[ ${1:-} == --sync && $# == 1 ]]; then
+    sync_picture
+    exit
+fi
+
+if [[ ${1:-} == --crop ]]; then
+    if (($# != 5)) || [[ $2 != /* || ! $3 =~ ^[0-9]+$ || ! $4 =~ ^[0-9]+$ || ! $5 =~ ^[1-9][0-9]*$ ]]; then
+        printf 'Usage: %s --crop IMAGE LEFT TOP SIZE\n' "$0" >&2
+        exit 2
+    fi
+    user_picture="$HOME/$(id -un).png"
+    staging=$(mktemp --tmpdir="$HOME" .spectrum-avatar.XXXXXX.png)
+    trap 'rm -f -- "$staging"' EXIT
+    magick '-[0]' -auto-orient +repage -crop "${5}x${5}+${3}+${4}" +repage \
+        -resize 512x512! -strip -colorspace sRGB -alpha on \
+        \( -size 512x512 xc:none -fill white -draw 'circle 255.5,255.5 255.5,0' \) \
+        -compose DstIn -composite "PNG32:$staging" < "$2"
+    chmod 0644 "$staging"
+    mv -fT -- "$staging" "$user_picture"
+    if ! sync_picture; then
+        exit 3
+    fi
+    exit
+fi
+
 if (($# > 2)); then
     printf 'Usage: %s [FACE_SVG [USER_PICTURE]]\n' "$0" >&2
     exit 2

@@ -6,12 +6,89 @@ import QtQuick.Controls as Controls
 import Quickshell
 import Quickshell.Services.UPower
 import Quickshell.Wayland
+import "ShellPalette.js" as ShellPalette
 
 PanelWindow {
     id: widget
     required property var targetScreen
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(widget.theme.colors, widget.page)
     readonly property rect panelGeometry: Qt.rect(card.x, card.y, card.width, card.height)
+    component ConnectionMetrics: ColumnLayout {
+        id: metrics
+        required property var connection
+        required property bool showPublicIp
+        readonly property var addressCells: [
+            qsTranslate("Spectrum", "IPv4  ").trim(), metrics.connection.ipv4,
+            qsTranslate("Spectrum", "\nIPv6  ").trim(), metrics.connection.ipv6,
+            qsTranslate("Spectrum", "\nGateway  ").trim(), metrics.connection.gateway,
+            qsTranslate("Spectrum", "\nPublic IP  ").trim(), widget.theme.network.public_ip
+        ]
+        spacing: 4
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            Repeater {
+                model: 2
+
+                delegate: Rectangle {
+                    id: speed
+                    required property int index
+                    readonly property bool download: index === 0
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    Layout.preferredWidth: 0
+                    implicitHeight: speedText.implicitHeight + 10
+                    radius: 8
+                    color: widget.theme.colors.surface_alt
+
+                    Text {
+                        id: speedText
+                        anchors.fill: parent
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
+                        text: (speed.download ? "↓ " : "↑ ") + ((speed.download ? metrics.connection.download : metrics.connection.upload) || "—")
+                        textFormat: Text.PlainText
+                        color: speed.download ? widget.featureAccent : (widget.theme.colors.accent_alt || widget.featureAccent)
+                        font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize + 2; bold: true }
+                    }
+                }
+            }
+        }
+
+        GridLayout {
+            columns: 2
+            Layout.fillWidth: true
+            columnSpacing: 10
+            rowSpacing: 2
+
+            Repeater {
+                model: metrics.showPublicIp ? 8 : 6
+
+                delegate: Text {
+                    required property int index
+                    readonly property bool isLabel: index % 2 === 0
+                    Layout.fillWidth: !isLabel
+                    Layout.alignment: Qt.AlignTop
+                    text: metrics.addressCells[index] || "—"
+                    textFormat: Text.PlainText
+                    wrapMode: Text.WrapAnywhere
+                    color: isLabel ? widget.theme.colors.muted : widget.featureAccent
+                    font {
+                        family: widget.theme.fontFamily
+                        pixelSize: widget.theme.fontSize + (isLabel ? -2 : 0)
+                        weight: isLabel ? Font.Normal : Font.DemiBold
+                    }
+                }
+            }
+        }
+    }
+
     property string page: "audio"
     property string barPosition: "top"
     property string barProfile: "standard"
@@ -64,6 +141,10 @@ PanelWindow {
         }
     }
 
+    function highlightMediaChoices(): void {
+        Qt.callLater(mediaChoices.revealChoices);
+    }
+
     AppImageManager { id: appImageManager; theme: widget.theme }
 
     MouseArea { anchors.fill: parent; onClicked: widget.expanded = false }
@@ -86,7 +167,7 @@ PanelWindow {
         }
         readonly property int contentHeight: body.implicitHeight + 44
         undockedWidth: widget.page === "igor" ? 640 : ["displays", "appimages"].includes(widget.page) ? 560 : 440
-        undockedHeight: ["igor", "extras"].includes(widget.page) ? availableHeight : contentHeight
+        undockedHeight: ["igor", "extras"].includes(widget.page) ? availableHeight : Math.min(contentHeight, availableHeight)
         radius: 26
         color: widget.theme.colors.surface
         focus: widget.expanded
@@ -116,8 +197,8 @@ PanelWindow {
                     Layout.fillWidth: true
                     Text {
                         text: widget.page === "igor" ? qsTranslate("Spectrum", "IGOR WARDROBE") : widget.page === "appimages" ? qsTranslate("Spectrum", "APPIMAGES") : widget.page === "extras" ? qsTranslate("Spectrum", "MORE") : widget.page === "mouse" ? qsTranslate("Spectrum", "MOUSE") : widget.page === "time" ? qsTranslate("Spectrum", "TIME & REGION") : widget.page === "typography" ? qsTranslate("Spectrum", "TYPOGRAPHY") : widget.page === "wifi" ? qsTranslate("Spectrum", "NETWORK") : widget.page === "bluetooth" ? qsTranslate("Spectrum", "BLUETOOTH") : widget.page === "brightness" ? qsTranslate("Spectrum", "Brightness") : widget.page === "displays" ? qsTranslate("Spectrum", "DISPLAYS") : widget.page === "weather" ? qsTranslate("Spectrum", "WEATHER") : widget.page === "battery" ? (widget.hasBattery ? qsTranslate("Spectrum", "POWER & BATTERY") : qsTranslate("Spectrum", "POWER & SYSTEM")) : qsTranslate("Spectrum", "AUDIO")
-                        color: widget.theme.colors.accent
-                        font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize + 3; bold: true }
+                        color: widget.featureAccent
+                        font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize + 4; bold: true }
                     }
                     Item { Layout.fillWidth: true }
                     ShellButton {
@@ -190,9 +271,10 @@ PanelWindow {
 
                 Text {
                     visible: widget.page === "typography"
-                    text: qsTranslate("Spectrum", "GLOBAL FONT SIZE  ·  ") + widget.theme.fontSize + "px"
-                    color: widget.theme.colors.foreground
-                    font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize; bold: true }
+                    text: widget.theme.fontSize + " px"
+                    Accessible.name: qsTranslate("Spectrum", "GLOBAL FONT SIZE  ·  ") + widget.theme.fontSize
+                    color: widget.featureAccent
+                    font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize + 20; bold: true }
                 }
                 Flow {
                     visible: widget.page === "typography"
@@ -206,7 +288,7 @@ PanelWindow {
                             label: String(modelData)
                             fontFamily: widget.theme.fontFamily
                             fontSize: widget.theme.fontSize - 1
-                            backgroundColor: widget.theme.fontSize === modelData ? widget.theme.colors.accent : widget.theme.colors.surface_alt
+                            backgroundColor: widget.theme.fontSize === modelData ? widget.featureAccent : widget.theme.colors.surface_alt
                             foregroundColor: widget.theme.fontSize === modelData ? widget.theme.colors.background : widget.theme.colors.foreground
                             onClicked: widget.theme.runAction([widget.theme.backend("font-size-menu"), "--set", String(modelData)])
                         }
@@ -214,7 +296,7 @@ PanelWindow {
                 }
                 Text {
                     visible: widget.page === "typography"
-                    text: qsTranslate("Spectrum", "MONOSPACE FONT FAMILY")
+                    text: qsTranslate("Spectrum", "SYSTEM FONT FAMILY")
                     color: widget.theme.colors.foreground
                     font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize; bold: true }
                 }
@@ -230,7 +312,7 @@ PanelWindow {
                             label: modelData.label
                             fontFamily: widget.theme.fontFamily
                             fontSize: widget.theme.fontSize - 1
-                            backgroundColor: widget.theme.overview.font_family === modelData.key ? widget.theme.colors.accent : widget.theme.colors.surface_alt
+                            backgroundColor: widget.theme.overview.font_family === modelData.key ? widget.featureAccent : widget.theme.colors.surface_alt
                             foregroundColor: widget.theme.overview.font_family === modelData.key ? widget.theme.colors.background : widget.theme.colors.foreground
                             onClicked: widget.theme.runAction([widget.theme.backend("font-family-menu"), "--set", modelData.key])
                         }
@@ -246,7 +328,7 @@ PanelWindow {
                 Text {
                     visible: widget.page === "typography"
                     text: qsTranslate("Spectrum", "KEYBOARD LAYOUT")
-                    color: widget.theme.colors.accent
+                    color: widget.featureAccent
                     font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize; bold: true }
                 }
                 Text {
@@ -277,7 +359,7 @@ PanelWindow {
                             label: modelData.label
                             fontFamily: widget.theme.fontFamily
                             fontSize: widget.theme.fontSize - 1
-                            backgroundColor: widget.theme.keyboardLayout.id === modelData.id ? widget.theme.colors.accent : widget.theme.colors.surface_alt
+                            backgroundColor: widget.theme.keyboardLayout.id === modelData.id ? widget.featureAccent : widget.theme.colors.surface_alt
                             foregroundColor: widget.theme.keyboardLayout.id === modelData.id ? widget.theme.colors.background : widget.theme.colors.foreground
                             onClicked: widget.theme.runAction([widget.theme.backend("keyboard-layout"), "--set", modelData.id])
                         }
@@ -285,14 +367,48 @@ PanelWindow {
                 }
 
                 ColumnLayout {
+                    id: mediaChoices
                     visible: widget.page === "audio" && widget.theme.mediaPlayers.length > 0
                     Layout.fillWidth: true
                     spacing: 7
+                    readonly property bool awaitingSelection: visible && widget.expanded && !!widget.theme.mediaPendingAction
+                    readonly property bool cueEnabled: awaitingSelection && widget.theme.animationsEnabled !== false
+                    property real pulse: 0
+                    onCueEnabledChanged: {
+                        if (!cueEnabled) {
+                            playerCue.stop();
+                            pulse = 0;
+                        }
+                    }
+
+                    function revealChoices(): void {
+                        if (!awaitingSelection)
+                            return;
+                        bodyScroll.cancelFlick();
+                        const top = Math.min(y, bodyScroll.contentY);
+                        const target = Math.min(y, Math.max(top, y + height - bodyScroll.height));
+                        bodyScroll.contentY = Math.max(0, Math.min(target, bodyScroll.contentHeight - bodyScroll.height));
+                        if (cueEnabled) {
+                            pulse = 0;
+                            playerCue.restart();
+                        }
+                    }
+
+                    SequentialAnimation {
+                        id: playerCue
+                        PauseAnimation { duration: 180 }
+                        SequentialAnimation {
+                            loops: 2
+                            NumberAnimation { target: mediaChoices; property: "pulse"; from: 0; to: 1; duration: 180; easing.type: Easing.InOutSine }
+                            NumberAnimation { target: mediaChoices; property: "pulse"; to: 0; duration: 300; easing.type: Easing.InOutSine }
+                        }
+                    }
+
                     Text {
                         Layout.fillWidth: true
                         text: widget.theme.mediaChoiceRequired ? qsTranslate("Spectrum", "Choose which app media keys control") : qsTranslate("Spectrum", "Media keys control")
                         wrapMode: Text.Wrap
-                        color: widget.theme.colors.accent
+                        color: widget.featureAccent
                         font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize; bold: true }
                     }
                     Text {
@@ -304,13 +420,23 @@ PanelWindow {
                         font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize - 1 }
                     }
                     Repeater {
+                        objectName: "media-player-choices"
                         model: widget.theme.mediaPlayers
                         Rectangle {
                             required property var modelData
                             Layout.fillWidth: true
                             implicitHeight: mediaPlayerContent.implicitHeight + 20
                             radius: 10
-                            color: modelData.selected ? Qt.tint(widget.theme.colors.surface_alt, Qt.rgba(widget.theme.colors.accent.r, widget.theme.colors.accent.g, widget.theme.colors.accent.b, 0.35)) : widget.theme.colors.surface_alt
+                            color: modelData.selected ? Qt.tint(widget.theme.colors.surface_alt, Qt.rgba(widget.featureAccent.r, widget.featureAccent.g, widget.featureAccent.b, 0.35)) : widget.theme.colors.surface_alt
+                            border.width: mediaChoices.awaitingSelection ? 1 : 0
+                            border.color: widget.featureAccent
+                            Rectangle {
+                                objectName: "media-player-cue"
+                                anchors.fill: parent
+                                radius: parent.radius
+                                color: widget.featureAccent
+                                opacity: mediaChoices.awaitingSelection ? 0.1 + mediaChoices.pulse * 0.24 : 0
+                            }
                             ColumnLayout {
                                 id: mediaPlayerContent
                                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 10 }
@@ -344,9 +470,13 @@ PanelWindow {
                     Layout.fillWidth: true
                     spacing: 12
                     MediaArtwork {
-                        artUrl: widget.theme.media.artUrl || ""
+                        readonly property var player: widget.theme.mediaPlayer || null
+                        artUrl: widget.page === "audio" && motion.active ? widget.theme.media.artUrl || "" : ""
+                        vinyl: !!player && /(^|[. _-])stash($|[. _-])/i.test([player.identity, player.desktopEntry, player.dbusName].join(" "))
+                        spinning: !!widget.theme.media.playing
+                        animationActive: widget.page === "audio" && motion.active && widget.theme.animationsEnabled !== false
                         backgroundColor: widget.theme.colors.surface_alt
-                        foregroundColor: widget.theme.colors.accent
+                        foregroundColor: widget.featureAccent
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -354,7 +484,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             text: widget.theme.media.title
                             elide: Text.ElideRight
-                            color: widget.theme.colors.foreground
+                            color: ShellPalette.accent(widget.theme.colors, "media")
                             font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize; bold: true }
                         }
                         Text {
@@ -372,9 +502,9 @@ PanelWindow {
                     Layout.fillWidth: true
                     implicitHeight: 28
                     property var values: widget.theme.waveSamples
-                    property color first: widget.theme.colors.accent
-                    property color second: widget.theme.colors.accent_alt || widget.theme.colors.accent
-                    property color third: widget.theme.colors.accent
+                    property color first: widget.featureAccent
+                    property color second: ShellPalette.accent(widget.theme.colors, "network")
+                    property color third: widget.featureAccent
                     onValuesChanged: if (visible) requestPaint()
                     onFirstChanged: requestPaint()
                     onSecondChanged: requestPaint()
@@ -424,7 +554,7 @@ PanelWindow {
                         Rectangle {
                             anchors.fill: parent
                             radius: 8
-                            color: widget.theme.colors.accent
+                            color: widget.featureAccent
                             opacity: 0.2
                             visible: volumeSlider.activeFocus
                         }
@@ -444,7 +574,7 @@ PanelWindow {
                                 width: parent.width * volumeSlider.visualPosition
                                 height: parent.height
                                 radius: parent.radius
-                                color: widget.theme.colors.accent
+                                color: widget.featureAccent
                             }
                         }
                         handle: Rectangle {
@@ -453,19 +583,19 @@ PanelWindow {
                             width: 14
                             height: 14
                             radius: 7
-                            color: volumeSlider.activeFocus ? widget.theme.colors.foreground : widget.theme.colors.accent
+                            color: volumeSlider.activeFocus ? widget.theme.colors.foreground : widget.featureAccent
                         }
                     }
                     Text {
                         text: volumeSlider.enabled ? Math.round(volumeSlider.value) + "%" : "—"
-                        color: widget.theme.colors.foreground
-                        font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize - 1 }
+                        color: widget.featureAccent
+                        font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize + 8; bold: true }
                     }
                 }
                 Text {
                     visible: widget.page === "audio"
                     text: qsTranslate("Spectrum", "OUTPUT DEVICE")
-                    color: widget.theme.colors.accent
+                    color: widget.featureAccent
                     font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize - 2; bold: true }
                 }
                 Repeater {
@@ -483,7 +613,7 @@ PanelWindow {
                 Text {
                     visible: widget.page === "audio"
                     text: qsTranslate("Spectrum", "INPUT DEVICE")
-                    color: widget.theme.colors.accent
+                    color: widget.featureAccent
                     font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize - 2; bold: true }
                 }
                 Repeater {
@@ -510,7 +640,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     ShellButton {
                         label: "Proton VPN"
-                        backgroundColor: protonVpn.expanded ? widget.theme.colors.accent : widget.theme.colors.surface_alt
+                        backgroundColor: protonVpn.expanded ? widget.featureAccent : widget.theme.colors.surface_alt
                         foregroundColor: protonVpn.expanded ? widget.theme.colors.background : widget.theme.colors.foreground
                         onClicked: protonVpn.expanded = !protonVpn.expanded
                     }
@@ -536,7 +666,7 @@ PanelWindow {
                 Text {
                     visible: widget.page === "wifi" && widget.showConnectionProfiles && (widget.theme.network.profiles || []).length > 0
                     text: qsTranslate("Spectrum", "CONNECTION PROTOCOLS")
-                    color: widget.theme.colors.accent
+                    color: widget.featureAccent
                     font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize - 2; bold: true }
                 }
                 Text {
@@ -571,7 +701,7 @@ PanelWindow {
                         enabled: widget.theme.network.available
                         fontFamily: widget.theme.fontFamily
                         fontSize: widget.theme.fontSize - 1
-                        backgroundColor: widget.theme.network.wifi_enabled ? widget.theme.colors.accent : widget.theme.colors.surface_alt
+                        backgroundColor: widget.theme.network.wifi_enabled ? widget.featureAccent : widget.theme.colors.surface_alt
                         foregroundColor: widget.theme.network.wifi_enabled ? widget.theme.colors.background : widget.theme.colors.foreground
                         onClicked: widget.theme.runAction([widget.theme.backend("network-adapter"), "toggle"])
                     }
@@ -581,8 +711,8 @@ PanelWindow {
                     text: qsTranslate("Spectrum", "ETHERNET  ·  ") + widget.theme.network.ethernet.connection
                     Layout.fillWidth: true
                     elide: Text.ElideRight
-                    color: widget.theme.colors.accent
-                    font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize - 2; bold: true }
+                    color: widget.featureAccent
+                    font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize + 2; bold: true }
                 }
                 Text {
                     visible: widget.page === "wifi" && widget.theme.network.ethernet.connected
@@ -592,27 +722,19 @@ PanelWindow {
                     color: widget.theme.colors.muted
                     font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize - 2 }
                 }
-                Text {
-                    visible: widget.page === "wifi" && widget.theme.network.ethernet.connected
-                    text: "↓ " + widget.theme.network.ethernet.download + "    ↑ " + widget.theme.network.ethernet.upload
-                    color: widget.theme.colors.muted
-                    font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize - 2 }
-                }
-                Text {
-                    visible: widget.page === "wifi" && widget.theme.network.ethernet.connected
+                ConnectionMetrics {
+                    visible: widget.page === "wifi" && !!widget.theme.network.ethernet.connected
                     Layout.fillWidth: true
-                    text: qsTranslate("Spectrum", "IPv4  ") + widget.theme.network.ethernet.ipv4 + qsTranslate("Spectrum", "\nIPv6  ") + widget.theme.network.ethernet.ipv6 + qsTranslate("Spectrum", "\nGateway  ") + widget.theme.network.ethernet.gateway + qsTranslate("Spectrum", "\nPublic IP  ") + (widget.theme.network.public_ip || "—")
-                    wrapMode: Text.WrapAnywhere
-                    color: widget.theme.colors.muted
-                    font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize - 2 }
+                    connection: widget.theme.network.ethernet
+                    showPublicIp: true
                 }
                 Text {
                     visible: widget.page === "wifi"
                     text: qsTranslate("Spectrum", "WI-FI") + (widget.theme.network.wifi.connected ? "  ·  " + widget.theme.network.wifi.ssid : "")
                     Layout.fillWidth: true
                     elide: Text.ElideRight
-                    color: widget.theme.colors.accent
-                    font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize - 2; bold: true }
+                    color: widget.featureAccent
+                    font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize + 2; bold: true }
                 }
                 Text {
                     visible: widget.page === "wifi" && widget.theme.network.wifi.connected
@@ -622,26 +744,18 @@ PanelWindow {
                     color: widget.theme.colors.muted
                     font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize - 2 }
                 }
-                Text {
-                    visible: widget.page === "wifi" && widget.theme.network.wifi.connected
-                    text: "↓ " + widget.theme.network.wifi.download + "    ↑ " + widget.theme.network.wifi.upload
-                    color: widget.theme.colors.muted
-                    font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize - 2 }
-                }
-                Text {
-                    visible: widget.page === "wifi" && widget.theme.network.wifi.connected
+                ConnectionMetrics {
+                    visible: widget.page === "wifi" && !!widget.theme.network.wifi.connected
                     Layout.fillWidth: true
-                    text: qsTranslate("Spectrum", "IPv4  ") + widget.theme.network.wifi.ipv4 + qsTranslate("Spectrum", "\nIPv6  ") + widget.theme.network.wifi.ipv6 + qsTranslate("Spectrum", "\nGateway  ") + widget.theme.network.wifi.gateway + (widget.theme.network.ethernet.connected ? "" : qsTranslate("Spectrum", "\nPublic IP  ") + (widget.theme.network.public_ip || "—"))
-                    wrapMode: Text.WrapAnywhere
-                    color: widget.theme.colors.muted
-                    font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize - 2 }
+                    connection: widget.theme.network.wifi
+                    showPublicIp: !widget.theme.network.ethernet.connected
                 }
                 RowLayout {
                     visible: widget.page === "wifi"
                     Layout.fillWidth: true
                     Text {
                         text: qsTranslate("Spectrum", "NEARBY NETWORKS")
-                        color: widget.theme.colors.accent
+                        color: widget.featureAccent
                         font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize - 2; bold: true }
                     }
                     Item { Layout.fillWidth: true }
@@ -667,7 +781,7 @@ PanelWindow {
                             enabled: !modelData.active && !widget.theme.actionBusy
                             fontFamily: widget.theme.fontFamily
                             fontSize: widget.theme.fontSize - 1
-                            backgroundColor: modelData.active ? widget.theme.colors.accent : widget.theme.colors.surface_alt
+                            backgroundColor: modelData.active ? widget.featureAccent : widget.theme.colors.surface_alt
                             foregroundColor: modelData.active ? widget.theme.colors.background : widget.theme.colors.foreground
                             onClicked: {
                                 if (modelData.saved)
@@ -731,7 +845,7 @@ PanelWindow {
                         anchors.margins: 8
                         echoMode: TextInput.Password
                         color: widget.theme.colors.foreground
-                        selectionColor: widget.theme.colors.accent
+                        selectionColor: widget.featureAccent
                         font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize - 1 }
                         Keys.onReturnPressed: {
                             if (widget.theme.actionBusy || !text) return;
@@ -747,7 +861,7 @@ PanelWindow {
                     enabled: passwordInput.text.length > 0 && !widget.theme.actionBusy
                     fontFamily: widget.theme.fontFamily
                     fontSize: widget.theme.fontSize - 1
-                    backgroundColor: widget.theme.colors.accent
+                    backgroundColor: widget.featureAccent
                     foregroundColor: widget.theme.colors.background
                     onClicked: {
                         widget.theme.connectSecuredWifi(widget.pendingSsid, passwordInput.text);
@@ -823,8 +937,8 @@ PanelWindow {
                         spacing: 12
                         Text {
                             text: "󰁹  " + Math.round(widget.battery.percentage * 100) + "%"
-                            color: widget.theme.colors.foreground
-                            font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize + 15; bold: true }
+                            color: widget.featureAccent
+                            font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize + 24; bold: true }
                         }
                         Rectangle {
                             Layout.fillWidth: true
@@ -835,7 +949,7 @@ PanelWindow {
                                 width: parent.width * Math.max(0, Math.min(1, widget.battery.percentage))
                                 height: parent.height
                                 radius: parent.radius
-                                color: widget.theme.colors.accent
+                                color: widget.featureAccent
                             }
                         }
                         Text {
@@ -852,14 +966,14 @@ PanelWindow {
                         Text {
                             visible: widget.battery.healthSupported
                             text: qsTranslate("Spectrum", "Battery health  ") + Math.round(widget.battery.healthPercentage) + "%"
-                            color: widget.theme.colors.muted
-                            font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize - 1 }
+                            color: widget.theme.colors.accent_alt || widget.featureAccent
+                            font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize; weight: Font.DemiBold }
                         }
                         Text {
                             visible: widget.battery.changeRate > 0
                             text: qsTranslate("Spectrum", "Power rate  ") + widget.battery.changeRate.toFixed(1) + qsTranslate("Spectrum", " W")
-                            color: widget.theme.colors.muted
-                            font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize - 1 }
+                            color: widget.theme.colors.accent_alt || widget.featureAccent
+                            font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize; weight: Font.DemiBold }
                         }
                     }
                     ColumnLayout {
@@ -893,9 +1007,10 @@ PanelWindow {
                                     Layout.fillWidth: true
                                     horizontalAlignment: Text.AlignRight
                                     text: modelData.value || ""
+                                    textFormat: Text.PlainText
                                     elide: Text.ElideRight
-                                    color: widget.theme.colors.foreground
-                                    font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize }
+                                    color: widget.featureAccent
+                                    font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize + 2; weight: Font.DemiBold }
                                 }
                             }
                         }
@@ -903,7 +1018,7 @@ PanelWindow {
                     Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: widget.theme.colors.surface_alt }
                     Text {
                         text: qsTranslate("Spectrum", "POWER MODE")
-                        color: widget.theme.colors.accent
+                        color: widget.featureAccent
                         font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize - 2; bold: true }
                     }
                     RowLayout {
@@ -913,7 +1028,7 @@ PanelWindow {
                             enabled: widget.theme.performance.available && !widget.theme.performancePending && (widget.theme.performance.modes || []).includes("balanced")
                             fontFamily: widget.theme.fontFamily
                             fontSize: widget.theme.fontSize
-                            backgroundColor: widget.theme.performance.mode === "balanced" ? widget.theme.colors.accent : widget.theme.colors.surface_alt
+                            backgroundColor: widget.theme.performance.mode === "balanced" ? widget.featureAccent : widget.theme.colors.surface_alt
                             foregroundColor: widget.theme.performance.mode === "balanced" ? widget.theme.colors.background : widget.theme.colors.foreground
                             onClicked: widget.theme.setPerformanceMode("balanced")
                         }
@@ -922,7 +1037,7 @@ PanelWindow {
                             enabled: widget.theme.performance.available && !widget.theme.performancePending && (widget.theme.performance.modes || []).includes("performance")
                             fontFamily: widget.theme.fontFamily
                             fontSize: widget.theme.fontSize
-                            backgroundColor: widget.theme.performance.mode === "performance" ? widget.theme.colors.accent : widget.theme.colors.surface_alt
+                            backgroundColor: widget.theme.performance.mode === "performance" ? widget.featureAccent : widget.theme.colors.surface_alt
                             foregroundColor: widget.theme.performance.mode === "performance" ? widget.theme.colors.background : widget.theme.colors.foreground
                             onClicked: widget.theme.setPerformanceMode("performance")
                         }
@@ -933,7 +1048,7 @@ PanelWindow {
                         enabled: widget.theme.performance.available && !widget.theme.performancePending && (widget.theme.performance.modes || []).includes("power-saver")
                         fontFamily: widget.theme.fontFamily
                         fontSize: widget.theme.fontSize
-                        backgroundColor: widget.theme.performance.mode === "power-saver" ? widget.theme.colors.accent : widget.theme.colors.surface_alt
+                        backgroundColor: widget.theme.performance.mode === "power-saver" ? widget.featureAccent : widget.theme.colors.surface_alt
                         foregroundColor: widget.theme.performance.mode === "power-saver" ? widget.theme.colors.background : widget.theme.colors.foreground
                         onClicked: widget.theme.setPerformanceMode("power-saver")
                     }

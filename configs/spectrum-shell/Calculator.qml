@@ -2,10 +2,12 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: calculator
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(calculator.theme.colors, "calculator")
     required property string backendDir
     signal closeRequested()
     property string result: ""
@@ -245,7 +247,7 @@ ColumnLayout {
             selectByMouse: true
             verticalAlignment: TextInput.AlignVCenter
             color: calculator.theme.colors.foreground
-            selectionColor: calculator.theme.colors.accent
+            selectionColor: calculator.featureAccent
             font { family: calculator.theme.fontFamily; pixelSize: calculator.theme.fontSize }
             Accessible.name: qsTranslate("Spectrum", "Calculation")
             Keys.onReturnPressed: calculator.evaluate()
@@ -264,8 +266,8 @@ ColumnLayout {
         text: (calculator.result || "0") + (calculator.resultUnit ? " " + calculator.resultUnit : "")
         horizontalAlignment: Text.AlignRight
         wrapMode: Text.WrapAnywhere
-        color: calculator.theme.colors.accent
-        font { family: calculator.theme.fontFamily; pixelSize: calculator.theme.fontSize + 14; bold: true }
+        color: calculator.featureAccent
+        font { family: calculator.theme.fontFamily; pixelSize: calculator.theme.fontSize + 22; bold: true }
         Accessible.name: qsTranslate("Spectrum", "Result ") + text
     }
     Text {
@@ -292,7 +294,7 @@ ColumnLayout {
                 enabled: !calculator.busy && (!["Ans", "Copy"].includes(modelData) || calculator.result.length > 0)
                 fontFamily: calculator.theme.fontFamily
                 fontSize: calculator.theme.fontSize
-                backgroundColor: modelData === "=" ? calculator.theme.colors.accent : calculator.theme.colors.surface_alt
+                backgroundColor: modelData === "=" ? calculator.featureAccent : calculator.theme.colors.surface_alt
                 foregroundColor: modelData === "=" ? calculator.theme.colors.background : calculator.theme.colors.foreground
                 onClicked: calculator.press(modelData)
             }
@@ -310,7 +312,7 @@ ColumnLayout {
                 enabled: !calculator.busy
                 fontFamily: calculator.theme.fontFamily
                 fontSize: calculator.theme.fontSize
-                backgroundColor: calculator.advancedPage === modelData ? calculator.theme.colors.accent : calculator.theme.colors.surface_alt
+                backgroundColor: calculator.advancedPage === modelData ? calculator.featureAccent : calculator.theme.colors.surface_alt
                 foregroundColor: calculator.advancedPage === modelData ? calculator.theme.colors.background : calculator.theme.colors.foreground
                 onClicked: { calculator.advancedPage = modelData; calculator.activate(); }
             }
@@ -350,7 +352,7 @@ ColumnLayout {
                 activeFocusOnTab: true
                 verticalAlignment: TextInput.AlignVCenter
                 color: calculator.theme.colors.foreground
-                selectionColor: calculator.theme.colors.accent
+                selectionColor: calculator.featureAccent
                 font { family: calculator.theme.fontFamily; pixelSize: calculator.theme.fontSize }
                 Accessible.name: qsTranslate("Spectrum", "Value to convert")
                 Keys.onReturnPressed: calculator.convert()
@@ -465,7 +467,7 @@ ColumnLayout {
                 text: calculator.conversionBusy ? "…" : (calculator.conversionResult || "—")
                     + (calculator.conversionResultUnit ? " " + calculator.conversionResultUnit : "")
                 wrapMode: TextEdit.WrapAnywhere
-                color: calculator.theme.colors.accent
+                color: calculator.featureAccent
                 font { family: calculator.theme.fontFamily; pixelSize: calculator.theme.fontSize + 7; bold: true }
                 Accessible.name: qsTranslate("Spectrum", "Result ") + text
             }
@@ -475,7 +477,7 @@ ColumnLayout {
                 enabled: !calculator.conversionBusy && calculator.conversionResult.length > 0
                 fontFamily: calculator.theme.fontFamily
                 fontSize: calculator.theme.fontSize
-                backgroundColor: calculator.theme.colors.accent
+                backgroundColor: calculator.featureAccent
                 foregroundColor: calculator.theme.colors.background
                 onClicked: calculator.press("Copy")
             }
@@ -527,7 +529,7 @@ ColumnLayout {
                     enabled: !calculator.busy
                     fontFamily: calculator.theme.fontFamily
                     fontSize: calculator.theme.fontSize
-                    backgroundColor: modelData === "=" ? calculator.theme.colors.accent : calculator.theme.colors.surface_alt
+                    backgroundColor: modelData === "=" ? calculator.featureAccent : calculator.theme.colors.surface_alt
                     foregroundColor: modelData === "=" ? calculator.theme.colors.background : calculator.theme.colors.foreground
                     onClicked: calculator.press(modelData)
                 }

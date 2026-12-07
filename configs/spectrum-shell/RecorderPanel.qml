@@ -4,6 +4,7 @@ import QtQuick.Controls as Controls
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
+import "ShellPalette.js" as ShellPalette
 
 PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
@@ -11,19 +12,22 @@ PanelWindow {
     id: panel
     required property var targetScreen
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(panel.theme.colors, "recorder")
     readonly property rect panelGeometry: Qt.rect(card.x, card.y, card.width, card.height)
     required property string backendDir
     required property var recording
     property int topInset: 8
     property int leftInset: 0
     property bool expanded: false
-    property string recordingFormat: "mp4"
-    property string videoQuality: "balanced"
-    property string frameRate: "auto"
-    property string audioBitrate: "192"
-    property string audioSource: "none"
+    readonly property string captureTarget: recording.options?.captureTarget || "monitor"
+    readonly property string recordingFormat: recording.options?.recordingFormat || "mp4"
+    readonly property string videoQuality: recording.options?.videoQuality || "balanced"
+    readonly property string frameRate: recording.options?.frameRate || "auto"
+    readonly property string audioBitrate: recording.options?.audioBitrate || "192"
+    readonly property string audioSource: recording.options?.audioSource || "none"
+    readonly property bool busy: recorderAction.running || captureDelay.running
     property var audio: ({ sinks: [], sources: [] })
-    property string pendingMode: ""
+    property string pendingAction: ""
     property string actionError: ""
     signal recordingRefreshRequested()
 
@@ -44,15 +48,27 @@ PanelWindow {
     WlrLayershell.keyboardFocus: panelFocus.mode
     ShellFocus { id: panelFocus; window: panel; enabled: expanded }
 
-    function select(mode): void {
+    function setOption(key, value): void {
+        runAction([backendDir + "/recorder-menu", "--set", key, value]);
+    }
+
+    function beginCapture(action): void {
         if (recorderAction.running) {
             actionError = "Finish or cancel the current selection with Esc first.";
             return;
         }
+        if (captureDelay.running) {
+            captureDelay.stop();
+            return;
+        }
         actionError = "";
-        pendingMode = mode;
-        expanded = false;
-        captureDelay.restart();
+        if (expanded && !recording.active) {
+            pendingAction = action;
+            expanded = false;
+            captureDelay.restart();
+        } else {
+            runAction([backendDir + "/recorder-menu", action]);
+        }
     }
 
     onExpandedChanged: {
@@ -92,7 +108,7 @@ PanelWindow {
     Timer {
         id: captureDelay
         interval: 370
-        onTriggered: panel.runAction([panel.backendDir + "/recorder-menu", "--start", panel.pendingMode, panel.audioSource, panel.recordingFormat, panel.videoQuality, panel.frameRate, panel.audioBitrate])
+        onTriggered: panel.runAction([panel.backendDir + "/recorder-menu", panel.pendingAction])
     }
 
     MouseArea {
@@ -154,7 +170,7 @@ PanelWindow {
             Text {
                 Layout.fillWidth: true
                 text: panel.recording.active ? qsTranslate("Spectrum", "Recording in progress") : qsTranslate("Spectrum", "Choose what to record and where to capture audio.")
-                color: panel.recording.active ? panel.theme.colors.accent : panel.theme.colors.muted
+                color: panel.recording.active ? panel.featureAccent : panel.theme.colors.muted
                 font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize + 1 }
             }
 
@@ -163,13 +179,13 @@ PanelWindow {
                 visible: panel.actionError !== ""
                 text: qsTranslate("Spectrum", panel.actionError)
                 wrapMode: Text.Wrap
-                color: panel.theme.colors.accent
+                color: panel.featureAccent
                 font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize }
             }
 
             Text {
                 text: qsTranslate("Spectrum", "VIDEO SOURCE")
-                color: panel.theme.colors.accent
+                color: panel.featureAccent
                 font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize; bold: true }
             }
             RowLayout {
@@ -183,14 +199,15 @@ PanelWindow {
                     ]
                     ShellButton {
                         required property var modelData
+                        objectName: "screen-record-target-" + modelData.mode
                         Layout.fillWidth: true
-                        enabled: !panel.recording.active
+                        enabled: !panel.recording.active && !panel.busy
                         label: modelData.label
                         fontFamily: panel.theme.fontFamily
                         fontSize: panel.theme.fontSize
-                        backgroundColor: panel.theme.colors.accent
-                        foregroundColor: panel.theme.colors.background
-                        onClicked: panel.select(modelData.mode)
+                        backgroundColor: panel.captureTarget === modelData.mode ? panel.featureAccent : panel.theme.colors.surface_alt
+                        foregroundColor: panel.captureTarget === modelData.mode ? panel.theme.colors.background : panel.theme.colors.foreground
+                        onClicked: panel.setOption("captureTarget", modelData.mode)
                     }
                 }
             }
@@ -202,15 +219,7 @@ PanelWindow {
                 contentWidth: width
                 contentHeight: devices.implicitHeight
                 boundsBehavior: Flickable.StopAtBounds
-                Controls.ScrollBar.vertical: Controls.ScrollBar {
-                    policy: Controls.ScrollBar.AsNeeded
-                    contentItem: Rectangle {
-                        implicitWidth: 4
-                        radius: 2
-                        color: panel.theme.colors.accent
-                        opacity: 0.65
-                    }
-                }
+                Controls.ScrollBar.vertical: ThinScrollBar { thumbColor: panel.theme.colors.muted }
 
                 ColumnLayout {
                     id: devices
@@ -228,10 +237,10 @@ PanelWindow {
                             required property var modelData
                             Layout.fillWidth: true
                             spacing: 6
-                            enabled: !panel.recording.active && (modelData.key !== "audioBitrate" || panel.audioSource !== "none")
+                            enabled: !panel.recording.active && !panel.busy && (modelData.key !== "audioBitrate" || panel.audioSource !== "none")
                             Text {
                                 text: optionRow.modelData.title
-                                color: panel.theme.colors.accent
+                                color: panel.featureAccent
                                 font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize; bold: true }
                             }
                             RowLayout {
@@ -245,9 +254,9 @@ PanelWindow {
                                         label: modelData.label
                                         fontFamily: panel.theme.fontFamily
                                         fontSize: panel.theme.fontSize
-                                        backgroundColor: panel[optionRow.modelData.key] === modelData.value ? panel.theme.colors.accent : panel.theme.colors.surface_alt
+                                        backgroundColor: panel[optionRow.modelData.key] === modelData.value ? panel.featureAccent : panel.theme.colors.surface_alt
                                         foregroundColor: panel[optionRow.modelData.key] === modelData.value ? panel.theme.colors.background : panel.theme.colors.foreground
-                                        onClicked: panel[optionRow.modelData.key] = modelData.value
+                                        onClicked: panel.setOption(optionRow.modelData.key, modelData.value)
                                     }
                                 }
                             }
@@ -262,24 +271,18 @@ PanelWindow {
                     }
                     Text {
                         text: qsTranslate("Spectrum", "AUDIO SOURCE")
-                        color: panel.theme.colors.accent
+                        color: panel.featureAccent
                         font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize; bold: true }
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        text: qsTranslate("Spectrum", "Choose one source for this recording.")
-                        color: panel.theme.colors.muted
-                        font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize - 1 }
                     }
                     ShellButton {
                         Layout.fillWidth: true
                         label: qsTranslate("Spectrum", "No audio")
                         fontFamily: panel.theme.fontFamily
                         fontSize: panel.theme.fontSize
-                        backgroundColor: panel.audioSource === "none" ? panel.theme.colors.accent : panel.theme.colors.surface_alt
+                        backgroundColor: panel.audioSource === "none" ? panel.featureAccent : panel.theme.colors.surface_alt
                         foregroundColor: panel.audioSource === "none" ? panel.theme.colors.background : panel.theme.colors.foreground
-                        enabled: !panel.recording.active
-                        onClicked: panel.audioSource = "none"
+                        enabled: !panel.recording.active && !panel.busy
+                        onClicked: panel.setOption("audioSource", "none")
                     }
 
                     Text {
@@ -295,10 +298,10 @@ PanelWindow {
                             label: modelData.label + (modelData.default ? qsTranslate("Spectrum", " · default") : "")
                             fontFamily: panel.theme.fontFamily
                             fontSize: panel.theme.fontSize
-                            backgroundColor: panel.audioSource === modelData.name + ".monitor" ? panel.theme.colors.accent : panel.theme.colors.surface_alt
+                            backgroundColor: panel.audioSource === modelData.name + ".monitor" ? panel.featureAccent : panel.theme.colors.surface_alt
                             foregroundColor: panel.audioSource === modelData.name + ".monitor" ? panel.theme.colors.background : panel.theme.colors.foreground
-                            enabled: !panel.recording.active
-                            onClicked: panel.audioSource = modelData.name + ".monitor"
+                            enabled: !panel.recording.active && !panel.busy
+                            onClicked: panel.setOption("audioSource", modelData.name + ".monitor")
                         }
                     }
                     Text {
@@ -314,10 +317,10 @@ PanelWindow {
                             label: modelData.label + (modelData.default ? qsTranslate("Spectrum", " · default") : "")
                             fontFamily: panel.theme.fontFamily
                             fontSize: panel.theme.fontSize
-                            backgroundColor: panel.audioSource === modelData.name ? panel.theme.colors.accent : panel.theme.colors.surface_alt
+                            backgroundColor: panel.audioSource === modelData.name ? panel.featureAccent : panel.theme.colors.surface_alt
                             foregroundColor: panel.audioSource === modelData.name ? panel.theme.colors.background : panel.theme.colors.foreground
-                            enabled: !panel.recording.active
-                            onClicked: panel.audioSource = modelData.name
+                            enabled: !panel.recording.active && !panel.busy
+                            onClicked: panel.setOption("audioSource", modelData.name)
                         }
                     }
                 }
@@ -327,19 +330,22 @@ PanelWindow {
                 Layout.fillWidth: true
                 ShellButton {
                     Layout.fillWidth: true
-                    label: panel.recording.active ? qsTranslate("Spectrum", "Stop and save recording") : qsTranslate("Spectrum", "Open recordings folder")
+                    enabled: !panel.busy
+                    objectName: "screen-record-start-stop"
+                    label: panel.recording.active ? qsTranslate("Spectrum", "Stop and save recording") : qsTranslate("Spectrum", "Start recording")
                     fontFamily: panel.theme.fontFamily
                     fontSize: panel.theme.fontSize
-                    backgroundColor: panel.recording.active ? panel.theme.colors.accent : panel.theme.colors.surface_alt
-                    foregroundColor: panel.recording.active ? panel.theme.colors.background : panel.theme.colors.foreground
-                    onClicked: {
-                        if (panel.recording.active) {
-                            panel.runAction([panel.backendDir + "/recorder-menu", "--stop"]);
-                        } else {
-                            panel.actionError = "";
-                            Quickshell.execDetached([panel.backendDir + "/recorder-menu", "--open"]);
-                        }
-                    }
+                    backgroundColor: panel.featureAccent
+                    foregroundColor: panel.theme.colors.background
+                    onClicked: panel.beginCapture(panel.recording.active ? "--stop" : "--start-saved")
+                }
+                ShellButton {
+                    label: qsTranslate("Spectrum", "Open folder")
+                    fontFamily: panel.theme.fontFamily
+                    fontSize: panel.theme.fontSize
+                    backgroundColor: panel.theme.colors.surface_alt
+                    foregroundColor: panel.theme.colors.foreground
+                    onClicked: Quickshell.execDetached([panel.backendDir + "/recorder-menu", "--open"])
                 }
             }
         }

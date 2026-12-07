@@ -2,10 +2,12 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell.Io
 import Spectrum.I18n 1.0
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: content
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(content.theme.colors, "time")
     property bool active: false
     property var settings: ({ available: false, timezones: [], locales: [] })
     property string error: ""
@@ -203,12 +205,20 @@ ColumnLayout {
         Label { visible: choices.count === 0; text: qsTranslate("Spectrum", "No matching results"); color: content.theme.colors.muted }
     }
 
-    Label { text: content.now.toLocaleString(Qt.locale(Translator.region), "ddd d MMM yyyy  HH:mm:ss"); font.bold: true }
+    Label { text: content.now.toLocaleTimeString(Qt.locale(Translator.region), "HH:mm"); font.pixelSize: content.theme.fontSize + 26; font.bold: true; color: content.featureAccent }
+    Label { text: content.now.toLocaleDateString(Qt.locale(Translator.region), "ddd d MMM yyyy"); color: content.theme.colors.accent_alt || content.featureAccent; font.pixelSize: content.theme.fontSize + 2; font.weight: Font.DemiBold }
     Label {
-        text: content.settings.available ? (content.settings.timezone || "") + "\n" +
+        visible: content.settings.available && !!content.settings.timezone
+        text: content.settings.timezone || ""
+        color: content.featureAccent
+        font.pixelSize: content.theme.fontSize + 2
+        font.weight: Font.DemiBold
+    }
+    Label {
+        text: content.settings.available ?
             (content.settings.ntp ? (content.settings.synchronized ? qsTranslate("Spectrum", "Automatic time · synchronized") : qsTranslate("Spectrum", "Automatic time · waiting for synchronization")) : qsTranslate("Spectrum", "Manual time")) :
             (content.settings.error || qsTranslate("Spectrum", "Reading time settings…"))
-        color: content.theme.colors.accent
+        color: content.theme.colors.muted
     }
     RowLayout {
         Layout.fillWidth: true
@@ -221,8 +231,7 @@ ColumnLayout {
         Button { label: qsTranslate("Spectrum", "Refresh"); enabled: !content.busy; onClicked: content.refresh() }
     }
 
-    Label { text: qsTranslate("Spectrum", "TIME ZONE"); font.bold: true }
-    Label { text: qsTranslate("Spectrum", "Automatic time synchronizes the clock. Your time zone is set separately."); color: content.theme.colors.muted; font.pixelSize: content.theme.fontSize - 2 }
+    Label { text: qsTranslate("Spectrum", "TIME ZONE"); font.bold: true; color: content.featureAccent }
     Button {
         objectName: "detect-timezone"
         Layout.fillWidth: true
@@ -240,7 +249,7 @@ ColumnLayout {
         Button { label: qsTranslate("Spectrum", "Apply"); enabled: !!content.selectedZone && !content.busy; onClicked: content.apply(["timezone", content.selectedZone]) }
     }
     Selector { kind: "timezone" }
-    Label { text: qsTranslate("Spectrum", "LANGUAGE & REGION"); font.bold: true }
+    Label { text: qsTranslate("Spectrum", "LANGUAGE & REGION"); font.bold: true; color: content.featureAccent }
     Label { text: qsTranslate("Spectrum", "Spectrum interface language"); font.bold: true }
     Button {
         objectName: "interface-language"
@@ -271,7 +280,7 @@ ColumnLayout {
     }
     Label { text: qsTranslate("Spectrum", "System language and regional formats apply to applications after signing out. Spectrum follows the system language when Follow system is selected."); color: content.theme.colors.muted; font.pixelSize: content.theme.fontSize - 2 }
 
-    Label { text: qsTranslate("Spectrum", "NTP SERVERS"); font.bold: true }
+    Label { text: qsTranslate("Spectrum", "NTP SERVERS"); font.bold: true; color: content.featureAccent }
     Label {
         text: content.settings.server ? qsTranslate("Spectrum", "Connected to %1").arg(content.settings.server) + (content.settings.server_address ? " · " + content.settings.server_address : "") : qsTranslate("Spectrum", "No active server")
         color: content.theme.colors.muted
@@ -290,11 +299,11 @@ ColumnLayout {
     }
     Label { visible: !!content.settings.fallback_servers; text: qsTranslate("Spectrum", "Fallback: %1").arg(content.settings.fallback_servers || ""); color: content.theme.colors.muted; font.pixelSize: content.theme.fontSize - 2 }
 
-    Label { visible: !content.settings.ntp && content.settings.available; text: qsTranslate("Spectrum", "MANUAL DATE & TIME"); font.bold: true }
+    Label { visible: !content.settings.ntp && content.settings.available; text: qsTranslate("Spectrum", "MANUAL DATE & TIME"); font.bold: true; color: content.featureAccent }
     Input { id: manual; visible: !content.settings.ntp && content.settings.available; placeholder: "YYYY-MM-DD HH:MM:SS" }
     Button { visible: !content.settings.ntp && content.settings.available; Layout.fillWidth: true; label: qsTranslate("Spectrum", "Set date and time"); onClicked: content.apply(["time", manual.text]) }
     Label { text: qsTranslate("Spectrum", "Hardware clock: %1").arg(content.settings.local_rtc ? qsTranslate("Spectrum", "local time") : "UTC"); color: content.theme.colors.muted; font.pixelSize: content.theme.fontSize - 2 }
-    Label { visible: content.busy; text: detection.running ? qsTranslate("Spectrum", "Detecting time zone…") : qsTranslate("Spectrum", "Applying settings…"); color: content.theme.colors.accent }
-    Label { objectName: "time-region-message"; visible: !!content.message && !content.error; text: qsTranslate("Spectrum", content.message); color: content.theme.colors.accent; font.pixelSize: content.theme.fontSize - 1 }
+    Label { visible: content.busy; text: detection.running ? qsTranslate("Spectrum", "Detecting time zone…") : qsTranslate("Spectrum", "Applying settings…"); color: content.featureAccent }
+    Label { objectName: "time-region-message"; visible: !!content.message && !content.error; text: qsTranslate("Spectrum", content.message); color: content.featureAccent; font.pixelSize: content.theme.fontSize - 1 }
     Label { visible: !!content.error; text: qsTranslate("Spectrum", content.error); color: content.theme.colors.error || "#ff8c9a"; font.pixelSize: content.theme.fontSize - 1 }
 }

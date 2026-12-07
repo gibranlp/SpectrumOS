@@ -1,10 +1,12 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: timer
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(timer.theme.colors, "timer")
     required property var controller
     property bool stopwatch: false
     spacing: 16
@@ -18,7 +20,7 @@ ColumnLayout {
                 label: modelData
                 fontFamily: timer.theme.fontFamily
                 fontSize: timer.theme.fontSize
-                backgroundColor: timer.stopwatch === (index === 1) ? timer.theme.colors.accent : timer.theme.colors.surface_alt
+                backgroundColor: timer.stopwatch === (index === 1) ? timer.featureAccent : timer.theme.colors.surface_alt
                 foregroundColor: timer.stopwatch === (index === 1) ? timer.theme.colors.background : timer.theme.colors.foreground
                 onClicked: timer.stopwatch = index === 1
             }
@@ -28,7 +30,7 @@ ColumnLayout {
         Layout.fillWidth: true
         horizontalAlignment: Text.AlignHCenter
         text: timer.controller.format(timer.stopwatch ? timer.controller.stopwatchMs : Math.ceil(timer.controller.countdownMs / 1000) * 1000, timer.stopwatch)
-        color: timer.theme.colors.accent
+        color: timer.featureAccent
         font { family: timer.theme.fontFamily; pixelSize: timer.stopwatch ? 58 : 72; bold: true }
         fontSizeMode: Text.Fit
         minimumPixelSize: 28
@@ -38,7 +40,7 @@ ColumnLayout {
         visible: !timer.stopwatch && timer.controller.countdownFinished
         horizontalAlignment: Text.AlignHCenter
         text: qsTranslate("Spectrum", "Time’s up!")
-        color: timer.theme.colors.accent
+        color: timer.featureAccent
         font { family: timer.theme.fontFamily; pixelSize: timer.theme.fontSize + 3; bold: true }
     }
     RowLayout {
@@ -59,21 +61,21 @@ ColumnLayout {
                 Controls.SpinBox {
                     id: duration
                     implicitWidth: 110
-                    implicitHeight: 36
+                    implicitHeight: 44
                     from: 0
                     to: parent.modelData.max
                     value: Math.floor(timer.controller.durationSeconds / parent.modelData.factor) % (parent.modelData.factor === 3600 ? 100 : 60)
                     enabled: !timer.controller.countdownRunning
                     editable: true
                     Accessible.name: parent.modelData.label
-                    font { family: timer.theme.fontFamily; pixelSize: timer.theme.fontSize }
+                    font { family: timer.theme.fontFamily; pixelSize: timer.theme.fontSize + 6; bold: true }
                     palette.base: timer.theme.colors.surface_alt
                     palette.button: timer.theme.colors.surface_alt
                     palette.text: timer.theme.colors.foreground
                     palette.buttonText: timer.theme.colors.foreground
-                    palette.highlight: timer.theme.colors.accent
+                    palette.highlight: timer.featureAccent
                     palette.highlightedText: timer.theme.colors.background
-                    background: Rectangle { radius: 6; color: timer.theme.colors.surface_alt; border.color: duration.activeFocus ? timer.theme.colors.accent : timer.theme.colors.muted }
+                    background: Rectangle { radius: 6; color: timer.theme.colors.surface_alt; border.color: duration.activeFocus ? timer.featureAccent : timer.theme.colors.muted }
                     onValueModified: {
                         const factor = parent.modelData.factor;
                         const old = Math.floor(timer.controller.durationSeconds / factor) % (factor === 3600 ? 100 : 60);
@@ -91,7 +93,7 @@ ColumnLayout {
             enabled: timer.stopwatch || running || timer.controller.durationSeconds > 0
             fontFamily: timer.theme.fontFamily
             fontSize: timer.theme.fontSize + 2
-            backgroundColor: timer.theme.colors.accent
+            backgroundColor: timer.featureAccent
             foregroundColor: timer.theme.colors.background
             onClicked: {
                 if (timer.stopwatch) {
@@ -135,6 +137,6 @@ ColumnLayout {
             font { family: timer.theme.fontFamily; pixelSize: timer.theme.fontSize }
             horizontalAlignment: Text.AlignHCenter
         }
-        Controls.ScrollBar.vertical: Controls.ScrollBar {}
+        Controls.ScrollBar.vertical: ThinScrollBar { thumbColor: timer.theme.colors.muted }
     }
 }

@@ -28,6 +28,7 @@ Column {
 
     property alias exposeLogin: loginButton
     property alias username: username.text
+    readonly property real usernameHeight: usernameField.height
     property bool authenticationBusy: false
     property string authenticationMessage: ""
     readonly property bool locked: lockout.locked
@@ -66,8 +67,8 @@ Column {
     Item {
         id: usernameField
 
-        height: root.font.pointSize * 4.5
-        width: parent.width * 0.84
+        height: Math.max(46, username.implicitHeight)
+        width: parent.width
         anchors.horizontalCenter: parent.horizontalCenter
 
         ComboBox {
@@ -203,18 +204,24 @@ Column {
             objectName: "login-username"
             enabled: !inputContainer.authenticationBusy
             text: config.ForceLastUser == "true" ? selectUser.currentText : null
-            font.capitalization: Font.Capitalize
+            font.pixelSize: Math.max(28, Math.min(40, Math.round(root.font.pointSize * 4 / 3 * 2.2)))
+            font.bold: true
+            color: root.palette.highlight
             anchors.centerIn: parent
-            height: root.font.pointSize * 3
+            height: parent.height
             width: parent.width
+            leftPadding: selectUser.width
+            rightPadding: selectUser.width
+            topPadding: 0
+            bottomPadding: 0
             placeholderText: config.TranslateUsernamePlaceholder || textConstants.userName
             selectByMouse: true
             horizontalAlignment: TextInput.AlignHCenter
             renderType: Text.QtRendering
             background: Rectangle {
                 color: "transparent"
-                border.color: root.palette.text
-                border.width: parent.activeFocus ? 2 : 1
+                border.color: root.palette.highlight
+                border.width: parent.activeFocus ? 1 : 0
                 radius: config.RoundCorners || 0
             }
             Keys.onReturnPressed: inputContainer.submit()
@@ -239,11 +246,16 @@ Column {
 
     }
 
+    Item {
+        width: 1
+        height: 8
+    }
+
     // PASSWORD INPUT
     Item {
         id: passwordField
-        height: root.font.pointSize * 4.5
-        width: parent.width * 0.84
+        height: 60
+        width: parent.width
         anchors.horizontalCenter: parent.horizontalCenter
 
         TextField {
@@ -251,190 +263,36 @@ Column {
             objectName: "login-password"
             enabled: !inputContainer.authenticationBusy && !inputContainer.locked
             anchors.centerIn: parent
-            height: root.font.pointSize * 3
+            height: parent.height
             width: parent.width
             focus: config.ForcePasswordFocus == "true" ? true : false
             selectByMouse: true
-            echoMode: revealSecret.checked ? TextInput.Normal : TextInput.Password
-            placeholderText: config.TranslatePasswordPlaceholder || textConstants.password
+            echoMode: TextInput.Password
+            placeholderText: config.TranslatePasswordPlaceholder || qsTr("Enter your password")
+            placeholderTextColor: root.palette.text
+            font.pixelSize: length > 0 || inputMethodComposing ? 32 : Math.round(root.font.pointSize * 4 / 3)
+            font.bold: length > 0 || inputMethodComposing
+            color: root.palette.highlight
             horizontalAlignment: TextInput.AlignHCenter
             passwordCharacter: "•"
-            passwordMaskDelay: config.ForceHideCompletePassword == "true" ? undefined : 1000
+            passwordMaskDelay: 0
             renderType: Text.QtRendering
             background: Rectangle {
-                color: "transparent"
-                border.color: root.palette.text
-                border.width: parent.activeFocus ? 2 : 1
-                radius: config.RoundCorners || 0
+                color: colors.surface || root.palette.window
+                border.color: root.palette.highlight
+                border.width: 2
+                radius: 16
             }
             Keys.onReturnPressed: inputContainer.submit()
-            KeyNavigation.down: revealSecret
-        }
-
-        states: [
-            State {
-                name: "focused"
-                when: password.activeFocus
-                PropertyChanges {
-                    target: password.background
-                    border.color: root.palette.highlight
-                }
-                PropertyChanges {
-                    target: password
-                    color: root.palette.highlight
-                }
-            }
-        ]
-
-        transitions: [
-            Transition {
-                PropertyAnimation {
-                    properties: "color, border.color"
-                    duration: 150
-                }
-            }
-        ]
-    }
-
-    // SHOW/HIDE PASS
-    Item {
-        id: secretCheckBox
-        height: root.font.pointSize * 4.8
-        width: parent.width * 0.84
-        anchors.horizontalCenter: parent.horizontalCenter
-
-        CheckBox {
-            id: revealSecret
-            width: parent.width
-            hoverEnabled: true
-
-            indicator: Rectangle {
-                id: indicator
-                anchors.left: parent.left
-                anchors.top: parent.top
-                anchors.topMargin: 3
-                anchors.leftMargin: 4
-                implicitHeight: root.font.pointSize
-                implicitWidth: root.font.pointSize
-                color: "transparent"
-                border.color: root.palette.text
-                border.width: parent.visualFocus ? 2 : 1
-                Rectangle {
-                    id: dot
-                    anchors.centerIn: parent
-                    implicitHeight: parent.width - 6
-                    implicitWidth: parent.width - 6
-                    color: root.palette.text
-                    opacity: revealSecret.checked ? 1 : 0
-                }
-            }
-
-            contentItem: Text {
-                id: indicatorLabel
-                text: config.TranslateShowPassword || "Show Password"
-                anchors.verticalCenter: indicator.verticalCenter
-                anchors.verticalCenterOffset: 0
-                horizontalAlignment: Text.AlignLeft
-                anchors.left: indicator.right
-                anchors.leftMargin: indicator.width / 2
-                font.pointSize: root.font.pointSize * 0.8
-                color: root.palette.text
-            }
-
-            Keys.onReturnPressed: toggle()
             KeyNavigation.down: loginButton
-
-            background: Rectangle {
-                color: "transparent"
-                border.width: parent.visualFocus ? 1 : 0
-                border.color: parent.visualFocus ? root.palette.text : "transparent"
-                height: parent.visualFocus ? 2 : 0
-                width: (indicator.width + indicatorLabel.contentWidth + indicatorLabel.anchors.leftMargin + 2)
-                anchors.top: indicatorLabel.bottom
-                anchors.left: parent.left
-                anchors.leftMargin: 3
-                anchors.topMargin: 8
-            }
         }
-
-        states: [
-            State {
-                name: "pressed"
-                when: revealSecret.down
-                PropertyChanges {
-                    target: revealSecret.contentItem
-                    color: Qt.darker(root.palette.highlight, 1.1)
-                }
-                PropertyChanges {
-                    target: dot
-                    color: Qt.darker(root.palette.highlight, 1.1)
-                }
-                PropertyChanges {
-                    target: indicator
-                    border.color: Qt.darker(root.palette.highlight, 1.1)
-                }
-                PropertyChanges {
-                    target: revealSecret.background
-                    border.color: Qt.darker(root.palette.highlight, 1.1)
-                }
-            },
-            State {
-                name: "hovered"
-                when: revealSecret.hovered
-                PropertyChanges {
-                    target: indicatorLabel
-                    color: Qt.lighter(root.palette.highlight, 1.1)
-                }
-                PropertyChanges {
-                    target: indicator
-                    border.color: Qt.lighter(root.palette.highlight, 1.1)
-                }
-                PropertyChanges {
-                    target: dot
-                    color: Qt.lighter(root.palette.highlight, 1.1)
-                }
-                PropertyChanges {
-                    target: revealSecret.background
-                    border.color: Qt.lighter(root.palette.highlight, 1.1)
-                }
-            },
-            State {
-                name: "focused"
-                when: revealSecret.visualFocus
-                PropertyChanges {
-                    target: indicatorLabel
-                    color: root.palette.highlight
-                }
-                PropertyChanges {
-                    target: indicator
-                    border.color: root.palette.highlight
-                }
-                PropertyChanges {
-                    target: dot
-                    color: root.palette.highlight
-                }
-                PropertyChanges {
-                    target: revealSecret.background
-                    border.color: root.palette.highlight
-                }
-            }
-        ]
-
-        transitions: [
-            Transition {
-                PropertyAnimation {
-                    properties: "color, border.color, opacity"
-                    duration: 150
-                }
-            }
-        ]
 
     }
 
     Item {
         id: feedback
         height: Math.max(root.font.pointSize * 1.4, feedbackText.implicitHeight + root.font.pointSize * 0.4)
-        width: parent.width * 0.84
+        width: parent.width
         anchors.horizontalCenter: parent.horizontalCenter
         Label {
             id: feedbackText
@@ -459,7 +317,7 @@ Column {
     Item {
         id: login
         height: root.font.pointSize * 3
-        width: parent.width * 0.84
+        width: parent.width
         anchors.horizontalCenter: parent.horizontalCenter
 
         Button {

@@ -3,6 +3,7 @@ import importlib.util
 from pathlib import Path
 import subprocess
 import unittest
+import tempfile
 from unittest.mock import patch
 
 
@@ -15,6 +16,17 @@ class ApplicationLaunchTests(unittest.TestCase):
         spec = importlib.util.spec_from_loader(loader.name, loader)
         self.adapter = importlib.util.module_from_spec(spec)
         loader.exec_module(self.adapter)
+
+    def test_catalog_exposes_only_declared_existing_desktop_actions(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            desktop=Path(temporary)/'fixture.desktop'
+            desktop.write_text('[Desktop Entry]\nType=Application\nName=Fixture\nExec=/bin/true\nActions=Private;Missing;\n[Desktop Action Private]\nName=Private window\nExec=/bin/true\n')
+            with patch.object(self.adapter,'desktop_files',return_value=[('fixture.desktop',desktop)]):
+                app=self.adapter.applications()[0]
+            self.assertEqual(app['desktopActions'],[dict(id='Private',name='Private window')])
+            with patch.object(self.adapter,'applications',return_value=[app]), \
+                 patch.object(self.adapter.sys,'argv',['application-adapter','desktop-action',app['token'],'Missing']):
+                self.assertEqual(self.adapter.main(),2)
 
     def test_launch_tracks_before_catalog_lookup(self):
         with patch.object(self.adapter.sys, 'argv', ['application-adapter', 'launch', 'a' * 16]), \

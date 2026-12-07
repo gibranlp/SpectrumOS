@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
+import "ShellPalette.js" as ShellPalette
 
 PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
@@ -157,7 +158,7 @@ PanelWindow {
                             text: dashboard.weather.icon + "  " + dashboard.weather.temperature
                             horizontalAlignment: Text.AlignRight
                             elide: Text.ElideRight
-                            color: dashboard.theme.colors.foreground
+                            color: ShellPalette.accent(dashboard.theme.colors, "weather")
                             font { family: dashboard.theme.fontFamily; pixelSize: dashboard.theme.fontSize + 34; bold: true }
                         }
                         Text {
@@ -186,10 +187,10 @@ PanelWindow {
                     implicitHeight: 72
                     artUrl: dashboard.media.artUrl || ""
                     vinyl: true
-                    spinning: dashboard.media.playing
+                    spinning: !!dashboard.media.playing
                     animationActive: dashboard.expanded
                     backgroundColor: dashboard.theme.colors.surface_alt
-                    foregroundColor: dashboard.theme.colors.accent
+                    foregroundColor: ShellPalette.accent(dashboard.theme.colors, "media")
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
@@ -202,7 +203,7 @@ PanelWindow {
                         Text {
                             id: mediaLabel
                             text: dashboard.media.available ? dashboard.media.artist + " - " + dashboard.media.title : qsTranslate("Spectrum", "No media playing")
-                            color: dashboard.theme.colors.muted
+                            color: dashboard.media.available ? ShellPalette.accent(dashboard.theme.colors, "media") : dashboard.theme.colors.muted
                             font { family: dashboard.theme.fontFamily; pixelSize: dashboard.theme.fontSize }
                         }
                         SequentialAnimation {

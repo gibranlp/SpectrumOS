@@ -46,8 +46,10 @@ print(json.dumps({'recorded':request['action']=='drink_water'}))
     toast_start=shell.index('WlrLayershell.namespace: "spectrum-widget-toasts"')
     visible=re.search(r'(?m)^ +visible: (.+)$',shell[toast_start:]).group(1)
     layer=re.search(r'WlrLayershell.layer: (.+)\n +WlrLayershell.namespace: "spectrum-widget-toasts"',shell).group(1)
-    methods.append('    QtObject { id: toastPolicy; property bool shown: '+visible+'; property int layer: '+layer+' }')
+    methods.append('    QtObject { id: toastPolicy; property var placement: ({height: 1000}); property bool shown: '+visible+'; property int layer: '+layer+' }')
+    dismiss_handler=re.search(r'(?m)^ +onDismissRequested: \{.*?^ +\}',shell,re.S).group()
     test=(root/'tests/qml/QuestlineNotificationTests.qml').read_text().replace('../../configs/spectrum-shell','shell').replace('// SHELL_NOTIFICATION_METHODS','\n'.join(methods)).replace('/usr/share/spectrumos/branding/logo.svg',str(logo))
+    test=test.replace('// TOAST_DISMISS_HANDLER',dismiss_handler)
     path=directory/'Test.qml';path.write_text(test);runtime=directory/'runtime';runtime.mkdir(mode=0o700)
     env=dict(os.environ,QT_QPA_PLATFORM='offscreen',QT_QUICK_BACKEND='software',XDG_RUNTIME_DIR=str(runtime),SPECTRUM_NOTIFICATION_TEST_DIR=str(directory))
     result=subprocess.run(['dbus-run-session','--','qs','--path',str(path),'--no-color'],env=env,capture_output=True,text=True,timeout=25)
@@ -56,5 +58,6 @@ print(json.dumps({'recorded':request['action']=='drink_water'}))
     calls=[json.loads(line) for line in (directory/'actions.jsonl').read_text().splitlines()]
     assert len([call for call in calls if call['action']=='drink_water' and call.get('reminder_token')=='reminder'])==1,calls
     assert len([call for call in calls if call['action']=='drink_water' and call.get('reminder_token')=='native-drink'])==1,calls
+    assert len([call for call in calls if call['action']=='drink_water' and call.get('reminder_token')=='compact-drink'])==1,calls
     assert not any(call['action']=='drink_water' and call.get('reminder_token')=='native-dismiss' for call in calls),calls
     print('Verified a single drink request, persistent reminder dismissal, and fixed Questline notification palettes.')

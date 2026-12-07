@@ -10,6 +10,8 @@ PanelWindow {
     property int panelLeftInset: theme.panelLeftInset
     property int panelTopInset: theme.panelTopInset
     required property var routine
+    readonly property bool gamingVisit: routine.gamingActive === true && !!targetScreen
+        && routine.selectedMonitor === targetScreen.name
     readonly property bool largeDesktop: !!targetScreen && Math.max(targetScreen.width, targetScreen.height) >= 3840
         && Math.min(targetScreen.width, targetScreen.height) >= 2160
     readonly property real catSize: Math.max(130, Math.min(190, theme.fontSize * 10)) * (largeDesktop ? 1.3 : 1)
@@ -25,8 +27,9 @@ PanelWindow {
     WlrLayershell.namespace: "spectrum-igor"
     color: "transparent"
     focusable: false
-    mask: Region { item: sleeper.hoverTarget }
-    visible: !!targetScreen && theme.animationsEnabled !== false && ((!routine.napping && stage.motionActive) || sleeper.motionActive)
+    mask: Region { item: visitor.gamingVisit ? null : sleeper.hoverTarget }
+    visible: !!targetScreen && (theme.animationsEnabled !== false || gamingVisit)
+        && ((!routine.napping && stage.motionActive) || sleeper.motionActive)
 
     Runtime.IgorNapStage {
         outfitSelection: visitor.routine.outfitSelection
@@ -50,23 +53,24 @@ PanelWindow {
     IgorStageModule {
         outfitSelection: visitor.routine.outfitSelection
         id: stage
-        animationsEnabled: visitor.theme.animationsEnabled !== false
+        animationsEnabled: visitor.theme.animationsEnabled !== false || visitor.gamingVisit
         anchors.fill: parent
         leftInset: visitor.leftInset
         topInset: visitor.topInset
         rightInset: geometry.frameThickness
-        bottomInset: geometry.frameThickness
+        bottomInset: visitor.gamingVisit ? 0 : geometry.frameThickness
         cornerClearance: geometry.curveRadius + 4
         shellOverlap: visitor.shellOverlap
         catSize: visitor.catSize
         musicNoteColors: ["accent", "accent_alt", "foreground", "success", "warning", "error"]
             .map(role => visitor.theme.colors[role]).filter(color => !!color)
-        edge: routine.edge
+        edge: visitor.gamingVisit ? "bottom" : routine.edge
         position: routine.position
         visiting: !routine.napping && routine.visiting && visitor.targetScreen && routine.selectedMonitor === visitor.targetScreen.name
         playing: routine.musicPlaying
         watching: routine.watching
         meeting: routine.meeting
+        gaming: visitor.gamingVisit
         waving: routine.waving
         gesture: routine.gesture
         celebrationMessage: routine.celebrationMessage

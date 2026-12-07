@@ -65,3 +65,10 @@ hl.layer_rule({
     match = { namespace = "^spectrum-(bar|frame(-reservation)?|focus-countdown|level-indicator|desktop-branding|igor|dashboard-hover)$" },
     no_anim = true,
 })
+
+hl.layer_rule({
+    name = "spectrum-screensaver-lock-cover",
+    match = { namespace = "^spectrum-screensaver-lock-cover$" },
+    above_lock = 1,
+    no_anim = true,
+})

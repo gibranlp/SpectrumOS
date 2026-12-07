@@ -3,10 +3,12 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
 import Quickshell.Io
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: vpn
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(vpn.theme.colors, "vpn")
     property bool active: false
     property bool expanded: false
     property bool showToggle: true
@@ -51,7 +53,7 @@ ColumnLayout {
         objectName: "proton-vpn-toggle"
         visible: vpn.showToggle
         label: "Proton VPN"
-        backgroundColor: vpn.expanded ? vpn.theme.colors.accent : vpn.theme.colors.surface_alt
+        backgroundColor: vpn.expanded ? vpn.featureAccent : vpn.theme.colors.surface_alt
         foregroundColor: vpn.expanded ? vpn.theme.colors.background : vpn.theme.colors.foreground
         onClicked: vpn.expanded = !vpn.expanded
     }

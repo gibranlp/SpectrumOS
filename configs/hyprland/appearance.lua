@@ -1,4 +1,8 @@
 hl.config({
+    render = {
+        -- Night Color ya interpola la temperatura; otro fundido repite trabajo en cada paso.
+        ctm_animation = 0,
+    },
     general = {
         gaps_in = 5,
         gaps_out = 5,

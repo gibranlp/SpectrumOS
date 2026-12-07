@@ -57,6 +57,7 @@ Scope {
             return visual(panel.contentItem);
         }
         function init() {
+            failOnWarning(/.*qsTranslate.*second argument.*/);
             tryCompare(workspace,"ready",true,3000);
             tryCompare(workspace,"busy",false,3000);
             companion.expanded=false;
@@ -68,6 +69,26 @@ Scope {
             panel.open("questline");
             tryCompare(panel,"questlineLoaded",true,3000);
             wait(80);
+        }
+        function test_empty_task_steps_release_space_to_description_preview() {
+            panel.switchQuestlineTab("Tasks");
+            panel.selectQuestlineTaskProject("campaign-a");
+            panel.questlineSelected=panel.questline.tasks.find(task=>task.id==="task-a");
+            panel.questlineEditing=false;
+            const steps=field("task-steps-preview");
+            const preview=field("detail-preview");
+            tryVerify(()=>steps.visible && panel.questlineSteps().length>0 && steps.height>150);
+            const populatedHeight=steps.height;
+            const previousPreviewHeight=preview.height;
+            const original=panel.questline;
+            try {
+                panel.questline=Object.assign({},original,{steps:[]});
+                tryVerify(()=>steps.height<populatedHeight*0.6);
+                tryVerify(()=>preview.height>previousPreviewHeight);
+            } finally {
+                panel.questline=original;
+            }
+            tryVerify(()=>Math.abs(steps.height-populatedHeight)<2);
         }
         function test_shortcut_categories_filter_group_and_reset() {
             try {
@@ -155,12 +176,17 @@ Scope {
                                 panel.page = page;
                                 const rect = panel.panelGeometry;
                                 const shown = !["minimal", "gaming"].includes(profile);
-                                compare(rect.y, shown && edge === "top" ? 34 : 8);
-                                if (page === "shortcuts") {
+                                const top = shown && edge === "top" ? 34 : 8;
+                                const bottom = panel.height - (shown && edge === "bottom" ? 34 : 8);
+                                if (page === "shortcuts" || edge === "top")
+                                    compare(rect.y, top);
+                                if (page === "shortcuts" || edge !== "top")
+                                    compare(rect.y + rect.height, bottom);
+                                if (page === "shortcuts" || edge === "left")
                                     compare(rect.x, shown && edge === "left" ? 52 : 0);
-                                    compare(rect.y + rect.height, panel.height - (shown && edge === "bottom" ? 34 : 8));
-                                } else compare(rect.x + rect.width, panel.width - (shown && edge === "right" ? 52 : 0));
-                                verify(rect.y + rect.height <= panel.height - (shown && edge === "bottom" ? 34 : 8));
+                                else
+                                    compare(rect.x + rect.width, panel.width - (shown && edge === "right" ? 52 : 0));
+                                verify(rect.y >= top && rect.y + rect.height <= bottom);
                             }
             } finally { panel.theme = previous; panel.page = "questline"; }
         }
@@ -496,10 +522,13 @@ Scope {
                 panel.continueUnifiedQuestlineResult();
                 compare(panel.questlineTab,"Scrolls");
                 compare(panel.questlineSelected.id,"scroll-a");
+                panel.unifiedQuestlineTarget = {id:"task-a",section:"Tasks",profile:"unified-search-fixture:",action:"edit"};
+                panel.continueUnifiedQuestlineResult();
+                compare(panel.questlineSelected.id,"task-a");verify(panel.questlineEditing);
                 panel.unifiedQuestlineTarget = {id:"task-a",section:"Tasks",profile:"another-profile:"};
                 panel.continueUnifiedQuestlineResult();
                 verify(panel.questlineError.length>0);
-                compare(panel.questlineSelected.id,"scroll-a");
+                compare(panel.questlineSelected.id,"task-a");
             } finally { panel.questline=previous; panel.unifiedQuestlineTarget=null; }
         }
         function test_calendar_missing_item_reports_error_without_opening_another_task() {
@@ -645,6 +674,13 @@ Scope {
             panel.expanded=false;panel.open("questline");wait(100);
             verify(panel.questlineEditing);compare(panel.questlineDraftKey,key);
             compare(panel.questlineEditCampaignId,"campaign-a");compare(field("body").text,"Work in progress");
+        }
+        function test_file_result_creates_an_explicit_task_draft() {
+            panel.openTaskFromFile("/tmp/Research notes.txt");wait(100);
+            compare(panel.questlineTab,"Tasks");verify(panel.questlineEditing);
+            compare(field("title").text,"Research notes.txt");
+            compare(field("body").text,"File: /tmp/Research notes.txt");
+            compare(panel.questlineFileAttachment,"");
         }
         function test_new_task_campaign_buttons_scroll_to_selected_campaign() {
             panel.openQuestlineNewTask();wait(100);

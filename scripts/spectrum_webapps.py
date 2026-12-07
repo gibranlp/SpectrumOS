@@ -210,6 +210,21 @@ def generated_icon(domain):
     return out.getvalue()
 
 
+def icon_bounds(path):
+    from PIL import Image
+    try:
+        with Image.open(path, formats=["PNG"]) as image:
+            if image.width > 256 or image.height > 256 or "A" not in image.getbands():
+                return None
+            bounds = image.getchannel("A").getbbox()
+            if bounds and bounds != (0, 0, image.width, image.height):
+                left, top, right, bottom = bounds
+                return [left, top, right - left, bottom - top]
+    except (OSError, ValueError, Image.DecompressionBombError):
+        pass
+    return None
+
+
 class Store:
     def __init__(self):
         home = Path.home()
@@ -269,7 +284,8 @@ class Store:
                     continue
                 try:
                     data = self.read(path.name)
-                    apps.append(dict(data, icon=str(path/data['icon_file'])))
+                    icon = path/data['icon_file']
+                    apps.append(dict(data, icon=str(icon), icon_bounds=icon_bounds(icon)))
                 except (ValueError, KeyError, TypeError):
                     errors.append('Could not read web app ' + path.name + '.')
         return {'apps': sorted(apps, key=lambda a: a['name'].casefold()), 'warnings': errors}
@@ -319,6 +335,7 @@ class Store:
         data = {'token': token, 'url': url, 'domain': domain, 'name': clean_name(name), 'icon_source': source,
                 'icon': str(folder/'icon.png'), 'warning': warning}
         atomic(folder/'icon.png', icon)
+        data['icon_bounds'] = icon_bounds(folder/'icon.png')
         atomic(folder/'preview.json', encoded(data))
         return data
 

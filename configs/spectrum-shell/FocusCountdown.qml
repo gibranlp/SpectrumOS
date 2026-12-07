@@ -1,8 +1,10 @@
 import QtQuick
+import "ShellPalette.js" as ShellPalette
 
 Rectangle {
     id: countdown
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(countdown.theme.colors, "focus")
     required property var focusState
     property int fontSize: theme.fontSize
     property bool floating: false
@@ -23,7 +25,7 @@ Rectangle {
         id: timerText
         anchors.centerIn: parent
         text: countdown.timeText
-        color: countdown.focusState.phase === "paused" ? countdown.theme.colors.muted : countdown.theme.colors.accent
+        color: countdown.focusState.phase === "paused" ? countdown.theme.colors.muted : countdown.featureAccent
         font { family: countdown.theme.fontFamily; pixelSize: countdown.fontSize; bold: true }
     }
     KeyboardAction {

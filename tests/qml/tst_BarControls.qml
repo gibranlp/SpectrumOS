@@ -39,9 +39,10 @@ TestCase {
         const more = findChild(controls, "bar-control-extras");
         const tray = findChild(controls, "bar-tray-application");
         verify(data.vertical ? clock.y > more.y && clock.y + clock.height <= tray.y : clock.x > more.x && clock.x + clock.width <= tray.x);
-        compare(clock.text, "14:23");
+        compare(clock.font.pixelSize, test.theme.fontSize + (data.vertical ? 6 : 0));
+        compare(clock.text, data.vertical ? "14\n23" : "14:23");
         controls.currentTime = "14:24";
-        compare(clock.text, "14:24");
+        compare(clock.text, data.vertical ? "14\n24" : "14:24");
         mouseClick(clock);
         compare(chosen.signalArguments[chosen.count - 1][0], "time");
     }

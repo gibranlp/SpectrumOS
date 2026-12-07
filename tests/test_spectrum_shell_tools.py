@@ -56,8 +56,10 @@ class SpectrumShellToolsTests(unittest.TestCase):
             self.assertEqual(json.loads(result.stdout), ["#000000", "#112233", "#DDEEFF", "#AABBCC", "#778899", "#445566"])
             for number in range(70):
                 result = subprocess.run([str(TOOL), "color-add", f"#{number:06X}"], env=environment, check=True, capture_output=True, text=True)
+            expected = [f"#{number:06X}" for number in range(69, 9, -1)]
+            self.assertEqual(json.loads(result.stdout), expected)
             result = subprocess.run([str(TOOL), "colors"], env=environment, check=True, capture_output=True, text=True)
-            self.assertEqual(json.loads(result.stdout), [f"#{number:06X}" for number in range(69, 9, -1)])
+            self.assertEqual(json.loads(result.stdout), expected)
             invalid = subprocess.run([str(TOOL), "color-add", "#GGGGGG"], env=environment, capture_output=True, text=True)
             self.assertEqual(invalid.returncode, 2)
 

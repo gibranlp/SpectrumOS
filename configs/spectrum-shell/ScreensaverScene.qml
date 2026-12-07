@@ -6,8 +6,8 @@ Item {
     property bool running: false
     property real elapsed: 0
     readonly property int targetFps: 60
-    readonly property int glyphCell: 12
-    readonly property int glyphFontSize: 10
+    readonly property int glyphCell: 10
+    readonly property int glyphFontSize: 8
     readonly property string glyphs: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ"
     readonly property bool gpuMatrix: GraphicsInfo.api !== GraphicsInfo.Software && matrixEffect.status !== ShaderEffect.Error && matrixGlyphs.status !== Image.Error
     property int frameCount: 0

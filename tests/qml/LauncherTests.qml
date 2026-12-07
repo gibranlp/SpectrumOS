@@ -16,6 +16,27 @@ Scope {
     Shell.Launcher { id: launcher; theme: theme }
     TestCase {
         name: "LauncherCatalog"
+        function test_zz_file_actions_preview_and_copy_keep_search_open() {
+            try {
+            launcher.expanded=true;
+            const query=findChild(launcher,"unified-search-query");
+            query.text="file-fixture";
+            tryVerify(()=>launcher.selectedResult !== null && launcher.selectedResult.kind === "file",4000);
+            const actions=findChild(launcher,"unified-action-buttons");
+            tryCompare(actions,"count",5,2000);
+            const copy=actions.itemAt(3);verify(copy.visible);
+            mouseClick(copy);wait(100);verify(launcher.expanded);
+            const preview=actions.itemAt(1);
+            mouseClick(preview);
+            tryVerify(()=>launcher.previewData !== null,3000);
+            compare(launcher.previewData.text,"Preview body");
+            verify(launcher.expanded);
+            launcher.previewData=null;
+            mouseClick(actions.itemAt(0));
+            compare(launcher.expanded,false);
+            wait(150);
+            } catch(error) { console.warn("file_actions",error.message,String(error.stack));throw error; }
+        }
         when: true
         onCompletedChanged: if (completed) {
             console.log("Launcher catalog:", qtest_results.passCount, "passed", qtest_results.failCount, "failed");

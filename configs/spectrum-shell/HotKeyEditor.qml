@@ -2,10 +2,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: editor
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(editor.theme.colors, "hotkey")
     required property var backend
     property string editingId: ""
     property bool showDetails: false
@@ -41,7 +43,7 @@ ColumnLayout {
         font.family: editor.theme.fontFamily
         font.pixelSize: editor.theme.fontSize
         selectByMouse: true
-        background: Rectangle { radius: 8; color: editor.theme.colors.surface_alt; border.width: parent.activeFocus ? 1 : 0; border.color: editor.theme.colors.accent }
+        background: Rectangle { radius: 8; color: editor.theme.colors.surface_alt; border.width: parent.activeFocus ? 1 : 0; border.color: editor.featureAccent }
     }
     component Button: ShellButton {
         fontFamily: editor.theme.fontFamily
@@ -57,7 +59,7 @@ ColumnLayout {
     }
     RowLayout {
         Layout.fillWidth: true
-        Label { text: "󰌌"; font.pixelSize: 48; color: editor.theme.colors.accent }
+        Label { text: "󰌌"; font.pixelSize: 48; color: editor.featureAccent }
         ColumnLayout {
             Layout.fillWidth: true
             Label { text: qsTranslate("Spectrum", "Repeat your keys"); font.pixelSize: editor.theme.fontSize + 6; font.bold: true }
@@ -81,7 +83,7 @@ ColumnLayout {
                 radius: 8
                 color: editor.theme.colors.surface_alt
                 border.width: keySelector.activeFocus || keySelector.popup.visible ? 1 : 0
-                border.color: editor.theme.colors.accent
+                border.color: editor.featureAccent
             }
             contentItem: Text {
                 objectName: "hotkey-selector-text"
@@ -114,7 +116,7 @@ ColumnLayout {
                 background: Rectangle {
                     color: keyOption.highlighted ? editor.theme.colors.surface : editor.theme.colors.surface_alt
                     border.width: keyOption.highlighted ? 1 : 0
-                    border.color: editor.theme.colors.accent
+                    border.color: editor.featureAccent
                 }
             }
             popup: Controls.Popup {
@@ -127,14 +129,13 @@ ColumnLayout {
                     implicitHeight: contentHeight
                     model: keySelector.popup.visible ? keySelector.delegateModel : null
                     currentIndex: keySelector.highlightedIndex
-                    Controls.ScrollIndicator.vertical: Controls.ScrollIndicator {}
                 }
                 background: Rectangle {
                     objectName: "hotkey-selector-popup-background"
                     radius: 8
                     color: editor.theme.colors.surface_alt
                     border.width: 1
-                    border.color: editor.theme.colors.accent
+                    border.color: editor.featureAccent
                 }
             }
             onActivated: {
@@ -146,7 +147,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Label { text: qsTranslate("Spectrum", "󰥔  Interval"); Layout.preferredWidth: 130 }
-        Field { id: interval; objectName: "hotkey-interval"; text: "50"; maximumLength: 5; validator: IntValidator { bottom: 10; top: 60000 } Accessible.name: qsTranslate("Spectrum", "Interval in milliseconds") }
+        Field { id: interval; objectName: "hotkey-interval"; text: "50"; color: editor.featureAccent; font.pixelSize: editor.theme.fontSize + 2; font.bold: true; maximumLength: 5; validator: IntValidator { bottom: 10; top: 60000 } Accessible.name: qsTranslate("Spectrum", "Interval in milliseconds") }
         Label { text: qsTranslate("Spectrum", "ms after sequence"); color: editor.theme.colors.muted }
     }
     RowLayout {
@@ -155,6 +156,8 @@ ColumnLayout {
         Field {
             id: shortcut
             objectName: "hotkey-shortcut"
+            color: editor.theme.colors.accent_alt || editor.featureAccent
+            font.pixelSize: editor.theme.fontSize + 2
             placeholderText: editor.recordingShortcut ? qsTranslate("Spectrum", "Press a key or chord…") : qsTranslate("Spectrum", "2 or Ctrl+Shift+2")
             maximumLength: 80
             Accessible.name: qsTranslate("Spectrum", "Toggle shortcut")
@@ -194,7 +197,7 @@ ColumnLayout {
         Action { Layout.fillWidth: true; icon: "󰑓"; label: qsTranslate("Spectrum", "Clear"); hint: qsTranslate("Spectrum", "Clear the form for a new sequence"); onClicked: editor.clearForm() }
         Action { Layout.fillWidth: true; objectName: "hotkey-stop-all"; icon: "󰓛"; label: qsTranslate("Spectrum", "Stop all"); onClicked: editor.backend.command(["stop-all"]) }
     }
-    Label { Layout.fillWidth: true; text: qsTranslate("Spectrum", editor.backend.error); visible: text.length > 0; color: editor.theme.colors.accent }
+    Label { Layout.fillWidth: true; text: qsTranslate("Spectrum", editor.backend.error); visible: text.length > 0; color: editor.featureAccent }
     RowLayout {
         Layout.fillWidth: true
         Label { Layout.fillWidth: true; text: qsTranslate("Spectrum", "󰓛  Ctrl+Alt+Pause stops all"); color: editor.theme.colors.muted }
@@ -202,7 +205,8 @@ ColumnLayout {
     }
     Label { Layout.fillWidth: true; visible: editor.showDetails; text: qsTranslate("Spectrum", "Play all keys, wait the interval, then repeat. Type a shortcut or use Record for a single key or chord. Start closes this widget; release shortcut keys. Sequences start stopped after login."); color: editor.theme.colors.muted }
     Label { Layout.fillWidth: true; visible: editor.showDetails && editor.backend.diagnostics !== undefined; color: editor.theme.colors.muted; text: qsTranslate("Spectrum", "Toggle requests: ") + ((editor.backend.diagnostics || {}).toggle_requests || 0) + qsTranslate("Spectrum", " · Sent presses: ") + ((editor.backend.diagnostics || {}).delivered_keys || 0) }
-    Controls.ScrollView {
+    ThinScrollView {
+        thumbColor: editor.theme.colors.muted
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.minimumHeight: 80
@@ -225,9 +229,9 @@ ColumnLayout {
                         anchors { fill: parent; margins: 8 }
                         ColumnLayout {
                             Layout.fillWidth: true
-                            Label { Layout.fillWidth: true; text: row.modelData.keys; font.pixelSize: editor.theme.fontSize + 8; font.bold: true }
-                            Label { Layout.fillWidth: true; text: row.modelData.interval_ms + qsTranslate("Spectrum", " ms · ") + row.modelData.shortcut; color: row.modelData.active ? editor.theme.colors.accent : editor.theme.colors.muted }
-                            Label { Layout.fillWidth: true; visible: !!row.modelData.error; text: qsTranslate("Spectrum", row.modelData.error) || ""; color: editor.theme.colors.accent }
+                            Label { Layout.fillWidth: true; text: row.modelData.keys; color: editor.featureAccent; font.pixelSize: editor.theme.fontSize + 6; font.bold: true }
+                            Label { Layout.fillWidth: true; text: row.modelData.interval_ms + qsTranslate("Spectrum", " ms · ") + row.modelData.shortcut; color: editor.theme.colors.accent_alt || editor.featureAccent; font.pixelSize: editor.theme.fontSize + 1; font.weight: Font.DemiBold }
+                            Label { Layout.fillWidth: true; visible: !!row.modelData.error; text: qsTranslate("Spectrum", row.modelData.error) || ""; color: editor.featureAccent }
                         }
                         Action { objectName: "hotkey-toggle-" + row.modelData.id; implicitWidth: 72; icon: row.modelData.active ? "󰓛" : "󰐊"; active: !!row.modelData.active; label: row.modelData.active ? qsTranslate("Spectrum", "Stop") : qsTranslate("Spectrum", "Start"); onClicked: editor.backend.command(["toggle", row.modelData.id]) }
                         Action { objectName: "hotkey-edit-" + row.modelData.id; implicitWidth: 72; icon: "󰏫"; label: qsTranslate("Spectrum", "Edit"); onClicked: editor.editRule(row.modelData) }

@@ -26,7 +26,7 @@ Rectangle {
     Image {
         id: photo
         anchors.fill: parent
-        anchors.margins: 3
+        anchors.margins: avatar.border.width > 0 ? avatar.border.width + 1 : 0
         source: !avatar.username ? "" : avatar.useHome
                 ? "file:///home/" + encodeURIComponent(avatar.username) + "/" + encodeURIComponent(avatar.username) + ".png"
                 : "file:///var/lib/spectrumos/appearance/" + encodeURIComponent(avatar.username) + ".png"

@@ -1177,6 +1177,7 @@ def render_eww(palette: Palette, font_size: int = 13, font_family: str = DEFAULT
 def render_hyprlock(palette: Palette, font_size: int = 13, font_family: str = DEFAULT_FONT_FAMILY) -> str:
     date_offset = font_size * 9 + 76
     weather_offset = date_offset + round(font_size * 2.25) + 24
+    username_size = max(28, min(40, round(font_size * 2.2)))
     def label(text: str, size: int, role: str, position: str, halign: str = "center", valign: str = "center") -> str:
         return f"""label {{
     monitor =
@@ -1219,7 +1220,7 @@ image {{
 image {{
     monitor =
     path = /var/lib/spectrumos/appearance/$USER.png
-    size = 104
+    size = 120
     border_size = 0
     rounding = -1
     shadow_passes = 0
@@ -1228,10 +1229,10 @@ image {{
     valign = center
 }}
 
-{label("$TIME", font_size * 6, "foreground", "4%, -64", "left", "top")}
+{label("<b>$TIME</b>", font_size * 6, "accent", "4%, -64", "left", "top")}
 {label('cmd[update:60000] date +"%A, %B %d"', round(font_size * 1.5), "foreground", f"4%, -{date_offset}", "left", "top")}
-{label("cmd[update:60000] /usr/lib/spectrumos/weather-adapter --lockscreen", round(font_size * 1.5), "foreground", f"4%, -{weather_offset}", "left", "top")}
-{label("$USER", round(font_size * 1.5), "foreground", "0, -23%")}
+{label("cmd[update:60000] /usr/lib/spectrumos/weather-adapter --lockscreen", round(font_size * 1.7), "success", f"4%, -{weather_offset}", "left", "top")}
+{label("<b>$USER</b>", username_size, "accent", "0, -19.5%")}
 input-field {{
     monitor =
     size = 360, 60
@@ -1248,7 +1249,7 @@ input-field {{
     check_text = Unlocking…
     fail_text = Password not recognized. Try again.
     rounding = 16
-    position = 0, -32%
+    position = 0, -26.5%
     halign = center
     valign = center
 }}
@@ -1299,6 +1300,7 @@ def render_gtk(palette: Palette, font_size: int = 13, font_family: str = DEFAULT
 @define-color shade_color {palette.color('surface_alt')};
 
 * {{
+    font-family: "{font_family}";
     font-size: {font_size}px;
 }}
 

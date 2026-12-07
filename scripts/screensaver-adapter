@@ -7,7 +7,8 @@ import subprocess
 import sys
 import tempfile
 
-DEFAULTS = {"enabled": True, "timeout": 180}
+EFFECTS = ("matrix", "terminal", "igor", "questline")
+DEFAULTS = {"enabled": True, "timeout": 180, "lock_minutes": 0, "effect": "matrix"}
 
 
 def config_path():
@@ -25,6 +26,11 @@ def read_settings():
     timeout = data.get('timeout')
     if isinstance(timeout, int) and not isinstance(timeout, bool) and 30 <= timeout <= 900:
         settings['timeout'] = timeout
+    minutes = data.get("lock_minutes")
+    if type(minutes) is int and minutes in (0, 1, 2, 3, 5, 10, 15, 30):
+        settings["lock_minutes"] = minutes
+    if data.get("effect") in EFFECTS:
+        settings["effect"] = data["effect"]
     return data, settings
 
 
@@ -33,8 +39,12 @@ def save(key, value):
         value = value == 'on'
     elif key == 'timeout' and value.isdecimal() and 30 <= int(value) <= 900:
         value = int(value)
+    elif key == 'lock_minutes' and value in ('0', '1', '2', '3', '5', '10', '15', '30'):
+        value = int(value)
+    elif key == 'effect' and value in EFFECTS:
+        pass
     else:
-        raise ValueError('Choose a valid screensaver setting; delay must be 30–900 seconds')
+        raise ValueError('Choose a valid screensaver setting')
     path = config_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     with (path.parent / 'screensaver.lock').open('a') as lock:
@@ -77,8 +87,9 @@ def session_state():
                              and entry.get('uid') == os.getuid())
                     for entry in entries)
     locked = fields.get('LockedHint') != 'no' or locker.returncode == 0
-    return {'allowed': fields.get('Active') == 'yes' and fields.get('Type') == 'wayland'
-            and not locked and not inhibited, 'locked': locked, 'inhibited': inhibited}
+    eligible = fields.get('Active') == 'yes' and fields.get('Type') == 'wayland' and not inhibited
+    return {'allowed': eligible and not locked, 'locked': locked,
+            'eligible': eligible, 'inhibited': inhibited}
 
 
 def main(args):

@@ -99,6 +99,21 @@ class DefaultAppsTests(unittest.TestCase):
         self.assertFalse(result['ok'])
         self.assertEqual(self.path.read_bytes(), self.original)
 
+    def test_quoted_appimage_path_is_saved_and_read_after_registry_was_loaded(self):
+        executable = self.home / 'PDF Viewer.AppImage'
+        executable.write_text('#!/bin/sh\nexit 0\n')
+        executable.chmod(0o755)
+        (self.apps / 'test-pdf.desktop').write_text(
+            '[Desktop Entry]\nType=Application\nName=PDF Viewer\nExec="' + str(executable) + '" %F\nMimeType=application/pdf;\n')
+        subprocess.run(['update-desktop-database', str(self.apps)], env=self.env, check=True, capture_output=True)
+        code, result = self.command('set', {'mime': 'application/pdf', 'desktop': 'test-pdf.desktop'})
+        self.assertEqual(code, 0, result)
+        self.assertEqual(result['defaults'][0]['desktop'], 'test-pdf.desktop')
+        code, result = self.command('status', {'mime': 'application/pdf'})
+        self.assertEqual(code, 0, result)
+        self.assertEqual(result['defaults'][0]['desktop'], 'test-pdf.desktop')
+        self.assertIn('application/pdf=test-pdf.desktop;', self.path.read_text())
+
     def test_unknown_type_and_option_like_desktop_are_rejected(self):
         for request in [{'mime': 'video/not-a-registered-type', 'desktop': 'test-player.desktop'},
                         {'group': 'video', 'desktop': '-bad.desktop'}]:

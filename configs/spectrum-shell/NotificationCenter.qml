@@ -3,12 +3,14 @@ import QtQuick.Layouts
 import "NotificationStyle.js" as NotificationStyle
 import Quickshell
 import Quickshell.Wayland
+import "ShellPalette.js" as ShellPalette
 
 PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "spectrum-widget-notificationcenter"
     id: center
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(center.theme.colors, "notifications")
     readonly property rect panelGeometry: Qt.rect(frame.x, frame.y, frame.width, frame.height)
     required property var notificationModel
     property var history: []
@@ -87,7 +89,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Text {
                     text: qsTranslate("Spectrum", "NOTIFICATIONS")
-                    color: center.theme.colors.foreground
+                    color: center.featureAccent
                     font { family: center.theme.fontFamily; pixelSize: center.theme.fontSize + 5; bold: true }
                 }
                 Item { Layout.fillWidth: true }
@@ -106,7 +108,7 @@ PanelWindow {
                     label: center.doNotDisturb ? qsTranslate("Spectrum", "Do not disturb: on") : qsTranslate("Spectrum", "Do not disturb: off")
                     fontFamily: center.theme.fontFamily
                     fontSize: center.theme.fontSize - 1
-                    backgroundColor: center.doNotDisturb ? center.theme.colors.accent : center.theme.colors.surface_alt
+                    backgroundColor: center.doNotDisturb ? center.featureAccent : center.theme.colors.surface_alt
                     foregroundColor: center.doNotDisturb ? center.theme.colors.background : center.theme.colors.foreground
                     onClicked: center.toggleDoNotDisturb()
                 }
@@ -130,7 +132,7 @@ PanelWindow {
                 label: center.soundsEnabled ? qsTranslate("Spectrum", "Sounds: on") : qsTranslate("Spectrum", "Sounds: off")
                 fontFamily: center.theme.fontFamily
                 fontSize: center.theme.fontSize - 1
-                backgroundColor: center.soundsEnabled ? center.theme.colors.accent : center.theme.colors.surface_alt
+                backgroundColor: center.soundsEnabled ? center.featureAccent : center.theme.colors.surface_alt
                 foregroundColor: center.soundsEnabled ? center.theme.colors.background : center.theme.colors.foreground
                 Accessible.checkable: true
                 Accessible.checked: center.soundsEnabled

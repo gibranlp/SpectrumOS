@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 NAME = re.compile(r'[A-Za-z0-9@_+][A-Za-z0-9@._+\-]*\Z')
+PROTECTED = {'pacman', 'glibc', 'filesystem', 'bash', 'sudo', 'systemd', 'systemd-libs', 'hyprland', 'quickshell', 'uwsm', 'linux', 'linux-zen', 'linux-lts', 'linux-firmware'}
 
 
 def valid_name(value):
@@ -70,12 +71,19 @@ def bridge_arguments(args):
 def execute(args):
     if not args:
         raise ValueError('No installation operation was provided.')
-    terminal = args[0] == 'terminal-official'
+    terminal = args[0] in ('terminal-official', 'terminal-remove')
+    removing = args[0] == 'terminal-remove'
     if args[0] in ('official', 'terminal-official') and len(args) in (1, 2):
         command = ['-Syu', '--needed', '--confirm', '--color', 'never']
         if len(args) == 2:
             command += ['--', target(args[1])]
         upgrade = True
+    elif removing and len(args) == 2:
+        name = valid_name(args[1])
+        if name in PROTECTED or name.startswith('spectrum-'):
+            raise ValueError('Core desktop and system packages cannot be removed from the App Store.')
+        command = ['-R', '--confirm', '--color', 'never', '--', name]
+        upgrade = False
     elif args[0] == 'bridge':
         command = bridge_arguments(args[1:])
         upgrade = command[0] == '-Syu'
@@ -94,6 +102,10 @@ def execute(args):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if upgrade:
             result = subprocess.run(['/usr/bin/spectrum', 'update', 'plan'], env=environment, check=False)
+            if result.returncode:
+                return result.returncode
+        if removing:
+            result = subprocess.run(['/usr/lib/spectrumos/pre-upgrade-snapshot'], env=environment, check=False)
             if result.returncode:
                 return result.returncode
         result = subprocess.run(['/usr/bin/pacman', *command], env=environment, check=False)

@@ -3,10 +3,12 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
 import Quickshell
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: content
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(content.theme.colors, "appstore")
     required property var manager
     property string selection: ""
     signal routeRequested(string route)
@@ -30,7 +32,7 @@ ColumnLayout {
         placeholderTextColor:content.theme.colors.muted
         font { family:content.theme.fontFamily; pixelSize:content.theme.fontSize }
         padding:12
-        background:Rectangle { radius:10; color:content.theme.colors.surface_alt; border.color:parent.activeFocus ? content.theme.colors.accent : "transparent" }
+        background:Rectangle { radius:10; color:content.theme.colors.surface_alt; border.color:parent.activeFocus ? content.featureAccent : "transparent" }
     }
     RowLayout {
         Layout.minimumWidth:0; Layout.fillWidth:true
@@ -39,13 +41,13 @@ ColumnLayout {
             Button {
                 required property var modelData
                 label:modelData.label+(modelData.id === "activity" && content.job && content.job.active ? " ●" : "")
-                backgroundColor:content.manager.page === modelData.id ? content.theme.colors.accent : content.theme.colors.surface_alt
+                backgroundColor:content.manager.page === modelData.id ? content.featureAccent : content.theme.colors.surface_alt
                 foregroundColor:content.manager.page === modelData.id ? content.theme.colors.background : content.theme.colors.foreground
                 onClicked:content.manager.page=modelData.id
             }
         }
         Item { Layout.minimumWidth:0; Layout.fillWidth:true }
-        Button { label:"↻"; Accessible.name:qsTranslate("Spectrum", "Refresh App Store"); onClicked:content.manager.refresh() }
+        Button { label:"↻"; Accessible.name:qsTranslate("Spectrum", "Refresh App Store"); onClicked:content.manager.refresh(true) }
     }
     Label { visible:content.manager.error !== ""; text:qsTranslate("Spectrum", content.manager.error); color:content.theme.colors.error || content.theme.colors.foreground }
     ColumnLayout {
@@ -66,7 +68,7 @@ ColumnLayout {
                 Button {
                     required property var modelData
                     label:modelData.label
-                    backgroundColor:content.manager.source === modelData.id ? content.theme.colors.accent : content.theme.colors.surface_alt
+                    backgroundColor:content.manager.source === modelData.id ? content.featureAccent : content.theme.colors.surface_alt
                     foregroundColor:content.manager.source === modelData.id ? content.theme.colors.background : content.theme.colors.foreground
                     onClicked:content.manager.source=modelData.id
                 }
@@ -86,41 +88,51 @@ ColumnLayout {
                 id:resultRow
                 required property var modelData
                 required property int index
-                width:results.width; height:row.implicitHeight+24; radius:12
-                color:action.activeFocus ? content.theme.colors.accent : content.theme.colors.surface_alt
+                width:results.width; height:Math.max(80,row.implicitHeight+24); radius:12
+                color:action.activeFocus ? content.featureAccent : content.theme.colors.surface_alt
                 Rectangle {
                     anchors { left:parent.left; top:parent.top; margins:14 }
-                    width:36; height:36; radius:9
+                    width:52; height:52; radius:12
                     color:content.theme.colors.surface
                     visible:!appIcon.visible
-                    Text { anchors.centerIn:parent; text:resultRow.modelData.source === "flatpak" ? "▦" : "▣"; color:content.theme.colors.accent; font.pixelSize:24 }
+                    Text { anchors.centerIn:parent; text:resultRow.modelData.source === "flatpak" ? "▦" : "▣"; color:content.featureAccent; font.pixelSize:32 }
                 }
                 Image {
                     id:appIcon
+                    objectName:"app-store-result-icon"
                     anchors { left:parent.left; top:parent.top; margins:14 }
-                    width:36; height:36; fillMode:Image.PreserveAspectFit
+                    width:52; height:52; fillMode:Image.PreserveAspectFit
+                    asynchronous:true
+                    sourceSize:Qt.size(52,52)
                     visible:resultRow.modelData.icon !== undefined && Quickshell.hasThemeIcon(resultRow.modelData.icon)
                     source:visible ? Quickshell.iconPath(resultRow.modelData.icon) : ""
                 }
                 ColumnLayout {
-                    id:row; anchors { left:parent.left; leftMargin:62; right:parent.right; rightMargin:12; top:parent.top; topMargin:12 }
+                    id:row; anchors { left:parent.left; leftMargin:80; right:parent.right; rightMargin:12; top:parent.top; topMargin:12 }
                     spacing:4
                     Label { text:resultRow.modelData.title; font.bold:true; color:action.activeFocus ? content.theme.colors.background : content.theme.colors.foreground }
                     Label { text:resultRow.modelData.description || resultRow.modelData.name; maximumLineCount:2; elide:Text.ElideRight; color:action.activeFocus ? content.theme.colors.background : content.theme.colors.muted }
-                    Label { text:(resultRow.modelData.source === "aur" ? qsTranslate("Spectrum", "AUR · community") : resultRow.modelData.source === "flatpak" ? "Flatpak" : qsTranslate("Spectrum", "System"))+" · "+resultRow.modelData.label+(resultRow.modelData.installed ? qsTranslate("Spectrum", " · Installed") : ""); font.pixelSize:Math.max(10,content.theme.fontSize-1); color:action.activeFocus ? content.theme.colors.background : content.theme.colors.accent }
+                    Label { text:(resultRow.modelData.source === "aur" ? qsTranslate("Spectrum", "AUR · community") : resultRow.modelData.source === "flatpak" ? "Flatpak" : qsTranslate("Spectrum", "System"))+" · "+resultRow.modelData.label+(resultRow.modelData.installed ? qsTranslate("Spectrum", " · Installed") : ""); font.pixelSize:Math.max(10,content.theme.fontSize-1); color:action.activeFocus ? content.theme.colors.background : content.featureAccent }
                 }
                 KeyboardAction { id:action; anchors.fill:parent; Accessible.name:resultRow.modelData.title+" · "+resultRow.modelData.label; onActivated:content.manager.choose(resultRow.modelData) }
             }
-            Controls.ScrollBar.vertical:Controls.ScrollBar {}
+            Controls.ScrollBar.vertical: ThinScrollBar { thumbColor: content.theme.colors.muted }
         }
     }
     ColumnLayout {
         visible:content.manager.page !== "activity" && content.manager.selected !== null
         Layout.minimumWidth:0; Layout.fillWidth:true; Layout.fillHeight:true; spacing:12
         Button { label:qsTranslate("Spectrum", "← Results"); onClicked:content.manager.selected=null }
+        Image {
+            visible:content.manager.selected !== null && !!content.manager.selected.icon
+            source:visible ? Quickshell.iconPath(content.manager.selected.icon) : ""
+            Layout.preferredWidth:72; Layout.preferredHeight:72
+            asynchronous:true; sourceSize:Qt.size(72,72); fillMode:Image.PreserveAspectFit
+        }
         Label { text:content.manager.selected ? content.manager.selected.title : ""; font.pixelSize:content.theme.fontSize+7; font.bold:true }
-        Label { text:content.manager.selected ? content.manager.selected.label+" · "+content.manager.selected.version : ""; color:content.theme.colors.accent }
-        Controls.ScrollView {
+        Label { text:content.manager.selected ? content.manager.selected.label+" · "+content.manager.selected.version : ""; color:content.featureAccent }
+        ThinScrollView {
+            thumbColor: content.theme.colors.muted
             Layout.minimumWidth:0; Layout.fillWidth:true; Layout.fillHeight:true; clip:true; contentWidth:availableWidth
             Controls.TextArea {
                 readOnly:true; text:content.manager.detail; textFormat:TextEdit.PlainText; wrapMode:TextEdit.Wrap
@@ -130,12 +142,20 @@ ColumnLayout {
             }
         }
         Label {
-            text:content.manager.selected && content.manager.selected.source === "flatpak" ? qsTranslate("Spectrum", "Installation opens in a separate terminal. Review permissions and dependencies there.")
+            text:content.manager.selected && content.manager.selected.installed ? qsTranslate("Spectrum", "Review removal in the terminal. Application data is kept.")
+                : content.manager.selected && content.manager.selected.source === "flatpak" ? qsTranslate("Spectrum", "Installation opens in a separate terminal. Review permissions and dependencies there.")
                 : qsTranslate("Spectrum", "Installation opens in a separate terminal and includes a full system upgrade. Review packages, passwords and AUR build files there.")
             color:content.theme.colors.muted
         }
         RowLayout {
             Layout.minimumWidth:0; Layout.fillWidth:true
+            Button {
+                objectName:"app-store-remove"
+                visible:content.manager.selected !== null && content.manager.selected.installed === true && content.manager.selected.removable !== false
+                label:qsTranslate("Spectrum", "Remove in terminal")
+                enabled:!content.manager.acting && (!content.job || !content.job.active)
+                onClicked:content.manager.remove()
+            }
             Button {
                 objectName:"app-store-install"
                 Layout.minimumWidth:0; Layout.fillWidth:true
@@ -152,9 +172,10 @@ ColumnLayout {
         visible:content.manager.page === "activity"
         Layout.minimumWidth:0; Layout.fillWidth:true; Layout.fillHeight:true; spacing:10
         Label { text:content.job ? content.job.target.title || content.job.target.name : qsTranslate("Spectrum", "No installations yet."); font.bold:true }
-        Label { text:content.job ? content.job.message : qsTranslate("Spectrum", "Choose an application in Discover to start."); color:content.theme.colors.accent }
+        Label { text:content.job ? content.job.message : qsTranslate("Spectrum", "Choose an application in Discover to start."); color:content.featureAccent }
         Label { visible:content.job !== null && content.job.active; text:content.job && content.job.mode === "terminal" ? qsTranslate("Spectrum", "Passwords and confirmations stay in the installation terminal. This is a read-only copy of its recent output.") : qsTranslate("Spectrum", "An earlier graphical installation is still active. Answer its questions here."); color:content.theme.colors.muted }
-        Controls.ScrollView {
+        ThinScrollView {
+            thumbColor: content.theme.colors.muted
             id:activityScroll
             Layout.minimumWidth:0; Layout.fillWidth:true; Layout.fillHeight:true; clip:true; contentWidth:availableWidth
             Flickable {

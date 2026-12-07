@@ -29,11 +29,23 @@ Scope {
   property var mediaPlayers:[]
   property bool mediaChoiceRequired:false
   property string mediaPendingAction:""
+  property string selectedMediaId:""
+  function selectMediaPlayer(id) {
+   selectedMediaId = id;
+   mediaPendingAction = "";
+  }
   property var waveSamples:[]
   property var overview:({font_families:[]})
   property var keyboardLayout:({layouts:[],label:"Test"})
   property var network:({available:false,profiles:[],wifi:{},ethernet:{},networks:[]})
   property var performance:({available:false,modes:[]})
+  property var displays:({monitors:[],arrangement:"right"})
+  property var workspaceAssignments:({workspace_monitors:{}})
+  property var brightness:({devices:[],error:""})
+  property string brightnessActionError:""
+  property var screensaverSettings:({enabled:false,timeout:300,effect:"matrix"})
+  property bool screensaverBusy:false
+  property string screensaverError:""
   property bool performancePending:false
   function backend(name) { return "/usr/bin/true"; }
   property var balanceChanges: []
@@ -106,6 +118,53 @@ Scope {
    mouseRelease(slider,slider.width*0.75,slider.height/2+20);
    verify(findChild(panel,"audio-scroll").interactive);
   }
+  function test_media_choices_pulse_until_player_is_selected() {
+   const choices = findChild(panel, "media-player-choices");
+   const scroll = findChild(panel, "audio-scroll");
+   try {
+    theme.mediaPlayers = [
+     {id:"first", name:"First", status:"Playing", title:"Track one", selected:false},
+     {id:"second", name:"Second", status:"Paused", title:"Track two", selected:false},
+    ];
+    tryCompare(choices, "count", 2);
+    const first = choices.itemAt(0);
+    const second = choices.itemAt(1);
+    const firstCue = findChild(first, "media-player-cue");
+    const secondCue = findChild(second, "media-player-cue");
+    compare(first.border.width, 0);
+    scroll.contentY = scroll.contentHeight - scroll.height;
+
+    theme.animationsEnabled = true;
+    theme.mediaPendingAction = "next";
+    const pending = firstCue.opacity;
+    panel.highlightMediaChoices();
+    tryVerify(() => first.mapToItem(scroll, 0, 0).y >= 0);
+    tryVerify(() => firstCue.opacity > pending);
+    compare(firstCue.opacity, secondCue.opacity);
+    tryCompare(firstCue, "opacity", pending);
+    compare(first.border.width, 1);
+    compare(second.border.width, 1);
+
+    theme.animationsEnabled = false;
+    theme.mediaPendingAction = "previous";
+    panel.highlightMediaChoices();
+    wait(250);
+    compare(secondCue.opacity, pending);
+    mouseClick(second, second.width / 2, second.height / 2);
+    compare(theme.selectedMediaId, "second");
+    compare(theme.mediaPendingAction, "");
+    compare(firstCue.opacity, 0);
+    compare(second.border.width, 0);
+   } catch (error) {
+    console.warn("media_choices", error.message, String(error.stack));
+    throw error;
+   } finally {
+    theme.animationsEnabled = false;
+    theme.mediaPendingAction = "";
+    theme.mediaPlayers = [];
+    scroll.contentY = 0;
+   }
+  }
   function test_more_panel_fills_right_edge_in_all_bar_positions() {
    const previous = theme.barPosition;
    const surface = findChild(panel, "bar-widget-surface");
@@ -138,6 +197,35 @@ Scope {
    }
    theme.barPosition = previous;
    panel.open("audio");
+  }
+  function test_settings_grow_to_content_then_scroll_at_shell_bottom() {
+   const previous=theme.barPosition;
+   const surface=findChild(panel,"bar-widget-surface");
+   const scroll=findChild(panel,"audio-scroll");
+   try {
+    surface.viewportHeight=1400;
+    for(const page of ["displays","wifi"]) {
+     panel.open(page);wait(80);
+     const compact=surface.height;
+     if(page==="displays") theme.displays={arrangement:"right",monitors:Array.from({length:8},(_,i)=>({name:"Display-"+i,resolution:"1920x1080",refresh:"60Hz",scale:"1",transform:0,primary:i===0,mode_choices:[],scale_choices:[1]}))};
+     else theme.network={available:true,profiles:[],wifi:{},ethernet:{},networks:Array.from({length:40},(_,i)=>({ssid:"Network "+i,signal:80,security:"Open",active:false,saved:false}))};
+     tryVerify(()=>surface.height>820 && surface.height>=compact,3000);
+     for(const edge of ["top","bottom","left","right"]) {
+      theme.barPosition=edge;wait(40);
+      compare(surface.height,surface.availableHeight);
+      verify(surface.attachBottom);
+      compare(surface.attachLeft, edge === "left");
+      compare(surface.attachRight, edge !== "left");
+      verify(scroll.contentHeight>scroll.height);
+      scroll.contentY=scroll.contentHeight-scroll.height;verify(scroll.contentY>0);
+     }
+     if(page==="displays") theme.displays={monitors:[],arrangement:"right"};
+     else theme.network={available:false,profiles:[],wifi:{},ethernet:{},networks:[]};
+     tryVerify(()=>surface.height<surface.availableHeight,3000);
+     verify(!surface.attachTop);
+    }
+   } catch(error) {console.warn("settings_growth",error.message,String(error.stack));throw error;}
+   finally {theme.barPosition=previous;surface.viewportHeight=Qt.binding(()=>panel.height);panel.open("audio");}
   }
 
  }

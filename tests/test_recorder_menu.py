@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 import os
 import subprocess
@@ -10,6 +11,67 @@ MENU = ROOT / "scripts" / "recorder-menu"
 
 
 class RecorderMenuTests(unittest.TestCase):
+    def test_saved_options_drive_shortcut_start_and_stop(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            commands = root / "bin"
+            commands.mkdir()
+            backend = commands / "wf-recorder"
+            backend.write_text("""#!/usr/bin/env python3
+import json, os, signal, sys
+from pathlib import Path
+
+args = sys.argv[1:]
+Path(os.environ["CAPTURE_ARGS"]).write_text(json.dumps(args))
+destination = Path(args[args.index("-f") + 1])
+def finish(signum, frame):
+    destination.write_bytes(b"test capture")
+    sys.exit(0)
+signal.signal(signal.SIGINT, finish)
+while True:
+    signal.pause()
+""")
+            backend.chmod(0o755)
+            for name, body in {
+                "hyprctl": 'printf \'[{"name":"DP-1","focused":true}]\\n\'',
+                "notify-send": "exit 0",
+                "pactl": 'printf "1\\tspeaker.monitor\\n"',
+            }.items():
+                command = commands / name
+                command.write_text("#!/bin/sh\n" + body + "\n")
+                command.chmod(0o755)
+            env = {**os.environ, "PATH": f"{commands}:{os.environ['PATH']}",
+                   "XDG_STATE_HOME": str(root / "state"), "XDG_VIDEOS_DIR": str(root / "videos"),
+                   "CAPTURE_ARGS": str(root / "args.json")}
+
+            def recorder(*args):
+                result = subprocess.run((str(MENU), *args), env=env, text=True, capture_output=True, timeout=20)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                return result.stdout
+
+            choices = {"captureTarget": "monitor", "audioSource": "speaker.monitor",
+                       "recordingFormat": "webm", "videoQuality": "high", "frameRate": "30", "audioBitrate": "256"}
+            for option, value in choices.items():
+                recorder("--set", option, value)
+            self.assertEqual(json.loads(recorder("--json"))["options"], choices)
+            recorder("--toggle")
+            try:
+                self.assertTrue(json.loads(recorder("--json"))["active"])
+                args = json.loads((root / "args.json").read_text())
+                self.assertEqual(args[args.index("-c") + 1], "libvpx-vp9")
+                self.assertEqual(args[args.index("-r") + 1], "30")
+                self.assertEqual(args[args.index("-o") + 1], "DP-1")
+                self.assertIn("crf=24", args)
+                self.assertIn("b=256k", args)
+                self.assertIn("--audio=speaker.monitor", args)
+                output = Path(args[args.index("-f") + 1])
+                self.assertEqual(output.suffix, ".webm")
+            finally:
+                recorder("--toggle")
+            self.assertFalse(json.loads(recorder("--json"))["active"])
+            self.assertEqual(output.read_bytes(), b"test capture")
+            self.assertEqual(json.loads(recorder("--json"))["options"], choices)
+
     def test_script_is_valid_bash(self):
         result = subprocess.run(("bash", "-n", str(MENU)), capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)

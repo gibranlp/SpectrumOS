@@ -1,9 +1,11 @@
 import QtQuick
 import QtQuick.Layouts
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: packages
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(packages.theme.colors, "updates")
     property var installed: []
     property var updates: []
     property string error: ""
@@ -30,15 +32,15 @@ ColumnLayout {
     Repeater {
         objectName: "update-package-rows"
         model: packages.rows
-        RowLayout {
+        Item {
             id: row
             required property var modelData
             objectName: "update-package-" + modelData.name
             Layout.fillWidth: true
-            spacing: 10
+            implicitHeight: Math.max(packageName.implicitHeight, versions.implicitHeight)
             Text {
-                Layout.fillWidth: true
-                Layout.preferredWidth: packages.width * 0.5
+                id: packageName
+                width: Math.max(0, (row.width - 10) / 2)
                 text: row.modelData.name
                 textFormat: Text.PlainText
                 wrapMode: Text.WrapAnywhere
@@ -46,8 +48,9 @@ ColumnLayout {
                 font { family: packages.theme.fontFamily; pixelSize: packages.theme.fontSize - 2 }
             }
             RowLayout {
-                Layout.fillWidth: true
-                Layout.preferredWidth: packages.width * 0.5
+                id: versions
+                x: packageName.width + 10
+                width: packageName.width
                 spacing: 6
                 Text {
                     objectName: "installed-version"
@@ -55,13 +58,13 @@ ColumnLayout {
                     text: row.modelData.installed
                     textFormat: Text.PlainText
                     wrapMode: Text.WrapAnywhere
-                    color: packages.theme.colors.muted
-                    font { family: packages.theme.fontFamily; pixelSize: packages.theme.fontSize - 2 }
+                    color: Qt.tint(packages.theme.colors.foreground, Qt.alpha(packages.featureAccent, 0.65))
+                    font { family: packages.theme.fontFamily; pixelSize: packages.theme.fontSize + 1; weight: Font.DemiBold }
                 }
                 Text {
                     visible: !!row.modelData.available
                     text: "→"
-                    color: packages.theme.colors.accent
+                    color: packages.featureAccent
                     font { family: packages.theme.fontFamily; pixelSize: packages.theme.fontSize - 2 }
                 }
                 Text {
@@ -71,8 +74,8 @@ ColumnLayout {
                     text: row.modelData.available
                     textFormat: Text.PlainText
                     wrapMode: Text.WrapAnywhere
-                    color: packages.theme.colors.accent
-                    font { family: packages.theme.fontFamily; pixelSize: packages.theme.fontSize - 2; bold: true }
+                    color: packages.featureAccent
+                    font { family: packages.theme.fontFamily; pixelSize: packages.theme.fontSize + 1; bold: true }
                 }
             }
         }

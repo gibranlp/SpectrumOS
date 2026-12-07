@@ -4,11 +4,13 @@ import QtQuick.Controls as Controls
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
+import "ShellPalette.js" as ShellPalette
 
 PanelWindow {
     id: panel
     required property var targetScreen
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(panel.theme.colors, "audioRecorder")
     readonly property rect panelGeometry: Qt.rect(card.x, card.y, card.width, card.height)
     required property string backendDir
     property int topInset: 8
@@ -23,7 +25,7 @@ PanelWindow {
     property int sampleRate: 48000
     property int channels: 2
     property string actionError: ""
-    readonly property bool busy: action.running
+    readonly property bool busy: action.running || status.running
     readonly property bool inputSelected: captureMode === "input" || captureMode === "both"
     readonly property bool outputSelected: captureMode === "output" || captureMode === "both"
     readonly property var selectedInput: (state.sources || []).find(row => row.name === inputName) || null
@@ -38,14 +40,23 @@ PanelWindow {
         actionError = "";
         action.exec([backendDir + "/audio-recorder", ...args]);
     }
+    function options(): var {
+        return {mode: captureMode, input: inputName, output: outputName, format: recordingFormat,
+            bitrate: bitrate, sample_rate: sampleRate, channels: channels};
+    }
+    function configure(key, value): void {
+        const next = options();
+        next[key] = value;
+        if (next.format === "opus")
+            next.sample_rate = 48000;
+        runAction(["--configure", JSON.stringify(next)]);
+    }
     function start(): void {
-        runAction(["--start", JSON.stringify({mode: captureMode, input: inputName, output: outputName,
-            format: recordingFormat, bitrate: bitrate, sample_rate: sampleRate, channels: channels})]);
+        runAction(["--start", JSON.stringify(options())]);
     }
     function duration(seconds): string {
         return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
     }
-    onRecordingFormatChanged: if (recordingFormat === "opus") sampleRate = 48000
     onExpandedChanged: if (expanded) refresh()
 
     screen: targetScreen
@@ -66,17 +77,15 @@ PanelWindow {
                 try {
                     const next = JSON.parse(text);
                     panel.state = next;
-                    if (next.active && next.options) {
-                        panel.captureMode = next.options.mode;
-                        panel.inputName = next.options.input;
-                        panel.outputName = next.options.output;
-                        panel.recordingFormat = next.options.format;
-                        panel.bitrate = next.options.bitrate;
-                        panel.sampleRate = next.options.sample_rate;
-                        panel.channels = next.options.channels;
-                    } else {
-                        if (!panel.inputName) panel.inputName = ((next.sources || []).find(row => row.default) || (next.sources || [])[0] || {}).name || "";
-                        if (!panel.outputName) panel.outputName = ((next.sinks || []).find(row => row.default && row.recordable) || (next.sinks || []).find(row => row.recordable) || {}).name || "";
+                    const settings = next.active && next.options ? next.options : next.preferences;
+                    if (settings) {
+                        panel.captureMode = settings.mode;
+                        panel.inputName = settings.input;
+                        panel.outputName = settings.output;
+                        panel.recordingFormat = settings.format;
+                        panel.bitrate = settings.bitrate;
+                        panel.sampleRate = settings.sample_rate;
+                        panel.channels = settings.channels;
                     }
                 } catch (error) { panel.actionError = "Could not read audio recording settings"; }
             }
@@ -127,7 +136,7 @@ PanelWindow {
                 enabled: !!controls.device && !panel.busy
                 value: controls.device ? controls.device.volume : 0
                 focusPolicy: Qt.StrongFocus
-                palette.highlight: panel.theme.colors.accent
+                palette.highlight: panel.featureAccent
                 palette.button: panel.theme.colors.surface_alt
                 function apply(): void {
                     if (controls.device) panel.runAction(["--device", controls.kind, controls.device.name, "volume", String(Math.round(value))]);
@@ -181,10 +190,13 @@ PanelWindow {
                 Button { label: "✕"; enabled: true; onClicked: panel.expanded = false }
             }
             Label {
+                visible: panel.state.active || panel.state.phase === "saved"
+                font.pixelSize: panel.theme.fontSize + 10
+                font.bold: true
                 text: panel.state.active ? qsTranslate("Spectrum", "● Recording · ") + panel.duration(panel.state.elapsed || 0) : panel.state.phase === "saved" ? qsTranslate("Spectrum", "Saved · ") + panel.duration(panel.state.duration || 0) : qsTranslate("Spectrum", "Record an input, desktop output, or both.")
-                color: panel.state.active ? panel.theme.colors.accent : panel.theme.colors.muted
+                color: panel.state.active ? panel.featureAccent : panel.theme.colors.muted
             }
-            Label { visible: !!panel.actionError || !!panel.state.error || !!panel.state.device_error; text: qsTranslate("Spectrum", panel.actionError) || panel.state.error || panel.state.device_error || ""; color: panel.theme.colors.accent; font.pixelSize: panel.theme.fontSize - 1 }
+            Label { visible: !!panel.actionError || !!panel.state.error || !!panel.state.device_error; text: qsTranslate("Spectrum", panel.actionError) || panel.state.error || panel.state.device_error || ""; color: panel.featureAccent; font.pixelSize: panel.theme.fontSize - 1 }
             Flickable {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -192,12 +204,12 @@ PanelWindow {
                 contentWidth: width
                 contentHeight: body.implicitHeight
                 boundsBehavior: Flickable.StopAtBounds
-                Controls.ScrollBar.vertical: Controls.ScrollBar { policy: Controls.ScrollBar.AsNeeded }
+                Controls.ScrollBar.vertical: ThinScrollBar { thumbColor: panel.theme.colors.muted }
                 ColumnLayout {
                     id: body
                     width: parent.width
                     spacing: 9
-                    Label { text: qsTranslate("Spectrum", "AUDIO SOURCE"); color: panel.theme.colors.accent; font.bold: true }
+                    Label { text: qsTranslate("Spectrum", "AUDIO SOURCE"); color: panel.featureAccent; font.bold: true }
                     RowLayout {
                         Layout.fillWidth: true
                         Repeater {
@@ -207,16 +219,16 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 enabled: !panel.busy && !panel.state.active
                                 label: modelData.label
-                                backgroundColor: panel.captureMode === modelData.key ? panel.theme.colors.accent : panel.theme.colors.surface_alt
+                                backgroundColor: panel.captureMode === modelData.key ? panel.featureAccent : panel.theme.colors.surface_alt
                                 foregroundColor: panel.captureMode === modelData.key ? panel.theme.colors.background : panel.theme.colors.foreground
-                                onClicked: panel.captureMode = modelData.key
+                                onClicked: panel.configure("mode", modelData.key)
                             }
                         }
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
                         visible: panel.inputSelected
-                        Label { text: qsTranslate("Spectrum", "INPUT DEVICE"); color: panel.theme.colors.accent; font.bold: true }
+                        Label { text: qsTranslate("Spectrum", "INPUT DEVICE"); color: panel.featureAccent; font.bold: true }
                         Label { visible: !(panel.state.sources || []).length; text: qsTranslate("Spectrum", "No input devices connected"); color: panel.theme.colors.muted }
                         Repeater {
                             model: panel.state.sources || []
@@ -225,9 +237,9 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 enabled: !panel.busy && !panel.state.active
                                 label: modelData.label + (modelData.default ? qsTranslate("Spectrum", " · default") : "")
-                                backgroundColor: panel.inputName === modelData.name ? panel.theme.colors.accent : panel.theme.colors.surface_alt
+                                backgroundColor: panel.inputName === modelData.name ? panel.featureAccent : panel.theme.colors.surface_alt
                                 foregroundColor: panel.inputName === modelData.name ? panel.theme.colors.background : panel.theme.colors.foreground
-                                onClicked: panel.inputName = modelData.name
+                                onClicked: panel.configure("input", modelData.name)
                             }
                         }
                         DeviceControls { device: panel.selectedInput; kind: "input" }
@@ -235,7 +247,7 @@ PanelWindow {
                     ColumnLayout {
                         Layout.fillWidth: true
                         visible: panel.outputSelected
-                        Label { text: qsTranslate("Spectrum", "OUTPUT DEVICE"); color: panel.theme.colors.accent; font.bold: true }
+                        Label { text: qsTranslate("Spectrum", "OUTPUT DEVICE"); color: panel.featureAccent; font.bold: true }
                         Label { visible: !(panel.state.sinks || []).length; text: qsTranslate("Spectrum", "No output devices connected"); color: panel.theme.colors.muted }
                         Repeater {
                             model: panel.state.sinks || []
@@ -244,9 +256,9 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 enabled: !panel.busy && !panel.state.active && modelData.recordable
                                 label: modelData.label + (modelData.default ? qsTranslate("Spectrum", " · default") : "") + (modelData.recordable ? "" : qsTranslate("Spectrum", " · capture unavailable"))
-                                backgroundColor: panel.outputName === modelData.name ? panel.theme.colors.accent : panel.theme.colors.surface_alt
+                                backgroundColor: panel.outputName === modelData.name ? panel.featureAccent : panel.theme.colors.surface_alt
                                 foregroundColor: panel.outputName === modelData.name ? panel.theme.colors.background : panel.theme.colors.foreground
-                                onClicked: panel.outputName = modelData.name
+                                onClicked: panel.configure("output", modelData.name)
                             }
                         }
                         DeviceControls { device: panel.selectedOutput; kind: "output" }
@@ -264,7 +276,7 @@ PanelWindow {
                             required property var modelData
                             Layout.fillWidth: true
                             enabled: !panel.busy && !panel.state.active && (modelData.key !== "bitrate" || !["flac", "wav"].includes(panel.recordingFormat))
-                            Label { text: option.modelData.title; color: panel.theme.colors.accent; font.bold: true }
+                            Label { text: option.modelData.title; color: panel.featureAccent; font.bold: true }
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 5
@@ -275,9 +287,10 @@ PanelWindow {
                                         Layout.fillWidth: true
                                         enabled: option.enabled && !(option.modelData.key === "sampleRate" && panel.recordingFormat === "opus" && modelData.value === 44100)
                                         label: modelData.label
-                                        backgroundColor: panel[option.modelData.key] === modelData.value ? panel.theme.colors.accent : panel.theme.colors.surface_alt
+                                        backgroundColor: panel[option.modelData.key] === modelData.value ? panel.featureAccent : panel.theme.colors.surface_alt
                                         foregroundColor: panel[option.modelData.key] === modelData.value ? panel.theme.colors.background : panel.theme.colors.foreground
-                                        onClicked: panel[option.modelData.key] = modelData.value
+                                        onClicked: panel.configure(({recordingFormat: "format", sampleRate: "sample_rate"})[option.modelData.key]
+                                            || option.modelData.key, modelData.value)
                                     }
                                 }
                             }
@@ -292,8 +305,9 @@ PanelWindow {
                 Button {
                     Layout.fillWidth: true
                     enabled: !panel.busy && (panel.state.active || panel.canStart)
+                    objectName: "audio-record-start-stop"
                     label: panel.busy ? qsTranslate("Spectrum", "Please wait…") : panel.state.active ? qsTranslate("Spectrum", "Stop and save") : qsTranslate("Spectrum", "Start recording")
-                    backgroundColor: panel.theme.colors.accent
+                    backgroundColor: panel.featureAccent
                     foregroundColor: panel.theme.colors.background
                     onClicked: panel.state.active ? panel.runAction(["--stop"]) : panel.start()
                 }

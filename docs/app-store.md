@@ -11,7 +11,7 @@ Each result identifies its source. Flatpak results also identify the remote and 
 ## Installing
 
 1. Open a result to inspect its package details.
-2. Choose **Install in terminal**. The gadget closes and a separate Kitty window opens.
+2. Choose **Install in terminal**. The gadget closes and a separate Ghostty window opens.
 3. Enter your administrator password in that terminal when requested. Review and confirm the actual package list there. Password input is hidden and is not logged.
 4. For AUR packages, review the build files using Paru’s normal terminal review. Builds run as your user. Flatpak permissions and dependency questions also remain in the terminal.
 5. The terminal stays open when finished so you can inspect the result and scroll back. Reopen App Store, then open **Installed** and refresh. **Open application** appears only when a launchable desktop entry is available; technical packages show **Installed**.
@@ -25,11 +25,11 @@ Installation runs in an independent UWSM application scope. Reopening or restart
 ## Scope and behavior
 
 - Installed lists explicitly installed system packages and installed Flatpak applications. Foreign system packages are not assumed to be AUR packages.
-- Browsing does not synchronize the live Pacman databases or install anything. AUR responses are cached briefly; Flatpak maintains its own search metadata.
+- Browsing does not synchronize the live Pacman databases or install anything. Search results are cached for ten minutes, with at most 60 queries on disk and in memory. Local package and default Flatpak installation changes invalidate the disk cache; Refresh bypasses it. Successful store transactions invalidate cached results. Errors are not cached. Flatpak maintains its own search metadata.
 - Search failures are reported per source. Available sources remain usable when another source is offline.
 - Package operations are serialized with the existing Updates workflow for the current user. A root-owned lock serializes store privilege requests, and Pacman's database lock remains authoritative for other package tools.
 - Administrator authentication uses terminal sudo. System-scope Flatpak installation also runs through sudo; user-scope Flatpak installation stays unprivileged. The widget never handles passwords or accepts shell commands.
-- Removal, automatic updates, repository management, and ratings are outside this first version. The footer links to the existing AppImage Manager and Updates gadget.
+- Automatic updates, repository management, and ratings are outside this interface. The footer links to the existing AppImage Manager and Updates gadget.
 - Native package-manager questions and AUR review are handled directly by the terminal. The earlier graphical bridge remains compatible with existing jobs; new installations do not depend on its prompt parser.
 
 The control socket lives in the private `$XDG_RUNTIME_DIR/spectrumos/app-store/` directory, so long state paths do not exceed Unix socket limits. Private job requests, status and output-only terminal transcripts are stored under `$XDG_STATE_HOME/spectrumos/app-store/`, normally `~/.local/state/spectrumos/app-store/`. Activity reads the most recent 100,000 bytes of a terminal transcript. Reopening reads actual job state. An interrupted worker is reported as interrupted and is never replayed automatically. An AUR failure after a successful system upgrade reports those separate outcomes.
@@ -40,4 +40,21 @@ The control socket lives in the private `$XDG_RUNTIME_DIR/spectrumos/app-store/`
 
 Disposable Arch-container acceptance verified a real signed-repository Pacman install, decline without installation, an AbortOnFail hook blocking a transaction, a fresh unprivileged Paru build with the graphical review bridge, and signed local Flatpak installations in user and system scope. Container-only authentication and SpectrumOS preflight/migration doubles were used; these do not establish physical desktop authentication or paired Btrfs/EFI snapshot acceptance. Flatpak refs installed successfully, but container namespace restrictions prevented sandbox/export-helper acceptance. Host verification covers the installed widget, real read-only search, registered shortcut/policy, and the running shell; no test applications were installed on the host.
 
-Terminal follow-up verification covers the actual Kitty/UWSM handoff, held completion and transcript using a nonexistent Flatpak source, without installing host packages. Native widget checks verify automatic closure after a successful handoff, wheel scrolling, preserved reading position and following the bottom. A real pseudo-terminal regression verifies that hidden password input is absent from output-only transcripts. Root-command tests preserve the full-upgrade preflight and migration sequence; Paru uses native terminal sudo and review.
+Terminal follow-up verification covers the actual terminal/UWSM handoff, held completion and transcript using a nonexistent Flatpak source, without installing host packages. Native widget checks verify automatic closure after a successful handoff, wheel scrolling, preserved reading position and following the bottom. A real pseudo-terminal regression verifies that hidden password input is absent from output-only transcripts. Root-command tests preserve the full-upgrade preflight and migration sequence; Paru uses native terminal sudo and review.
+
+## Removing applications
+
+Open **Installed**, choose an application, and select **Remove in terminal**.
+Review and confirm the transaction in the independent terminal. Native packages
+use Pacman's plain removal operation, preserving dependency checks and avoiding
+a recursive dependency cleanup. A supported restore point is required before
+native removal. Essential desktop/system packages and SpectrumOS packages are
+protected. Flatpak removal targets the exact installation scope and ref.
+
+Removal does not request deletion of application data. Declining confirmation
+leaves the application installed and is not reported as successful removal.
+Installed Flatpak details are read locally, including while offline. Installed
+applications retain their Open action when a desktop entry is available.
+
+Result icons are 52 pixels, with 72-pixel icons in application details. Existing
+cached results appear immediately while the widget refreshes the selected query.

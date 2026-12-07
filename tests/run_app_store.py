@@ -26,12 +26,13 @@ with tempfile.TemporaryDirectory(prefix='spectrum-app-store-ui-') as temporary:
 import json,sys,time
 from pathlib import Path
 p=json.loads(sys.stdin.readline());a=sys.argv[1];state=Path(__file__).with_name('job.json')
-target=dict(source='pacman',repository='extra',name=p.get('query') or 'fixture',title='Fixture app',version='1',description='A fixture application',label='extra',key='fixture',installed=False)
+target=dict(source='pacman',repository='extra',name=p.get('query') or 'fixture',title='Fixture app',version='1',description='A fixture application',label='extra',key='fixture',installed=p.get('installed',False),removable=True)
 if a=='search':
  if p.get('query')=='slow':time.sleep(.8)
  result=dict(results=[target],backends=dict(pacman=True,paru=True,flatpak=True),warnings=[])
 elif a=='details':result=dict(detail='Fixture description and dependencies')
-elif a=='start':
+elif a in ('start','remove'):
+ if a=='remove':p['target']['operation']='remove'
  state.write_text(json.dumps(dict(id='fixture',target=p['target'],active=True,phase='terminal',mode='terminal',message='Follow the installation terminal',log='Packages: fixture',prompt=None)));result=dict(jobId='fixture')
 elif a=='test-log':
  state.write_text(json.dumps(dict(id='fixture',target=target,active=False,phase='complete',mode='terminal',message='Complete',log=''.join('Progress line '+str(i)+'\\n' for i in range(200)),prompt=None)));result={}

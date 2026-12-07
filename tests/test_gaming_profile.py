@@ -11,7 +11,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def load(detection=False):
+def load(detection=False, effects=False):
     loader = SourceFileLoader('gaming_session', str(ROOT / 'scripts/spectrum-gaming-session'))
     spec = importlib.util.spec_from_loader(loader.name, loader)
     module = importlib.util.module_from_spec(spec)
@@ -19,7 +19,82 @@ def load(detection=False):
     if not detection:
         module.steam_game_active = mock.Mock(return_value=False)
     module.run = mock.Mock(return_value=mock.Mock(returncode=0))
+    if not effects:
+        module.CompositorEffects = mock.Mock()
     return module
+
+
+class GamingEffectsTests(unittest.TestCase):
+    def test_batch_query_validates_each_effect_before_changing_anything(self):
+        module = load(effects=True)
+        values = [
+            {'option':'decoration:blur:enabled','bool':True},
+            {'option':'decoration:active_opacity','float':0.92},
+            {'option':'decoration:inactive_opacity','float':0.81},
+            {'option':'decoration:fullscreen_opacity','float':0.97},
+        ]
+        module.run.return_value = mock.Mock(returncode=0, stdout='\n\n'.join(map(json.dumps, values)))
+        self.assertEqual(module.effect_state(), dict(blur=True, active_opacity=0.92, inactive_opacity=0.81, fullscreen_opacity=0.97))
+        for invalid in [values[:-1], values + values[:1], [dict(values[0],bool='true'),*values[1:]],
+                        [values[0],dict(values[1],float=2),*values[2:]],
+                        [values[0],dict(values[1],float=float('nan')),*values[2:]]]:
+            module.run.return_value.stdout='\n'.join(map(json.dumps, invalid))
+            with self.assertRaises(RuntimeError):
+                module.effect_state()
+
+    def test_reload_reapplies_override_without_overwriting_previous_state(self):
+        module = load(effects=True)
+        prior = dict(blur=True, active_opacity=0.9, inactive_opacity=0.8, fullscreen_opacity=0.95)
+        with mock.patch.object(module,'effect_state',side_effect=[prior,module.GAMING_EFFECTS,prior]), \
+             mock.patch.object(module,'set_effects') as apply:
+            effects=module.CompositorEffects()
+            effects.start()
+            effects.maintain()
+            effects.maintain()
+            effects.stop()
+            effects.stop()
+        self.assertEqual(apply.call_args_list,[mock.call(module.GAMING_EFFECTS),mock.call(module.GAMING_EFFECTS),mock.call(prior)])
+
+    def test_failed_manual_activation_restores_effects_and_animations(self):
+        module=load(effects=True)
+        prior=dict(blur=True,active_opacity=0.9,inactive_opacity=0.8,fullscreen_opacity=1)
+        with mock.patch.object(module,'effect_state',return_value=prior), \
+             mock.patch.object(module,'set_effects') as apply, \
+             mock.patch.object(module,'animation_state',return_value=True), \
+             mock.patch.object(module,'set_animations') as animations, \
+             mock.patch.object(module.ctypes,'CDLL',side_effect=OSError('GameMode unavailable')):
+            with self.assertRaises(OSError):
+                module.GamingSession().start()
+        self.assertEqual(apply.call_args_list,[mock.call({k:v for k,v in module.GAMING_EFFECTS.items() if prior[k] != v}),mock.call(prior)])
+        self.assertEqual(animations.call_args_list,[mock.call(False),mock.call(True)])
+
+    def test_automatic_session_restores_originally_disabled_effects(self):
+        module=load(effects=True)
+        prior=dict(blur=False,active_opacity=1,inactive_opacity=1,fullscreen_opacity=1)
+        with mock.patch.object(module,'effect_state',return_value=prior), \
+             mock.patch.object(module,'set_effects') as apply, \
+             mock.patch.object(module,'animation_state',return_value=False), \
+             mock.patch.object(module,'set_animations'):
+            session=module.AutomaticGamingSession()
+            session.start()
+            session.stop()
+        self.assertEqual(apply.call_args_list,[mock.call(prior)])
+
+    def test_live_effect_options_restore_only_the_requested_override(self):
+        module = load(effects=True)
+        initial = dict(blur=True, active_opacity=.9, inactive_opacity=.8, fullscreen_opacity=.95)
+        current = dict(initial)
+        with mock.patch.object(module, 'effect_state', side_effect=lambda: dict(current)), \
+             mock.patch.object(module, 'set_effects', side_effect=current.update) as apply:
+            effects = module.CompositorEffects()
+            effects.start()
+            effects.options = {"blur": False}
+            effects.maintain()
+            self.assertEqual(apply.call_args.args, ({"blur": True},))
+            self.assertEqual(current["active_opacity"], 1)
+            current["blur"] = False
+            effects.stop()
+            self.assertEqual(current, dict(initial, blur=False))
 
 
 class GamingProfileTests(unittest.TestCase):
@@ -132,8 +207,7 @@ class GamingProfileTests(unittest.TestCase):
         module = load()
         library = mock.Mock()
         library.real_gamemode_request_start.return_value = -1
-        with mock.patch.object(module, 'power_state', return_value={}), \
-             mock.patch.object(module, 'animation_state', return_value=True), \
+        with mock.patch.object(module, 'animation_state', return_value=True), \
              mock.patch.object(module, 'set_animations') as animations, \
              mock.patch.object(module, 'run', return_value=mock.Mock(returncode=0)) as run, \
              mock.patch.object(module.ctypes, 'CDLL', return_value=library):
@@ -151,8 +225,7 @@ class GamingProfileTests(unittest.TestCase):
             library.real_gamemode_request_start.return_value = 0
             library.real_gamemode_request_end.return_value = 0
             library.real_gamemode_query_status.return_value = 2
-            with mock.patch.object(module, 'power_state', return_value={}), \
-             mock.patch.object(module, 'animation_state', return_value=previous), \
+            with mock.patch.object(module, 'animation_state', return_value=previous), \
                  mock.patch.object(module, 'set_animations') as animations, \
                  mock.patch.object(module, 'run', return_value=mock.Mock(returncode=0)), \
                  mock.patch.object(module.ctypes, 'CDLL', return_value=library):
@@ -169,10 +242,7 @@ class GamingProfileTests(unittest.TestCase):
         library.real_gamemode_request_start.return_value = 0
         library.real_gamemode_request_end.return_value = 0
         library.real_gamemode_query_status.side_effect = [2, 0]
-        balanced = {'available': True, 'mode': 'balanced', 'modes': ['balanced', 'performance']}
-        performance = dict(balanced, mode='performance')
-        with mock.patch.object(module, 'power_state', side_effect=[balanced, balanced, performance]), \
-             mock.patch.object(module, 'animation_state', return_value=True), \
+        with mock.patch.object(module, 'animation_state', return_value=True), \
              mock.patch.object(module, 'set_animations'), \
              mock.patch.object(module, 'run', return_value=mock.Mock(returncode=0)) as run, \
              mock.patch.object(module.ctypes, 'CDLL', return_value=library):
@@ -180,23 +250,21 @@ class GamingProfileTests(unittest.TestCase):
             session.start()
             session.stop()
             self.assertEqual([call.args[1:] for call in run.call_args_list],
-                             [('--game-start', 'session'), ('--set', 'performance'), ('--game-end', 'session')])
+                             [('--game-start', 'session'), ('--game-end', 'session')])
 
     def test_configuration_reload_cannot_enable_animation_during_gaming(self):
         module = load()
         session = module.GamingSession()
         session.library = mock.Mock()
         session.library.real_gamemode_query_status.return_value = 2
-        with mock.patch.object(module, 'power_state', return_value={}), \
-             mock.patch.object(module, 'animation_state', return_value=True), \
+        with mock.patch.object(module, 'animation_state', return_value=True), \
              mock.patch.object(module, 'set_animations') as animations:
             session.maintain()
             animations.assert_called_once_with(False)
 
     def test_library_failure_restores_animation_without_claiming_power(self):
         module = load()
-        with mock.patch.object(module, 'power_state', return_value={}), \
-             mock.patch.object(module, 'animation_state', return_value=True), \
+        with mock.patch.object(module, 'animation_state', return_value=True), \
              mock.patch.object(module, 'set_animations') as animations, \
              mock.patch.object(module, 'run') as run, \
              mock.patch.object(module.ctypes, 'CDLL', side_effect=OSError('GameMode is unavailable')):
@@ -266,6 +334,25 @@ class SteamDetectionTests(unittest.TestCase):
 
 
 class LauncherRegistrationTests(unittest.TestCase):
+    def test_registered_launcher_resolves_unregistered_game_in_same_app_scope(self):
+        module = load()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            scopes = {
+                120: ("user.slice/user-1000.slice/app.slice/app-game.scope", "120\n125\n"),
+                130: ("user.slice/user-1000.slice/session-3.scope", "130\n131\n"),
+            }
+            for pid, (scope, members) in scopes.items():
+                process = root / "proc" / str(pid)
+                group = root / "cgroup" / scope
+                process.mkdir(parents=True)
+                group.mkdir(parents=True)
+                (process / "cgroup").write_text(f"0::/{scope}\n")
+                (group / "cgroup.procs").write_text(members)
+            with mock.patch.object(module, 'PROC', root / "proc"), \
+                 mock.patch.object(module, 'CGROUP', root / "cgroup"):
+                self.assertEqual(module.game_window_pids([120, 130, 150]), [120, 125, 130, 150])
+
     def test_launcher_clients_hold_gaming_until_final_registration_exits(self):
         module = load()
         library = mock.Mock()

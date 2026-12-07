@@ -5,10 +5,12 @@ import QtQuick.Controls as Controls
 import QtQuick.Dialogs
 import Quickshell
 import Quickshell.Io
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: widget
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(widget.theme.colors, "webapps")
     required property string backendDir
     property bool active: false
     property var apps: []
@@ -24,6 +26,14 @@ ColumnLayout {
     property bool responded: false
     readonly property bool busy: inFlight || backend.running
     spacing: 10
+
+    component AppIcon: Image {
+        property var bounds
+        sourceClipRect: bounds ? Qt.rect(...bounds) : Qt.rect(0, 0, 0, 0)
+        fillMode: Image.PreserveAspectFit
+        cache: false
+        asynchronous: true
+    }
 
     function command(name, request): void {
         if (busy) return;
@@ -47,7 +57,7 @@ ColumnLayout {
     function edit(app): void {
         browserChoice = app.browser === "chrome" ? "chrome" : "brave";
         editingId = app.id;
-        preview = {icon: app.icon, domain: app.domain, url: app.url};
+        preview = {icon: app.icon, icon_bounds: app.icon_bounds, domain: app.domain, url: app.url};
         iconPath = "";
         urlField.text = app.url;
         nameField.text = app.name;
@@ -112,14 +122,8 @@ ColumnLayout {
         nameFilters: [qsTranslate("Spectrum", "Images (*.png *.jpg *.jpeg *.webp *.ico *.svg)")]
         onAccepted: widget.iconPath = selectedFile.toString()
     }
-    Text {
-        Layout.fillWidth: true
-        text: qsTranslate("Spectrum", "Turn a website into an app with its own sign-in session.")
-        color: widget.theme.colors.muted
-        wrapMode: Text.Wrap
-        font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize }
-    }
-    Controls.ScrollView {
+    ThinScrollView {
+        thumbColor: widget.theme.colors.muted
         Layout.fillWidth: true
         Layout.fillHeight: true
         clip: true
@@ -170,13 +174,11 @@ ColumnLayout {
                 spacing: 10
                 RowLayout {
                     Layout.fillWidth: true
-                    Image {
+                    AppIcon {
                         Layout.preferredWidth: 52
                         Layout.preferredHeight: 52
                         source: widget.iconPath || (widget.preview && widget.preview.icon ? "file://" + widget.preview.icon : "")
-                        fillMode: Image.PreserveAspectFit
-                        cache: false
-                        asynchronous: true
+                        bounds: !widget.iconPath && widget.preview ? widget.preview.icon_bounds : null
                     }
                     Text {
                         Layout.fillWidth: true
@@ -234,7 +236,7 @@ ColumnLayout {
                                 radius: 10
                                 color: widget.theme.colors.surface_alt
                                 border.width: browserButton.checked || browserButton.activeFocus ? 2 : 0
-                                border.color: widget.theme.colors.accent
+                                border.color: widget.featureAccent
                                 opacity: browserButton.enabled ? 1 : 0.5
                             }
                             contentItem: Column {
@@ -249,7 +251,7 @@ ColumnLayout {
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: (browserButton.checked ? "✓ " : "") + browserButton.modelData.label
-                                    color: browserButton.checked ? widget.theme.colors.accent : widget.theme.colors.foreground
+                                    color: browserButton.checked ? widget.featureAccent : widget.theme.colors.foreground
                                     font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize }
                                 }
                             }
@@ -290,7 +292,7 @@ ColumnLayout {
                     enabled: !widget.busy && nameField.text.trim().length > 0 && urlField.text.trim().length > 0
                     fontFamily: widget.theme.fontFamily
                     fontSize: widget.theme.fontSize
-                    backgroundColor: widget.theme.colors.accent
+                    backgroundColor: widget.featureAccent
                     foregroundColor: widget.theme.colors.background
                     onClicked: widget.command("save", {browser: widget.browserChoice, id: widget.editingId, name: nameField.text, url: urlField.text,
                         allowed_domains: domainsField.text.split(",").map(d => d.trim()).filter(d => d.length > 0),
@@ -300,7 +302,7 @@ ColumnLayout {
             Text {
                 Layout.fillWidth: true
                 text: qsTranslate("Spectrum", "Your web apps")
-                color: widget.theme.colors.accent
+                color: widget.featureAccent
                 font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize; bold: true }
             }
             Text {
@@ -320,7 +322,18 @@ ColumnLayout {
                     spacing: 6
                     RowLayout {
                         Layout.fillWidth: true
-                        Image { Layout.preferredWidth: 32; Layout.preferredHeight: 32; source: row.modelData.icon ? "file://" + row.modelData.icon : ""; fillMode: Image.PreserveAspectFit; cache: false }
+                        Rectangle {
+                            Layout.preferredWidth: 52
+                            Layout.preferredHeight: 52
+                            radius: 10
+                            color: widget.theme.colors.surface_alt
+                            AppIcon {
+                                anchors.fill: parent
+                                anchors.margins: 4
+                                source: row.modelData.icon ? "file://" + row.modelData.icon : ""
+                                bounds: row.modelData.icon_bounds
+                            }
+                        }
                         ColumnLayout {
                             Layout.fillWidth: true
                             Text {
@@ -328,8 +341,8 @@ ColumnLayout {
                                 text: row.modelData.name
                                 textFormat: Text.PlainText
                                 elide: Text.ElideRight
-                                color: widget.theme.colors.foreground
-                                font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize; bold: true }
+                                color: widget.featureAccent
+                                font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize + 2; bold: true }
                             }
                             Text {
                                 Layout.fillWidth: true

@@ -26,7 +26,7 @@ class ScreensaverTests(unittest.TestCase):
             path = saver.config_path()
             path.parent.mkdir()
             path.write_text('{"personal":"preserved"}')
-            for key, values in [('enabled', ['off', 'on']), ('timeout', ['30', '180', '540', '600', '900'])]:
+            for key, values in [('enabled', ['off', 'on']), ('timeout', ['30', '180', '540', '600', '900']), ('lock_minutes', ['0', '1', '10', '15', '30']), ('effect', ['terminal', 'igor', 'questline', 'matrix'])]:
                 for value in values:
                     saver.save(key, value)
                     self.assertEqual(json.loads(path.read_text())['personal'], 'preserved')
@@ -39,7 +39,7 @@ class ScreensaverTests(unittest.TestCase):
             saver.save('timeout', '180')
             original = saver.config_path().read_bytes()
             for key, value in [('enabled', 'yes'), ('timeout', '0'), ('timeout', '901'),
-                               ('timeout', '1; echo unsafe'), ('effect', 'bad'), ('branding', '../logo'), ('bad', 'on')]:
+                               ('timeout', '1; echo unsafe'), ('effect', 'bad'), ('effect', 'black-hole'), ('branding', '../logo'), ('bad', 'on')]:
                 with self.subTest(key=key, value=value), self.assertRaises(ValueError):
                     saver.save(key, value)
                 self.assertEqual(saver.config_path().read_bytes(), original)
@@ -90,10 +90,10 @@ class ScreensaverTests(unittest.TestCase):
             path = saver.config_path()
             path.parent.mkdir()
             path.write_text('{"effect":"cycle","branding":"logo","timeout":600}')
-            self.assertEqual(saver.read_settings()[1], {'enabled': True, 'timeout': 600})
+            self.assertEqual(saver.read_settings()[1], {'enabled': True, 'timeout': 600, 'lock_minutes': 0, 'effect': 'matrix'})
             saver.save('enabled', 'off')
             self.assertEqual(json.loads(path.read_text())['branding'], 'logo')
-            self.assertEqual(saver.read_settings()[1], {'enabled': False, 'timeout': 600})
+            self.assertEqual(saver.read_settings()[1], {'enabled': False, 'timeout': 600, 'lock_minutes': 0, 'effect': 'matrix'})
 
     def test_packaging_and_adoption_include_screensaver(self):
         recipe = ROOT / 'packages/spectrum-desktop/PKGBUILD'

@@ -2,7 +2,8 @@ import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 
-Controls.ScrollView {
+ThinScrollView {
+    thumbColor: settings.theme.colors.muted
     id: settings
     required property var theme
     required property var snapshot
@@ -127,15 +128,15 @@ Controls.ScrollView {
                 Layout.fillWidth: true
                 Text { Layout.fillWidth: true; text: modelData.label; color: settings.theme.colors.foreground }
                 Controls.SpinBox {
-                    id: numberField
+                    id: hydrationNumberField
                     background: Rectangle {
                         implicitWidth: 140
                         implicitHeight: 36
                         radius: 6
                         color: settings.theme.colors.surface_alt
-                        border.width: numberField.activeFocus ? 2 : 1
-                        border.color: numberField.activeFocus ? settings.theme.colors.accent : settings.theme.colors.muted
-                        opacity: numberField.enabled ? 1 : 0.5
+                        border.width: hydrationNumberField.activeFocus ? 2 : 1
+                        border.color: hydrationNumberField.activeFocus ? settings.theme.colors.accent : settings.theme.colors.muted
+                        opacity: hydrationNumberField.enabled ? 1 : 0.5
                     }
                     from: modelData.min; to: modelData.max
                     value: settings.values[modelData.key] || 0

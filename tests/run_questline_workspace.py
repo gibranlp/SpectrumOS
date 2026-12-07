@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory(prefix='spectrum-questline-widget-') as tempora
     sound_component = directory/'configs/spectrum-shell/QuestlineSound.qml'
     sound_source = sound_component.read_text().replace('id: sounds', 'id: sounds\n    objectName: "test-questline-sounds"\n    property var events: []')
     sound_component.write_text(sound_source.replace('function play(event): void {', 'function play(event): void {\n        events = events.concat([event]);'))
-    for name in ['questline-adapter','questline-action','spectrum-shell-tools','hotkey-adapter','spectrumdrop-adapter']:
+    for name in ['questline-adapter','questline-action','questline-sync-control','spectrum-shell-tools','hotkey-adapter','spectrumdrop-adapter']:
         shutil.copy2(root/'tests/fixtures/questline-widget-backend.py',directory/name)
         (directory/name).chmod(0o755)
     shutil.copy2(root/'scripts/questline-widget-state',directory/'questline-widget-state')
@@ -54,6 +54,8 @@ with tempfile.TemporaryDirectory(prefix='spectrum-questline-widget-') as tempora
     result=subprocess.run(['qs','--path',str(directory/'Test.qml'),'--no-color'],env=environment,capture_output=True,text=True,timeout=45)
     output=result.stdout+result.stderr
     print(output,end='')
+    if "qsTranslate(): second argument" in output:
+        raise SystemExit("Questline emitted an invalid translation binding")
     if result.returncode or not re.search(r'Questline workspace: \d+ passed 0 failed',output):raise SystemExit(1)
     payloads=[json.loads(line) for line in (directory/'actions.jsonl').read_text().splitlines()]
     creates=[p for p in payloads if p['action']=='create_scroll' and not p['title'].startswith('Quick note')]

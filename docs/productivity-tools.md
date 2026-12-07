@@ -34,7 +34,7 @@ Home, system folders, and mounted drives. No saved folder or separate search wid
 is needed. All sources are searched together by default; the themed buttons can
 narrow the results. Filename matching starts at two characters, ignores case,
 and treats punctuation literally. Results show their parent folder; Enter opens
-files in their associated application and folders in the file manager.
+the containing folder and selects the file in Thunar, or opens a folder directly.
 
 The plocate index refreshes automatically about every five minutes. New files and
 newly mounted drives appear after the next refresh; deleted entries are filtered
@@ -63,10 +63,24 @@ Unavailable sources are reported while other sources can continue working.
 ## Clipboard history
 
 Open **Clipboard history** from More, unified search, its launcher entry, or
-**Super + Ctrl + C**. New sessions capture text and PNG images locally. Select
-**Copy**, then paste in the destination application. Enter in the search field
-copies the first matching item. Image entries are labeled PNG; search matches
-text, rather than text inside images.
+**Super + Ctrl + C**. History shows text previews and thumbnails for copied PNG,
+JPEG, WebP, GIF and BMP images. SpectrumOS captures appear as **Screenshot**
+entries as soon as the image is taken, including when you close the annotation
+editor without saving. Saving an edited version also copies that version.
+Select **Copy**, then paste in the destination
+application. Enter in the search field copies the first matching item. Search
+matches text previews, image format names, and the Screenshot label.
+
+Press **Print**, choose **Copy text from area**, and drag over text on the screen.
+Recognition runs locally and copies plain text. It appears in Clipboard History
+when history is enabled. The capture is temporary and leaves no screenshot
+in Pictures. Recognition uses English by default and also checks Spanish or
+Portuguese when the desktop language is set to one of those languages.
+
+Choose **Scan QR code** in the same menu and select the full code. The first
+decoded text result is ready to paste, and links stay as text. Both capture modes
+show a preview of what was copied. Clipboard History keeps the full result when
+history is enabled.
 
 - **Pause history** stops saving new entries; existing history remains usable.
 - **Pin/Unpin** keeps up to ten items ahead of ordinary entries.
@@ -75,19 +89,21 @@ text, rather than text inside images.
 - **Keep history after signing out** is optional and off by default. Changing
   persistence asks for confirmation and clears both stores before switching.
 
-Limits are 100 items, 2 MiB per item, and 25 MiB of stored payload. Duplicate
+Limits are 100 items, 2 MiB per text item, 16 MiB and 50 megapixels per image,
+and 64 MiB of stored original payload. Duplicate
 content is stored once. Invalid UTF-8, oversized payloads, unsupported formats,
 and clipboard events marked sensitive/empty/clear are not stored. Applications
 do not always supply sensitive-content hints: pause history before copying
 secrets when necessary. Clipboard history is independent of UKVM's opt-in sharing.
 
 The session store is private SQLite data under
-`$XDG_RUNTIME_DIR/spectrumos/clipboard/`; it is cleared when the watcher starts.
+`$XDG_RUNTIME_DIR/spectrumos/clipboard/`; it lasts until the login runtime directory
+is removed and survives watcher restarts.
 Optional persistent data uses
 `$XDG_STATE_HOME/spectrumos/clipboard/history.sqlite`. Settings are in
 `$XDG_CONFIG_HOME/spectrumos/clipboard.json`. The watcher is
 `spectrum-clipboard.service`, with two event-driven wl-paste subscriptions for
-text and PNG. It does not poll clipboard contents. Clearing history is not a
+text and images. It does not poll clipboard contents. Clearing history is not a
 guarantee of erasure from filesystem snapshots or external backups.
 
 ## Night Color
@@ -103,18 +119,27 @@ Schedules can cross midnight. Turn scheduling off to keep warm colors active all
 day, or disable Night Color and Apply to restore normal colors.
 
 The initial settings are disabled, scheduled, **20:00–07:00**, and **4500 K**.
-Changes apply to all displays. Hyprsunset owns the actual color transformation and
-schedule, including applying the current profile when it starts. SpectrumOS does
+Changes apply to all displays with a four-second eased transition, limited to
+two temperature updates per second to reduce display-commit stalls. The adapter
+owns the daily schedule and retargets changes from the current temperature without
+restarting hyprsunset. One Night Color notification appears when a transition
+finishes, including returning to normal colors. Hyprsunset owns the actual color transformation. SpectrumOS does
 not change hardware brightness or gamma. The color transformation is separate
 from screenshot/screen-recording pixels. Do not run another color-transform owner
 alongside SpectrumOS Night Color.
+
+Hyprland's `render.ctm_animation` is disabled in the packaged appearance defaults.
+Night Color already interpolates temperature, so compositor fades would restart
+for every intermediate update and cause unnecessary display work.
 
 Settings and the generated dedicated hyprsunset configuration live under
 `$XDG_CONFIG_HOME/spectrumos/night-color/`. The engine receives its own
 `engine/` configuration home and reads `engine/hypr/hyprsunset.conf`; personal
 Hyprland configuration is preserved. This also avoids the custom-config argument
 parser bug in packaged hyprsunset 0.4.0. The service is
-`spectrum-night-color.service`; when disabled, no Night Color process remains.
+`spectrum-night-color.service`; it keeps the engine running with an identity matrix
+when disabled so switching off can fade back to normal colors. The isolated engine
+configuration has no profiles that could interrupt a transition.
 The widget reports missing hyprsunset and an enabled-but-inactive service.
 
 ## Combined Dashboard calendar
@@ -198,3 +223,19 @@ Calendar checks: `python3 -m unittest tests.test_calendar_adapter`,
 `python3 tests/check_calendar_eds.py` starts a private temporary D-Bus session and
 local Evolution calendar to verify recurrence exceptions, exclusions, all-day spans,
 selection persistence and read-only access. It does not use the user's accounts.
+
+## Launcher result actions
+
+Select a result to see its available actions. Files offer **Open**, **Preview**,
+**Reveal**, **Copy path**, and **Create task**. Enter retains Reveal in Thunar;
+Ctrl+Enter opens the associated application, Ctrl+P previews, and Ctrl+Shift+C
+copies the path. Preview displays bounded text, images, folder listings, or
+metadata for binary files; it does not render PDF pages. Escape returns from
+preview before closing search. Create task opens a Questline draft with the file
+name and path; saving remains explicit.
+
+Applications expose the shortcuts declared by their desktop entries. Questline
+tasks offer Edit, a 25-minute Focus session, Complete, and Campaign; campaigns
+offer New task and New note. Actions retain the selected Questline profile and
+reject stale results. Named commands include microphone mute and a 25-minute
+focus session; search never runs arbitrary typed shell commands.

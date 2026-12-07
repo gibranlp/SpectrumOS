@@ -28,9 +28,15 @@ def set_automatic_override(suppressed):
         marker.unlink(missing_ok=True)
 
 
+GAMING_OPTIONS = {"power", "animations", "blur", "transparency", "desktop", "sounds", "hydration", "igor"}
+
+
 def main():
     path = config_path()
     data = read_config(path)
+    gaming_options = data.get("gaming_options", {})
+    if not isinstance(gaming_options, dict):
+        gaming_options = {}
     if sys.argv[1:] == ["--json"]:
         position = data.get("bar_position", "left")
         profile = data.get("bar_profile", "standard")
@@ -48,10 +54,19 @@ def main():
             "bar_position": position if position in ("top", "bottom", "left", "right") else "left",
             "bar_style": data.get("bar_style") if data.get("bar_style") in ("full", "islands") else "full",
             "gaming_enabled": data.get("gaming_enabled", False) is True,
+            "gaming_options": {key: gaming_options.get(key) is not False for key in sorted(GAMING_OPTIONS)},
             "bar_profile": profile if profile in profiles else "standard",
             "bar_profiles": {name: value for name, value in per_monitor.items()
                              if isinstance(name, str) and name and value in profiles},
         }))
+        return 0
+    if len(sys.argv) == 4 and sys.argv[1] == "set-gaming-option" and sys.argv[2] in GAMING_OPTIONS and sys.argv[3] in ("on", "off"):
+        gaming_options[sys.argv[2]] = sys.argv[3] == "on"
+        data["gaming_options"] = gaming_options
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_suffix(".json.tmp")
+        temporary.write_text(json.dumps(data, indent=2) + "\n")
+        os.replace(temporary, path)
         return 0
     if len(sys.argv) == 3 and (
         (sys.argv[1] in ("set-logo", "set-bounce", "set-gaming") and sys.argv[2] in ("on", "off")) or

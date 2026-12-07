@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if (($# < 1 || $# > 2)); then
-    printf 'Usage: %s {bar|dashboard|control|appearance|favorites|app-store|appimages|more|typography|mouse|displays|igor|weather|time|wallpapers|audio|power|battery|network|bluetooth|notifications|session|screenshot|recorder|audio-recorder|search|calculator|password|emoji|color|color-history|shortcuts|hotkey|spectrumdrop|updates|gamemode|focus|timer|breaks|services|magnet|magnet-downloads|default-apps|webapps|clipboard|night-color|questline|new-task|new-scroll|dismiss-notification|clear-notifications} [--repo]\n' "$0" >&2
+    printf 'Usage: %s {bar|dashboard|control|appearance|favorites|app-store|appimages|more|typography|mouse|displays|igor|weather|time|wallpapers|audio|power|battery|network|bluetooth|notifications|session|screenshot|recorder|audio-recorder|screen-record-toggle|audio-record-toggle|search|calculator|password|emoji|color|color-history|shortcuts|hotkey|spectrumdrop|updates|gamemode|focus|timer|breaks|services|magnet|magnet-downloads|default-apps|webapps|clipboard|night-color|questline|new-task|new-scroll|dismiss-notification|clear-notifications} [--repo]\n' "$0" >&2
     exit 2
 fi
 
@@ -30,7 +30,18 @@ case $1 in
     session) method=toggleSession; fallback=session ;;
     screenshot) method=toggleScreenshot; fallback=none ;;
     audio-recorder) method=toggleAudioRecorder; fallback=none ;;
+    audio-record-toggle)
+        if message=$(/usr/lib/spectrumos/audio-recorder --toggle 2>&1); then
+            notify-send --app-name=SpectrumOS --expire-time=3000 "$message" || true
+        else
+            notify-send --app-name=SpectrumOS "Audio recorder" "$message" || true
+            printf '%s\n' "$message" >&2
+            exit 1
+        fi
+        exit 0
+        ;;
     recorder) method=toggleRecorder; fallback=recorder ;;
+    screen-record-toggle) method=toggleScreenRecording; fallback=screen-record-toggle ;;
     search) method=toggleLauncher; fallback=search ;;
     calculator) method=toggleCalculator; fallback=calculator ;;
     password) method=togglePassword; fallback=password ;;
@@ -90,6 +101,14 @@ case $fallback in
     emoji) exec /usr/lib/spectrumos/panel --emoji ;;
     color) exec /usr/lib/spectrumos/panel --color-picker ;;
     recorder) exec /usr/lib/spectrumos/recorder-menu ;;
+    screen-record-toggle)
+        if message=$(/usr/lib/spectrumos/recorder-menu --toggle 2>&1); then
+            exit 0
+        fi
+        notify-send --app-name=SpectrumOS "Screen recorder" "$message" || true
+        printf '%s\n' "$message" >&2
+        exit 1
+        ;;
     updates) exec uwsm app -- ghostty --wait-after-command=true -e /usr/lib/spectrumos/spectrum-update-run all ;;
     appearance) exec /usr/lib/spectrumos/panel --appearance ;;
     displays) exec /usr/lib/spectrumos/display-menu ;;

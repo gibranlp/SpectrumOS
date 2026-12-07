@@ -1,5 +1,5 @@
 pkgname=spectrum-hyprland
-pkgver=1.0.12
+pkgver=1.0.13
 pkgrel=1
 pkgdesc="Hyprland session defaults for SpectrumOS"
 arch=(any)
@@ -8,11 +8,11 @@ license=(MIT)
 depends=('spectrum-base>=1.0.0' hyprland hypridle hyprlock polkit-gnome uwsm spectrum-theme xdg-desktop-portal-hyprland xdg-desktop-portal-gtk)
 install=spectrum-hyprland.install
 options=(!strip !debug)
-_source_revision=5f849fc5f0cf9d46
+_source_revision=498a44b2621f1b45
 _source_version=1.0.0
 _source_root="spectrumos-source-$_source_version"
 source=("spectrumos-source-$_source_version-$_source_revision.tar.zst")
-sha256sums=('f69f74adb233bb4519a6b5dffd600062bae7a687412c05b959947e46fa40a106')
+sha256sums=('4bf3360748e9eff991f3801b0bb0e14ec07c02bd5c4deccfbae0a7f6b53a169e')
 
 check() {
     local _project="$srcdir/$_source_root"

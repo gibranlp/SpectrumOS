@@ -12,8 +12,11 @@ Item {
     property bool playing: false
     property string mediaKind: "unknown"
     property bool meeting: false
+    property bool gaming: false
     property bool celebrationsAllowed: true
     readonly property bool runtimeReady: runtime.status === Loader.Ready && !!runtime.item && runtime.item.apiVersion === 1
+    readonly property bool gamingSupported: runtimeReady && typeof runtime.item.gaming !== "undefined"
+    readonly property bool gamingActive: gamingSupported && runtime.item.gamingActive === true
     readonly property string runtimeVersion: runtimeReady ? runtime.item.runtimeVersion : ""
     readonly property var wardrobe: runtimeReady && runtime.item.wardrobe ? runtime.item.wardrobe : null
     readonly property var outfitSelection: wardrobe ? wardrobe.selection : ({mode:"auto",outfitId:"none"})
@@ -43,5 +46,6 @@ Item {
     Binding { target: bridge.runtimeReady ? runtime.item : null; property: "playing"; value: bridge.playing; when: bridge.runtimeReady }
     Binding { target: bridge.runtimeReady ? runtime.item : null; property: "mediaKind"; value: bridge.mediaKind; when: bridge.runtimeReady }
     Binding { target: bridge.runtimeReady ? runtime.item : null; property: "meeting"; value: bridge.meeting; when: bridge.runtimeReady }
+    Binding { target: bridge.gamingSupported ? runtime.item : null; property: "gaming"; value: bridge.gaming; when: bridge.gamingSupported }
     Binding { target: bridge.runtimeReady ? runtime.item : null; property: "celebrationsAllowed"; value: bridge.celebrationsAllowed; when: bridge.runtimeReady }
 }

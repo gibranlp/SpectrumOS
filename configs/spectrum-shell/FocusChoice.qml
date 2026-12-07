@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 
-ComboBox {
+ShellComboBox {
     id: choice
     required property var theme
     property bool translateModel: false
@@ -26,8 +26,10 @@ ComboBox {
         highlightedText: choice.theme.colors.background
     }
     background: Rectangle {
-        radius: 8
-        color: choice.activeFocus ? choice.theme.colors.accent : choice.theme.colors.surface_alt
+        radius: 10
+        color: choice.theme.colors.surface_alt
+        border.width: choice.activeFocus || choice.hovered ? 1 : 0
+        border.color: choice.theme.colors.accent
         opacity: choice.enabled ? 1 : 0.65
     }
     contentItem: Text {
@@ -35,7 +37,7 @@ ComboBox {
         rightPadding: 28
         text: choice.displayText
         font: choice.font
-        color: choice.activeFocus ? choice.theme.colors.background : choice.theme.colors.foreground
+        color: choice.theme.colors.foreground
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
     }

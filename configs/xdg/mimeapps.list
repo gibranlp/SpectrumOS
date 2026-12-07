@@ -1,4 +1,5 @@
 [Default Applications]
+inode/directory=thunar.desktop
 x-scheme-handler/magnet=magnet.desktop
 application/x-bittorrent=magnet.desktop
 image/avif=swayimg.desktop

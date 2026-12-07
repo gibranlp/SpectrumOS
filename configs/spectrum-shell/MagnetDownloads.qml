@@ -3,12 +3,13 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
 import QtQuick.Dialogs
-import Quickshell
 import Quickshell.Io
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: downloads
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(downloads.theme.colors, "magnet")
     required property string backendDir
     property bool active: false
     property var state: ({installed: true, running: false, rows: []})
@@ -25,7 +26,23 @@ ColumnLayout {
     readonly property bool searching: searchProcess.running
     readonly property var categories: ["all", "games", "movies", "tv", "anime", "music", "other"]
     readonly property var categoryLabels: [qsTranslate("Spectrum", "All"), qsTranslate("Spectrum", "Games"), qsTranslate("Spectrum", "Movies"), "TV", qsTranslate("Spectrum", "Anime"), qsTranslate("Spectrum", "Music"), qsTranslate("Spectrum", "Other")]
-    readonly property var stateLabels: ({Starting: qsTranslate("Spectrum", "Finding peers"), Downloading: qsTranslate("Spectrum", "Downloading"), Seeding: qsTranslate("Spectrum", "Seeding"), Paused: qsTranslate("Spectrum", "Paused"), Done: qsTranslate("Spectrum", "Finished"), Error: qsTranslate("Spectrum", "Error"), MissingFiles: qsTranslate("Spectrum", "Files not found")})
+    readonly property var stateLabels: ({Starting: qsTranslate("Spectrum", "Finding peers"), Downloading: qsTranslate("Spectrum", "Downloading"), Seeding: qsTranslate("Spectrum", "Seeding"), Paused: qsTranslate("Spectrum", "Paused"), Saved: qsTranslate("Spectrum", "Saved"), Done: qsTranslate("Spectrum", "Finished"), Error: qsTranslate("Spectrum", "Error"), MissingFiles: qsTranslate("Spectrum", "Files not found")})
+    function downloadStatusColor(state): color {
+        const colors = theme.colors;
+        switch (state) {
+        case "Done":
+        case "Seeding":
+            return colors.success || "#78dba9";
+        case "Error":
+        case "MissingFiles":
+            return colors.error || "#ff8c9a";
+        case "Paused":
+            return colors.warning || "#f2c66d";
+        default:
+            return "transparent";
+        }
+    }
+
     property string lastAction: ""
     property string submittedMagnet: ""
     property var queuedMagnets: []
@@ -130,7 +147,7 @@ ColumnLayout {
             label: qsTranslate("Spectrum", "Search")
             fontFamily: downloads.theme.fontFamily
             fontSize: downloads.theme.fontSize
-            backgroundColor: downloads.tab === "search" ? downloads.theme.colors.accent : downloads.theme.colors.surface_alt
+            backgroundColor: downloads.tab === "search" ? downloads.featureAccent : downloads.theme.colors.surface_alt
             foregroundColor: downloads.tab === "search" ? downloads.theme.colors.background : downloads.theme.colors.foreground
             onClicked: { downloads.tab = "search"; query.forceActiveFocus(); }
         }
@@ -139,7 +156,7 @@ ColumnLayout {
             label: qsTranslate("Spectrum", "Downloads") + " (" + (downloads.state.rows || []).length + ")"
             fontFamily: downloads.theme.fontFamily
             fontSize: downloads.theme.fontSize
-            backgroundColor: downloads.tab === "downloads" ? downloads.theme.colors.accent : downloads.theme.colors.surface_alt
+            backgroundColor: downloads.tab === "downloads" ? downloads.featureAccent : downloads.theme.colors.surface_alt
             foregroundColor: downloads.tab === "downloads" ? downloads.theme.colors.background : downloads.theme.colors.foreground
             onClicked: { downloads.tab = "downloads"; downloads.command(["status"]); }
         }
@@ -174,10 +191,10 @@ ColumnLayout {
             placeholderText: qsTranslate("Spectrum", "Search, paste a magnet link, or enter a .torrent path")
             color: downloads.theme.colors.foreground
             placeholderTextColor: downloads.theme.colors.muted
-            selectionColor: downloads.theme.colors.accent
+            selectionColor: downloads.featureAccent
             selectedTextColor: downloads.theme.colors.background
             font { family: downloads.theme.fontFamily; pixelSize: downloads.theme.fontSize }
-            background: Rectangle { color: downloads.theme.colors.surface_alt; radius: 8; border.width: query.activeFocus ? 1 : 0; border.color: downloads.theme.colors.accent }
+            background: Rectangle { color: downloads.theme.colors.surface_alt; radius: 8; border.width: query.activeFocus ? 1 : 0; border.color: downloads.featureAccent }
             onAccepted: downloads.submit()
         }
         ShellButton {
@@ -186,7 +203,7 @@ ColumnLayout {
             enabled: (downloads.isMagnet(query.text) || downloads.isTorrent(query.text)) ? !downloads.busy : !downloads.searching
             fontFamily: downloads.theme.fontFamily
             fontSize: downloads.theme.fontSize
-            backgroundColor: downloads.theme.colors.accent
+            backgroundColor: downloads.featureAccent
             foregroundColor: downloads.theme.colors.background
             onClicked: downloads.submit()
         }
@@ -214,7 +231,7 @@ ColumnLayout {
                 label: downloads.categoryLabels[index]
                 fontFamily: downloads.theme.fontFamily
                 fontSize: downloads.theme.fontSize - 1
-                backgroundColor: downloads.category === modelData ? downloads.theme.colors.accent : downloads.theme.colors.surface_alt
+                backgroundColor: downloads.category === modelData ? downloads.featureAccent : downloads.theme.colors.surface_alt
                 foregroundColor: downloads.category === modelData ? downloads.theme.colors.background : downloads.theme.colors.foreground
                 enabled: !downloads.searching
                 onClicked: {
@@ -230,7 +247,7 @@ ColumnLayout {
         text: downloads.actionError || downloads.message || downloads.error
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
-        color: downloads.theme.colors.accent
+        color: downloads.featureAccent
         font { family: downloads.theme.fontFamily; pixelSize: downloads.theme.fontSize }
     }
     Text {
@@ -260,7 +277,7 @@ ColumnLayout {
         clip: true
         spacing: 8
         model: downloads.results
-        Controls.ScrollBar.vertical: Controls.ScrollBar {}
+        Controls.ScrollBar.vertical: ThinScrollBar { thumbColor: downloads.theme.colors.muted }
         delegate: Rectangle {
             id: resultRow
             required property var modelData
@@ -297,7 +314,7 @@ ColumnLayout {
                         enabled: !downloads.busy && !!resultRow.modelData.magnet
                         fontFamily: downloads.theme.fontFamily
                         fontSize: downloads.theme.fontSize
-                        backgroundColor: downloads.theme.colors.accent
+                        backgroundColor: downloads.featureAccent
                         foregroundColor: downloads.theme.colors.background
                         onClicked: downloads.download(resultRow.modelData.magnet, resultRow.modelData.name)
                     }
@@ -310,6 +327,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Text {
             Layout.fillWidth: true
+            visible: !downloads.state.installed
             text: !downloads.state.installed ? qsTranslate("Spectrum", "Install Magnet to search and download torrents.") : downloads.state.running ? qsTranslate("Spectrum", "Downloads continue when this panel closes.") : qsTranslate("Spectrum", "The download service is idle. Search to add a download, or resume saved downloads.")
             wrapMode: Text.Wrap
             color: downloads.theme.colors.muted
@@ -325,7 +343,23 @@ ColumnLayout {
             onClicked: downloads.command([downloads.state.running ? "status" : "start"])
         }
     }
-    Controls.ScrollView {
+    RowLayout {
+        Layout.fillWidth: true
+        visible: downloads.tab === "downloads" && downloads.state.installed
+        Text {
+            Layout.fillWidth: true
+            text: "↓ " + downloads.bytes((downloads.state.rows || []).reduce((total, row) => total + (Number(row.down) || 0), 0)) + "/s"
+            color: downloads.featureAccent
+            font { family: downloads.theme.fontFamily; pixelSize: downloads.theme.fontSize + 16; bold: true }
+        }
+        Text {
+            text: (downloads.state.rows || []).length + " · " + qsTranslate("Spectrum", "Downloads")
+            color: downloads.theme.colors.muted
+            font { family: downloads.theme.fontFamily; pixelSize: downloads.theme.fontSize }
+        }
+    }
+    ThinScrollView {
+        thumbColor: downloads.theme.colors.muted
         visible: downloads.tab === "downloads"
         Layout.fillWidth: true
         Layout.fillHeight: true
@@ -340,10 +374,12 @@ ColumnLayout {
                     id: row
                     required property var modelData
                     readonly property bool missingFiles: modelData.state === "MissingFiles"
+                    readonly property color statusColor: downloads.downloadStatusColor(modelData.state)
                     Layout.fillWidth: true
                     implicitHeight: body.implicitHeight + 24
                     radius: 12
-                    color: downloads.theme.colors.surface_alt
+                    color: Qt.tint(downloads.theme.colors.surface_alt,
+                        Qt.rgba(statusColor.r, statusColor.g, statusColor.b, statusColor.a * 0.10))
                     ColumnLayout {
                         id: body
                         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
@@ -366,14 +402,14 @@ ColumnLayout {
                                 width: parent.width * Math.min(1, Math.max(0, row.modelData.total ? row.modelData.done / row.modelData.total : 0))
                                 height: parent.height
                                 radius: 2
-                                color: downloads.theme.colors.accent
+                                color: row.statusColor.a ? row.statusColor : downloads.featureAccent
                             }
                         }
                         Text {
                             Layout.fillWidth: true
                             text: row.missingFiles ? downloads.stateLabels.MissingFiles : (downloads.stateLabels[row.modelData.state] || row.modelData.state) + " · " + downloads.bytes(row.modelData.done) + " / " + downloads.bytes(row.modelData.total) + " · ↓ " + downloads.bytes(row.modelData.down) + "/s" + (row.modelData.eta ? " · " + Math.ceil(row.modelData.eta / 60) + qsTranslate("Spectrum", " min remaining") : "")
                             wrapMode: Text.Wrap
-                            color: downloads.theme.colors.muted
+                            color: row.statusColor.a ? row.statusColor : downloads.theme.colors.muted
                             font { family: downloads.theme.fontFamily; pixelSize: downloads.theme.fontSize - 1 }
                         }
                         Text {
@@ -382,7 +418,7 @@ ColumnLayout {
                             text: row.missingFiles ? qsTranslate("Spectrum", "Downloaded files are missing or unavailable. Automatic downloading is blocked.") : row.modelData.error || ""
                             textFormat: Text.PlainText
                             wrapMode: Text.Wrap
-                            color: downloads.theme.colors.accent
+                            color: row.statusColor.a ? row.statusColor : downloads.featureAccent
                             font { family: downloads.theme.fontFamily; pixelSize: downloads.theme.fontSize - 1 }
                         }
                         RowLayout {
@@ -394,12 +430,12 @@ ColumnLayout {
                                 fontFamily: downloads.theme.fontFamily
                                 fontSize: downloads.theme.fontSize
                                 backgroundColor: downloads.theme.colors.background
-                                foregroundColor: downloads.theme.colors.accent
+                                foregroundColor: downloads.featureAccent
                                 onClicked: downloads.command(["redownload", String(row.modelData.id)])
                             }
                             ShellButton {
                                 visible: !row.missingFiles
-                                label: ["Paused", "Done"].includes(row.modelData.state) ? qsTranslate("Spectrum", "Resume") : qsTranslate("Spectrum", "Pause")
+                                label: ["Paused", "Done", "Saved"].includes(row.modelData.state) ? qsTranslate("Spectrum", "Resume") : qsTranslate("Spectrum", "Pause")
                                 enabled: !downloads.busy && row.modelData.state !== "Starting" && row.modelData.state !== "Error"
                                 fontFamily: downloads.theme.fontFamily
                                 fontSize: downloads.theme.fontSize

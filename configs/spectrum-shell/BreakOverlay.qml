@@ -3,10 +3,12 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
+import "ShellPalette.js" as ShellPalette
 
 Item {
     id: overlay
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(overlay.theme.colors, "breaks")
     required property var manager
     Variants {
         model: Quickshell.screens
@@ -46,7 +48,7 @@ Item {
                     Text {
                         Layout.alignment: Qt.AlignHCenter
                         text: String(Math.floor(overlay.manager.remaining / 60)).padStart(2, "0") + ":" + String(overlay.manager.remaining % 60).padStart(2, "0")
-                        color: overlay.theme.colors.accent
+                        color: overlay.featureAccent
                         font { family: overlay.theme.fontFamily; pixelSize: 80; bold: true }
                     }
                     Text {

@@ -23,7 +23,7 @@ import QtGraphicalEffects 1.0
 
 Item {
     id: sessionButton
-    height: root.font.pointSize
+    height: selectSession.implicitHeight
     width: parent.width / 2
     anchors.horizontalCenter: parent.horizontalCenter
 

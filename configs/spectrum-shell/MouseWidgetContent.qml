@@ -2,10 +2,12 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
 import Quickshell.Io
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: content
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(content.theme.colors, "mouse")
     property bool active: false
     property var settings: ({ sensitivity: 0, scroll_factor: 1, cursor_size: 24, adaptive_cursor: false, natural_scroll: false })
     property string error: ""
@@ -57,7 +59,7 @@ ColumnLayout {
         Layout.fillWidth: true
         enabled: !content.busy
         focusPolicy: Qt.StrongFocus
-        palette.highlight: content.theme.colors.accent
+        palette.highlight: content.featureAccent
         palette.button: content.theme.colors.surface_alt
         palette.window: content.theme.colors.surface_alt
         property string setting: ""
@@ -65,28 +67,23 @@ ColumnLayout {
         onMoved: if (!pressed) content.apply(setting, Math.round(value * 100) / 100)
     }
 
-    Label { text: qsTranslate("Spectrum", "MOVEMENT SPEED"); font.bold: true; color: content.theme.colors.accent }
-    Label { text: Math.round((speed.value + 1) * 100) + qsTranslate("Spectrum", "% · 100% is the default"); font.pixelSize: content.theme.fontSize - 1 }
+    Label { text: qsTranslate("Spectrum", "MOVEMENT SPEED"); font.bold: true; color: content.featureAccent }
+    Label { text: Math.round((speed.value + 1) * 100) + "%"; font.pixelSize: content.theme.fontSize + 18; font.bold: true; color: content.featureAccent }
     Slider { id: speed; setting: "sensitivity"; from: -1; to: 1; stepSize: 0.05; value: content.settings.sensitivity }
     RowLayout {
         Layout.fillWidth: true
         Label { text: qsTranslate("Spectrum", "Slower"); color: content.theme.colors.muted; font.pixelSize: content.theme.fontSize - 2 }
         Label { text: qsTranslate("Spectrum", "Faster"); horizontalAlignment: Text.AlignRight; color: content.theme.colors.muted; font.pixelSize: content.theme.fontSize - 2 }
     }
-    Label { text: qsTranslate("Spectrum", "SCROLL AMOUNT"); font.bold: true; color: content.theme.colors.accent }
-    Label { text: scroll.value.toFixed(2) + qsTranslate("Spectrum", "× per wheel step"); font.pixelSize: content.theme.fontSize - 1 }
+    Label { text: qsTranslate("Spectrum", "SCROLL AMOUNT"); font.bold: true; color: content.featureAccent }
+    Label { text: scroll.value.toFixed(1) + "×"; font.pixelSize: content.theme.fontSize + 18; font.bold: true; color: content.featureAccent }
     Slider { id: scroll; setting: "scroll_factor"; from: 0.1; to: 10; stepSize: 0.1; value: content.settings.scroll_factor }
-    Label {
-        text: qsTranslate("Spectrum", "Applications decide the number of lines or pages. This multiplies the wheel distance for external mice.")
-        color: content.theme.colors.muted
-        font.pixelSize: content.theme.fontSize - 2
-    }
     Button {
         Layout.fillWidth: true
         label: qsTranslate("Spectrum", "Natural scrolling · ") + (content.settings.natural_scroll ? qsTranslate("Spectrum", "On") : qsTranslate("Spectrum", "Off"))
         onClicked: content.apply("natural_scroll", content.settings.natural_scroll ? "off" : "on")
     }
-    Label { text: qsTranslate("Spectrum", "CURSOR SIZE"); font.bold: true; color: content.theme.colors.accent }
+    Label { text: qsTranslate("Spectrum", "CURSOR SIZE"); font.bold: true; color: content.featureAccent }
     Flow {
         Layout.fillWidth: true
         spacing: 6
@@ -95,13 +92,13 @@ ColumnLayout {
             Button {
                 required property int modelData
                 label: modelData + qsTranslate("Spectrum", " px")
-                backgroundColor: content.settings.cursor_size === modelData ? content.theme.colors.accent : content.theme.colors.surface_alt
+                backgroundColor: content.settings.cursor_size === modelData ? content.featureAccent : content.theme.colors.surface_alt
                 foregroundColor: content.settings.cursor_size === modelData ? content.theme.colors.background : content.theme.colors.foreground
                 onClicked: content.apply("cursor_size", modelData)
             }
         }
     }
-    Label { text: qsTranslate("Spectrum", "CURSOR COLORS"); font.bold: true; color: content.theme.colors.accent }
+    Label { text: qsTranslate("Spectrum", "CURSOR COLORS"); font.bold: true; color: content.featureAccent }
     Button {
         Layout.fillWidth: true
         label: qsTranslate("Spectrum", "Follow system colors · ") + (content.settings.adaptive_cursor ? qsTranslate("Spectrum", "On") : qsTranslate("Spectrum", "Off"))
@@ -117,6 +114,6 @@ ColumnLayout {
         label: qsTranslate("Spectrum", "Reset movement and scrolling")
         onClicked: { content.error = ""; action.exec([content.theme.backend("mouse-adapter"), "--reset-input"]); }
     }
-    Label { visible: content.busy; text: qsTranslate("Spectrum", "Applying mouse settings…"); color: content.theme.colors.accent }
-    Label { visible: !!content.error; text: qsTranslate("Spectrum", content.error); color: content.theme.colors.error || content.theme.colors.accent; font.pixelSize: content.theme.fontSize - 1 }
+    Label { visible: content.busy; text: qsTranslate("Spectrum", "Applying mouse settings…"); color: content.featureAccent }
+    Label { visible: !!content.error; text: qsTranslate("Spectrum", content.error); color: content.theme.colors.error || content.featureAccent; font.pixelSize: content.theme.fontSize - 1 }
 }

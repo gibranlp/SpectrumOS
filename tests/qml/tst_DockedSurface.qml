@@ -61,8 +61,9 @@ TestCase {
         theme.gamingActive = true;
         compare(card.rightFrameThickness, 0);
         compare(card.leftFrameThickness, 0);
-        verify(card.attachRight);
-        compare(card.x + card.width, width);
+        verify(card.attachLeft && card.attachBottom);
+        compare(card.x, 0);
+        compare(card.y + card.height, height);
         theme.gamingActive = false;
         compare(card.rightFrameThickness, 8);
         compare(card.leftFrameThickness, 8);
@@ -136,7 +137,7 @@ TestCase {
         card.undockedHeight = 2000;
         for (const position of ["bottom", "right"]) {
             theme.barPosition = position;
-            verify(card.x >= 16); verify(card.y >= 8);
+            verify(card.x >= (position === "right" ? 16 : 0)); verify(card.y >= 8);
             verify(card.x + card.width <= width);
             verify(card.y + card.height <= height);
         }
@@ -155,7 +156,7 @@ TestCase {
     }
 
 
-    function test_top_right_matrix_data() {
+    function test_corner_matrix_data() {
         const rows = [];
         for (const edge of ["top", "bottom", "left", "right"])
             for (const style of ["full", "islands"])
@@ -165,7 +166,7 @@ TestCase {
                             rows.push({tag:[edge,style,profile,size.join("x"),tall].join("-"), edge:edge, style:style, profile:profile, size:size, tall:tall});
         return rows;
     }
-    function test_top_right_matrix(data) {
+    function test_corner_matrix(data) {
         tests.width = data.size[0]; tests.height = data.size[1];
         theme.barPosition = data.edge; theme.barStyle = data.style;
         theme.barProfiles = {"DP-1":data.profile,"HDMI-A-1":"minimal"};
@@ -179,34 +180,52 @@ TestCase {
         const bottom = shown && data.edge === "bottom" ? card.barHeight : 8;
         const right = shown && data.edge === "right" ? 52 : 0;
         const left = shown && data.edge === "left" ? 52 : 0;
-        compare(card.x + card.width, tests.width - right);
-        compare(card.y, top);
-        verify(card.x >= left + 16);
-        verify(card.y + card.height <= tests.height - bottom);
+        const atTop = data.edge === "top";
+        const atLeft = data.edge === "left";
+        const islands = data.style === "islands";
+        if (atLeft)
+            compare(card.x, left);
+        else
+            compare(card.x + card.width, tests.width - right);
+        const widthBonus = shown && atTop && islands ? 32 : 0;
+        compare(card.width, Math.min(card.undockedWidth + widthBonus, tests.width - left - right - 16));
         compare(card.height, Math.min(data.tall ? 3000 : 340, tests.height - top - bottom));
-        verify(card.attachTop && card.attachRight && !card.attachLeft);
-        compare(card.attachBottom, data.tall);
-        compare(card.topAttachmentHeight, data.style === "islands" && top > 8 ? top - 8 : 0);
-        compare(card.rightAttachmentWidth, data.style === "islands" && right > 0 ? right - 8 : 0);
-        compare(card.bottomAttachmentHeight, data.style === "islands" && data.tall && bottom > 8 ? bottom - 8 : 0);
-        compare(motion.effectiveEdge, "top");
+        compare(card.y, atTop ? top : tests.height - bottom - card.height);
+        compare(card.attachTop, atTop || data.tall);
+        compare(card.attachBottom, !atTop || data.tall);
+        compare(card.attachLeft, atLeft);
+        compare(card.attachRight, !atLeft);
+        compare(card.topAttachmentHeight, islands ? top - 8 : 0);
+        compare(card.bottomAttachmentHeight, islands ? bottom - 8 : 0);
+        compare(card.leftAttachmentWidth, islands && left > 0 ? left - 8 : 0);
+        compare(card.rightAttachmentWidth, islands && right > 0 ? right - 8 : 0);
+        compare(motion.effectiveEdge, data.edge);
         motion.progress = 0;
-        verify(card.y + card.height + motion.y <= 0);
+        switch (data.edge) {
+        case "left": verify(card.x + card.width + motion.x <= 0); break;
+        case "right": verify(card.x + motion.x >= tests.width); break;
+        case "bottom": verify(card.y + motion.y >= tests.height); break;
+        case "top": verify(card.y + card.height + motion.y <= 0); break;
+        }
         motion.progress = 1 + 5 / motion.travelDistance;
-        verify(motion.y > 0 && motion.y <= 5.001);
+        const inward = atTop ? motion.y : atLeft ? motion.x : data.edge === "right" ? -motion.x : -motion.y;
+        verify(inward > 0 && inward <= 5.001);
         motion.progress = 0;
     }
-    function test_hidden_bars_release_top_and_right_space() {
+
+    function test_hidden_bars_release_corner_space() {
         theme.barVisible = false;
         for (const edge of ["top", "bottom", "left", "right"]) {
             theme.barPosition = edge;
-            compare(card.x + card.width, width);
-            compare(card.y, 8);
+            compare(card.x, edge === "left" ? 0 : width - card.width);
+            compare(card.y, edge === "top" ? 8 : height - card.height - 8);
         }
         theme.gamingActive = true;
-        compare(card.y, 0);
+        compare(card.y + card.height, height);
         compare(card.rightInset, 0);
-    }    function test_full_height_side_matrix_data() {
+    }
+
+    function test_full_height_side_matrix_data() {
         const rows = [];
         for (const side of ["left", "right"])
             for (const edge of ["top", "bottom", "left", "right"])
@@ -250,8 +269,9 @@ TestCase {
         compare(motion.effectiveEdge, "right");
         card.fullHeightSide = "";
         compare(card.height, 180);
-        compare(card.x + card.width, tests.width);
-        compare(motion.effectiveEdge, "top");
+        compare(card.x, card.leftInset);
+        compare(card.y + card.height, tests.height - card.bottomInset);
+        compare(motion.effectiveEdge, "left");
     }
 
 }

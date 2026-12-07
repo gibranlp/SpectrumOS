@@ -1,6 +1,5 @@
 import QtQuick
 import QtCore
-import Quickshell
 import Quickshell.Io
 import "UkvmControlModel.js" as Model
 

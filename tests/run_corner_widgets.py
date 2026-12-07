@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory(prefix="spectrum-corner-widgets-") as temporary
         source = panel.read_text().replace("PanelWindow {", "FloatingWindow {\n    implicitWidth: 800\n    implicitHeight: 600", 1)
         source = re.sub(r'^    (?:anchors \{.*\}|WlrLayershell\..*|exclusionMode:.*|focusable:.*)\n', '', source, flags=re.M)
         panel.write_text(source)
-    source = (root / "tests/qml/CornerWidgetsTests.qml").read_text().replace('"../../configs/spectrum-shell"', '"shell"')
+    source = (root / "tests/qml/CornerWidgetsTests.qml").read_text().replace('"../../configs/spectrum-shell', '"shell')
     (directory / "Test.qml").write_text(source)
     runtime = directory / "runtime"
     runtime.mkdir(mode=0o700)

@@ -4,6 +4,7 @@ import Quickshell.Wayland
 
 Item {
     id: target
+    z: 1
     required property var targetScreen
     property string barPosition: "left"
     property string barProfile: "standard"

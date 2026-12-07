@@ -1,9 +1,11 @@
 import QtQuick
 import QtQuick.Layouts
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: content
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(content.theme.colors, "appimages")
     property bool active: false
     required property var manager
     readonly property bool busy: manager.busy
@@ -23,10 +25,6 @@ ColumnLayout {
         backgroundColor: content.theme.colors.surface_alt
         foregroundColor: content.theme.colors.foreground
     }
-    Label {
-        text: qsTranslate("Spectrum", "Keep your AppImages together and available in the application launcher.")
-        color: content.theme.colors.muted
-    }
     RowLayout {
         Layout.fillWidth: true
         Button { objectName: "appimage-add"; label: qsTranslate("Spectrum", "Add AppImage…"); Layout.fillWidth: true; onClicked: content.manager.run(["choose-add"]) }
@@ -41,7 +39,7 @@ ColumnLayout {
         objectName: "appimage-feedback"
         visible: text.length > 0
         text: qsTranslate("Spectrum", content.manager.error) || content.manager.message
-        color: content.manager.error ? content.theme.colors.accent : content.theme.colors.muted
+        color: content.manager.error ? content.featureAccent : content.theme.colors.muted
     }
     Label {
         objectName: "appimage-empty"
@@ -64,7 +62,7 @@ ColumnLayout {
                     Layout.preferredWidth: 32; Layout.preferredHeight: 32
                     fillMode: Image.PreserveAspectFit
                 }
-                Label { text: row.modelData.name; font.bold: true }
+                Label { text: row.modelData.name; font.bold: true; font.pixelSize: content.theme.fontSize + 2 }
                 Label { text: (row.modelData.size / (1024 * 1024)).toFixed(1) + qsTranslate("Spectrum", " MB"); Layout.fillWidth: false; color: content.theme.colors.muted }
             }
             Flow {

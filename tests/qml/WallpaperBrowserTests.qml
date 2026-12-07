@@ -41,6 +41,7 @@ Scope {
             theme.barStyle = "full";
             theme.barVisible = true;
             theme.gamingActive = false;
+            theme.animationsEnabled = false;
             theme.fontSize = 14;
             browser.implicitWidth = 1400;
             tryCompare(browser, "width", 1400);
@@ -143,13 +144,60 @@ Scope {
             browser.open();
             const list = findChild(browser,"wallpaper-thumbnails");
             compare(list.currentIndex, 1);
+            const previous = list.currentItem;
+            compare(findChild(previous, "wallpaper-selection-shape").selection, 1);
+            const thumbnailWidth = previous.width;
             browser.moveSelection(1);
+            compare(findChild(previous, "wallpaper-selection-shape").selection, 0);
+            compare(findChild(list.currentItem, "wallpaper-selection-shape").selection, 1);
+            compare(list.currentItem.width, thumbnailWidth);
             browser.applySelection();
             compare(applied.signalArguments[0][0], "wallpaper-2");
             const random = findChild(browser,"wallpaper-random-button");
             mouseClick(random, random.width/2, random.height/2);
             compare(randomized.count, 1);
             } catch (error) { console.warn("test_selection_and_random_action_still_work",error.message,String(error.stack)); throw error; }
+        }
+        function test_click_shows_corner_transition_before_applying() {
+            browser.catalog = collection(3);
+            browser.open();
+            const list = findChild(browser, "wallpaper-thumbnails");
+            const previous = findChild(list.currentItem, "wallpaper-selection-shape");
+            const next = list.itemAtIndex(2);
+            verify(next);
+            const shape = findChild(next, "wallpaper-selection-shape");
+            theme.animationsEnabled = true;
+            mouseClick(next, next.width / 2, next.height / 2);
+            compare(list.currentIndex, 2);
+            compare(applied.count, 0);
+            tryVerify(() => shape.selection > 0 && shape.selection < 1 && previous.selection > 0 && previous.selection < 1);
+            compare(applied.count, 0);
+            tryCompare(applied, "count", 1);
+            compare(applied.signalArguments[0][0], "wallpaper-2");
+            tryCompare(shape, "selection", 1);
+            tryCompare(previous, "selection", 0);
+        }
+        function test_selection_centers_until_gallery_edges() {
+            browser.catalog = collection(30);
+            browser.open();
+            wait(30);
+            const list = findChild(browser, "wallpaper-thumbnails");
+            const selectedCenter = () => list.currentItem.mapToItem(list, list.currentItem.width / 2, 0).x;
+            browser.moveSelection(10);
+            compare(list.currentIndex, 11);
+            fuzzyCompare(selectedCenter(), list.width / 2, 1);
+            browser.moveSelection(1);
+            fuzzyCompare(selectedCenter(), list.width / 2, 1);
+            browser.moveSelection(30);
+            compare(list.currentIndex, 29);
+            fuzzyCompare(selectedCenter(), list.width - list.currentItem.width / 2, 1);
+            browser.moveSelection(-1);
+            fuzzyCompare(selectedCenter(), list.width - list.currentItem.width * 1.5 - list.spacing, 1);
+            browser.moveSelection(-30);
+            compare(list.currentIndex, 0);
+            fuzzyCompare(selectedCenter(), list.currentItem.width / 2, 1);
+            browser.moveSelection(1);
+            fuzzyCompare(selectedCenter(), list.currentItem.width * 1.5 + list.spacing, 1);
         }
     }
 }

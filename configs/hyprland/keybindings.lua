@@ -46,7 +46,7 @@ hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum
 hl.bind(mainMod .. " + SHIFT + K", hl.dsp.exec_cmd("/usr/bin/spectrum-ukvm"))
 hl.bind(mainMod .. " + U", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open updates"))
 hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open new-task"))
-hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open new-scroll"))
+hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open new-scroll"))
 hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open time"))
 hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open questline"))
 hl.bind("Print", hl.dsp.exec_cmd("/usr/lib/spectrumos/panel --capture"))
@@ -57,6 +57,8 @@ hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("/usr/lib/spectrumos/theme-ad
 hl.bind(mainMod .. " + SHIFT + M", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open mouse"))
 hl.bind(mainMod .. " + SHIFT + A", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open audio-recorder"))
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open recorder"))
+hl.bind(mainMod .. " + ALT + A", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open audio-record-toggle"))
+hl.bind(mainMod .. " + ALT + S", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open screen-record-toggle"))
 
 hl.bind(mainMod .. " + SHIFT + E", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open appimages"))
 hl.bind(mainMod .. " + SHIFT + L", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open bluetooth"))
@@ -76,6 +78,7 @@ hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum
 hl.bind(mainMod .. " + CTRL + I", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open igor"))
 
 -- Estado y acomodo de ventanas
+hl.bind(mainMod .. " + SHIFT + BackSpace", hl.dsp.exec_cmd("/usr/lib/spectrumos/hyprland-menu --toggle-gaps-borders"))
 hl.bind(mainMod .. " + Space", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + J", windowActions.arrange)
 hl.bind(mainMod .. " + Tab", function() windowActions.cycle(true) end)
@@ -87,7 +90,7 @@ hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
 hl.bind(mainMod .. " + SHIFT + Space", hl.dsp.exec_cmd("/usr/lib/spectrumos/window-pin-toggle"))
 
 -- Notificaciones
-hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open notifications"))
+hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open notifications"))
 hl.bind("CTRL + Space", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open dismiss-notification"))
 hl.bind("CTRL + SHIFT + Space", hl.dsp.exec_cmd("/usr/lib/spectrumos/spectrum-shell-open clear-notifications"))
 
@@ -99,6 +102,8 @@ hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("/usr/lib/spectrumos/media-control togg
 hl.bind("XF86AudioNext", hl.dsp.exec_cmd("/usr/lib/spectrumos/media-control next"), { locked = true })
 hl.bind("XF86AudioStop", hl.dsp.exec_cmd("/usr/lib/spectrumos/media-control stop"), { locked = true })
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("/usr/lib/spectrumos/media-control previous"), { locked = true })
+hl.bind("SHIFT + XF86AudioNext", hl.dsp.exec_cmd("playerctl --player=stash position 5+"), { locked = true, repeating = true })
+hl.bind("SHIFT + XF86AudioPrev", hl.dsp.exec_cmd("playerctl --player=stash position 5-"), { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("/usr/lib/spectrumos/brightness up"), { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("/usr/lib/spectrumos/brightness down"), { locked = true, repeating = true })
 

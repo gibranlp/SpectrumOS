@@ -3,17 +3,26 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
+import QtCore
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import "ShellPalette.js" as ShellPalette
 
 PanelWindow {
     id: panel
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(panel.theme.colors, panel.page)
     property int panelLeftInset: theme.panelLeftInset
     required property string backendDir
     signal spectrumDropReturnRequested()
     property string page: "shortcuts"
+    property url profilePhotoFolder
+    readonly property bool stopwatchMode: timerContent.item ? timerContent.item.stopwatch : false
+    function showTimerMode(stopwatch): void {
+        timerContent.ensureLoaded();
+        timerContent.item.stopwatch = stopwatch;
+    }
     function showMagnetDownloads(): void {
         magnetContent.ensureLoaded();
         magnetContent.item.tab = "downloads";
@@ -37,7 +46,7 @@ PanelWindow {
     property int topInset: 8
     readonly property bool cornerPanel: page === "spectrumdrop" || page === "breaks" || page === "night-color"
     readonly property bool sidePanel: page === "shortcuts"
-    readonly property bool topPanel: page === "magnet" || page === "questline" || page === "focus" || page === "timer" || page === "services" || page === "default-apps"
+    readonly property bool topPanel: page === "profile-picture" || page === "magnet" || page === "questline" || page === "focus" || page === "timer" || page === "services" || page === "default-apps"
     property var questline: ({ available: false, installed: false })
     required property var questlineWorkspace
     property bool questlineRestoring: false
@@ -49,6 +58,7 @@ PanelWindow {
     property var unifiedQuestlineTarget: null
     property bool questlineDueReady: false
     property bool questlinePendingNewTask: false
+    property string questlineFileAttachment: ""
     property bool questlinePendingNewScroll: false
     property bool questlineQuickScrollPicker: false
     property string questlineTab: "Overview"
@@ -125,10 +135,11 @@ PanelWindow {
     property bool colorPickActive: false
     property bool colorPickedThisRun: false
     property int colorPickCount: 0
-    property int passwordLength: 20
-    property bool useLetters: true
-    property bool useNumbers: true
-    property bool useSymbols: true
+    required property Settings passwordPreferences
+    readonly property int passwordLength: Math.max(8, Math.min(128, passwordPreferences.passwordLength))
+    readonly property bool useLetters: passwordPreferences.useLetters || (!passwordPreferences.useNumbers && !passwordPreferences.useSymbols)
+    readonly property bool useNumbers: passwordPreferences.useNumbers
+    readonly property bool useSymbols: passwordPreferences.useSymbols
     property string requestedPasswordOptions: ""
     property int requestedPasswordLength: 20
     required property var breakState
@@ -255,14 +266,14 @@ PanelWindow {
         { combo: "Super + T", action: qsTranslate("Spectrum", "New Questline task"), command: [backendDir + "/spectrum-shell-open", "new-task"], category: "productivity" },
         { combo: "Super + Tab", action: qsTranslate("Spectrum", "Next window"), command: ["hyprctl", "eval", "require(\"window-actions\").cycle(true)"], category: "windows" },
         { combo: "Super + S", action: qsTranslate("Spectrum", "Night Color"), command: [backendDir + "/spectrum-shell-open", "night-color"], category: "system" },
-        { combo: "Super + N", action: qsTranslate("Spectrum", "Notification history"), command: [backendDir + "/spectrum-shell-open", "notifications"], category: "session" },
+        { combo: "Super + Shift + N", action: qsTranslate("Spectrum", "Notification history"), command: [backendDir + "/spectrum-shell-open", "notifications"], category: "session" },
         { combo: "Super + G", action: qsTranslate("Spectrum", "Password generator"), command: [backendDir + "/spectrum-shell-open", "password"], category: "productivity" },
         { combo: "Super + I", action: qsTranslate("Spectrum", "Pick colors until Escape"), command: [backendDir + "/spectrum-shell-open", "color"], category: "capture" },
         { combo: "Super + Shift + Space", action: qsTranslate("Spectrum", "Pin floating window across workspaces"), command: [backendDir + "/window-pin-toggle"], category: "workspaces" },
         { combo: "Super + Shift + P", action: qsTranslate("Spectrum", "Power profiles"), command: [backendDir + "/spectrum-shell-open", "power"], category: "system" },
         { combo: "Super + Shift + Tab", action: qsTranslate("Spectrum", "Previous window"), command: ["hyprctl", "eval", "require(\"window-actions\").cycle(false)"], category: "windows" },
         { combo: "Super + Shift + Q", action: qsTranslate("Spectrum", "Questline"), command: [backendDir + "/spectrum-shell-open", "questline"], category: "productivity" },
-        { combo: "Super + Shift + N", action: qsTranslate("Spectrum", "Quick note in Questline"), command: [backendDir + "/spectrum-shell-open", "new-scroll"], category: "productivity" },
+        { combo: "Super + N", action: qsTranslate("Spectrum", "Quick note in Questline"), command: [backendDir + "/spectrum-shell-open", "new-scroll"], category: "productivity" },
         { combo: "Super + Ctrl + Down", action: qsTranslate("Spectrum", "Resize window down"), command: ["hyprctl", "dispatch", "hl.dsp.window.resize({ x = 0, y = 20, relative = true })"], category: "windows" },
         { combo: "Super + Ctrl + Left", action: qsTranslate("Spectrum", "Resize window left"), command: ["hyprctl", "dispatch", "hl.dsp.window.resize({ x = -20, y = 0, relative = true })"], category: "windows" },
         { combo: "Super + Ctrl + Right", action: qsTranslate("Spectrum", "Resize window right"), command: ["hyprctl", "dispatch", "hl.dsp.window.resize({ x = 20, y = 0, relative = true })"], category: "windows" },
@@ -270,10 +281,14 @@ PanelWindow {
         { combo: "Super + Shift + I", action: qsTranslate("Spectrum", "Saved colors"), command: [backendDir + "/spectrum-shell-open", "color-history"], category: "capture" },
         { combo: "Super + Shift + S", action: qsTranslate("Spectrum", "Screen recorder"), command: [backendDir + "/spectrum-shell-open", "recorder"], category: "capture" },
         { combo: "Print", action: qsTranslate("Spectrum", "Screenshot menu"), command: [backendDir + "/panel", "--capture"], category: "capture" },
+        { combo: "Shift + Media Previous", action: qsTranslate("Spectrum", "Seek Stash backward 5 seconds"), command: ["playerctl", "--player=stash", "position", "5-"], category: "productivity" },
+        { combo: "Shift + Media Next", action: qsTranslate("Spectrum", "Seek Stash forward 5 seconds"), command: ["playerctl", "--player=stash", "position", "5+"], category: "productivity" },
         { combo: "Super + X", action: qsTranslate("Spectrum", "Session controls"), command: [backendDir + "/spectrum-shell-open", "session"], category: "session" },
         { combo: "Super + Shift + D", action: qsTranslate("Spectrum", "SpectrumDrop"), command: [backendDir + "/spectrum-shell-open", "spectrumdrop"], category: "productivity" },
         { combo: "Super + Shift + R", action: qsTranslate("Spectrum", "Spectrumize me"), command: [backendDir + "/theme-adapter", "random"], category: "appearance" },
         { combo: "Super + U", action: qsTranslate("Spectrum", "SpectrumOS updates"), command: [backendDir + "/spectrum-shell-open", "updates"], category: "system" },
+        { combo: "Super + Alt + A", action: qsTranslate("Spectrum", "Start or stop audio recording"), command: [backendDir + "/spectrum-shell-open", "audio-record-toggle"], category: "capture" },
+        { combo: "Super + Alt + S", action: qsTranslate("Spectrum", "Start or stop screen recording"), command: [backendDir + "/spectrum-shell-open", "screen-record-toggle"], category: "capture" },
         { combo: "Super + 1", action: qsTranslate("Spectrum", "Switch to workspace 1"), command: ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = 1 })"], category: "workspaces" },
         { combo: "Super + 2", action: qsTranslate("Spectrum", "Switch to workspace 2"), command: ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = 2 })"], category: "workspaces" },
         { combo: "Super + 3", action: qsTranslate("Spectrum", "Switch to workspace 3"), command: ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = 3 })"], category: "workspaces" },
@@ -286,6 +301,7 @@ PanelWindow {
         { combo: "Super + Space", action: qsTranslate("Spectrum", "Toggle floating window"), command: ["hyprctl", "dispatch", "hl.dsp.window.float({ action = \"toggle\" })"], category: "windows" },
         { combo: "Super + F", action: qsTranslate("Spectrum", "Toggle fullscreen"), command: ["hyprctl", "dispatch", "hl.dsp.window.fullscreen()"], category: "windows" },
         { combo: "Super + Shift + Z", action: qsTranslate("Spectrum", "Toggle gamemode"), command: [backendDir + "/spectrum-shell-open", "gamemode"], category: "system" },
+        { combo: "Super + Shift + Backspace", action: qsTranslate("Spectrum", "Toggle window gaps and borders"), command: [backendDir + "/hyprland-menu", "--toggle-gaps-borders"], category: "windows" },
         { combo: "Super + Shift + Y", action: qsTranslate("Spectrum", "Typography"), command: [backendDir + "/spectrum-shell-open", "typography"], category: "appearance" },
         { combo: "Super + D", action: qsTranslate("Spectrum", "Unified search"), command: [backendDir + "/spectrum-shell-launcher"], category: "apps" },
         { combo: "Super + Shift + K", action: qsTranslate("Spectrum", "UniversalKVM"), command: ["/usr/bin/spectrum-ukvm"], category: "system" },
@@ -375,6 +391,17 @@ PanelWindow {
             return;
         }
         openQuestlineSearchResult({kind:target.section,item:item});
+        const action = target.action || "default";
+        if (action === "edit" && ["Tasks","Scrolls"].includes(target.section)) beginQuestlineEdit(item);
+        else if (action === "complete" && target.section === "Tasks" && !item.completed) runQuestlineAction({action:"complete_task",id:item.id});
+        else if (action === "focus" && target.section === "Tasks") {
+            if (["starting","work","paused"].includes(focusState.phase)) questlineError=qsTranslate("Spectrum", "A focus session is already running.");
+            else startFocus({duration:25,project_id:item.project_id || "",task_id:item.id,campaign:item.campaign || "",task:item.title,soundscape:"Silent"});
+        } else if (action === "campaign" && target.section === "Tasks") {
+            switchQuestlineTab("Overview"); selectQuestlineProject(item.project_id || "");
+        } else if (action === "new-task" && target.section === "Campaigns") {
+            switchQuestlineTab("Tasks"); beginQuestlineEdit(null);
+        } else if (action === "new-scroll" && target.section === "Campaigns") beginQuestlineQuickScroll(item.id);
     }
     function continueQuestlineDueItem(): void {
         if (!questlineDueTarget || !questlineDueReady || !questlineWorkspace.ready) return;
@@ -412,14 +439,26 @@ PanelWindow {
         }
     }
 
-    function openQuestlineNewTask(): void {
+    function openQuestlineNewTask(attachment = ""): void {
+        questlineFileAttachment=attachment;
         open("questline");
         switchQuestlineTab("Tasks");
         questlinePendingNewTask = true;
         if (questlineLoaded && questlineWorkspace.ready) {
             questlinePendingNewTask = false;
             beginQuestlineEdit(null);
+            applyTaskAttachment();
         }
+    }
+    function openTaskFromFile(path): void {
+        openQuestlineNewTask(path);
+    }
+    function applyTaskAttachment(): void {
+        if (!questlineFileAttachment || !questlineEditing || !questlineLoaded || questlineTab !== "Tasks") return;
+        questlineView.questlineTitle.text=questlineFileAttachment.split("/").pop();
+        questlineView.questlineBody.text="File: " + questlineFileAttachment;
+        questlineFileAttachment="";
+        queueQuestlineState();
     }
 
     function openQuestlineNewScroll(): void {
@@ -663,7 +702,7 @@ PanelWindow {
         if (!entry) return "";
         const accountName = id => ((questline.accounts || []).find(item => item.id === id) || {}).name || qsTranslate("Spectrum", "Default account");
         const categoryName = ((questline.categories || []).find(item => item.id === entry.category_id) || {}).name || qsTranslate("Spectrum", "Default category");
-        const lines = [qsTranslate("Spectrum", entry.entry_type) + " · " + qsTranslate("Spectrum", entry.status),
+        const lines = [qsTranslate("Spectrum", entry.entry_type || "") + " · " + qsTranslate("Spectrum", entry.status || ""),
             entry.currency_code + " " + (entry.amount_minor / 100).toFixed(2),
             qsTranslate("Spectrum", "Campaign: ") + entry.campaign, qsTranslate("Spectrum", "Account: ") + accountName(entry.account_id), qsTranslate("Spectrum", "Category: ") + categoryName];
         if (entry.transfer_account_id) lines.push(qsTranslate("Spectrum", "To account: ") + accountName(entry.transfer_account_id));
@@ -1042,6 +1081,7 @@ PanelWindow {
                 else if (panel.questlinePendingNewTask) {
                     panel.questlinePendingNewTask = false;
                     panel.beginQuestlineEdit(null);
+                    panel.applyTaskAttachment();
                     Qt.callLater(() => questlineView.questlineTitle.forceActiveFocus());
                 } else if (panel.questlineRestorePending && panel.questlineWorkspace.ready) {
                     panel.restoreQuestline(panel.questlineWorkspace.activeTab);
@@ -1143,8 +1183,10 @@ PanelWindow {
         id: colorHistoryProcess
         stdout: StdioCollector { onStreamFinished: {
             try {
-                panel.savedColors = JSON.parse(text);
-                if (panel.savedColors.length && !panel.colorValue)
+                panel.savedColors = JSON.parse(text).slice(0, 10);
+                if (!panel.savedColors.length)
+                    panel.colorValue = "";
+                else if (!panel.colorValue)
                     panel.colorValue = panel.savedColors[0];
             } catch (error) {
                 console.warn("SpectrumShell saved colors:", error);
@@ -1353,17 +1395,17 @@ PanelWindow {
         }
         undockedAttachTop: panel.topPanel
         undockedAttachBottom: !panel.topPanel
-        topAttachmentHeight: panel.theme.barStyle === "islands" && panel.theme.barPosition === "top" && (topRight || attachTop)
+        topAttachmentHeight: panel.theme.barStyle === "islands" && panel.theme.barPosition === "top" && attachTop
             ? Math.max(0, y - 8) : 0
-        leftAttachmentWidth: !topRight && panel.theme.barStyle === "islands" && panel.theme.barPosition === "left"
+        leftAttachmentWidth: attachLeft && panel.theme.barStyle === "islands" && panel.theme.barPosition === "left"
             ? Math.max(0, x - leftFrameThickness) : 0
-        undockedWidth: panel.calculatorCompanion ? panel.companionQuestlineWidth : panel.page === "breaks" ? 390 : panel.cornerPanel ? 680 : panel.sidePanel ? 660 : panel.page === "questline" ? Math.min(1500, panel.screen.width * 0.88) : Math.min(680, panel.screen.width - 40)
-        undockedHeight: panel.calculatorCompanion ? panel.companionQuestlineHeight : panel.page === "breaks" ? 460 : panel.cornerPanel ? 650 : panel.sidePanel ? availableHeight : (panel.page === "magnet" || panel.page === "hotkey" || panel.page === "breaks" || panel.page === "services" || panel.page === "default-apps" || panel.page === "webapps") ? Math.min(650, panel.screen.height - 70) : panel.page === "questline" ? Math.min(1120, panel.screen.height * 0.82) : panel.page === "clipboard" || panel.page === "emoji" ? Math.min(570, panel.screen.height - 90) : panel.page === "calculator" ? Math.min(calculatorContent.implicitHeight + 100, panel.screen.height - 50) : panel.page === "timer" ? Math.min(timerContent.implicitHeight + 100, panel.screen.height - 50) : panel.page === "focus" ? Math.min(focusContent.implicitHeight + 100, panel.screen.height - 50) : panel.page === "color" ? Math.min(530, 330 + panel.savedColors.length * 40, panel.screen.height - 50) : panel.page === "updates" ? Math.min(430, panel.screen.height - 50) : Math.min(350, panel.screen.height - 50)
+        undockedWidth: panel.calculatorCompanion ? panel.companionQuestlineWidth : panel.page === "profile-picture" ? Math.min(440, panel.screen.width - 40) : panel.page === "night-color" ? 440 : panel.page === "timer" ? 500 : ["focus", "default-apps"].includes(panel.page) ? 560 : ["password", "color"].includes(panel.page) ? 520 : panel.page === "clipboard" ? Math.min(680, panel.screen.width - 40) : panel.page === "breaks" ? 390 : panel.cornerPanel ? 680 : panel.sidePanel ? 660 : panel.page === "questline" ? Math.min(1500, panel.screen.width * 0.88) : Math.min(680, panel.screen.width - 40)
+        undockedHeight: panel.calculatorCompanion ? panel.companionQuestlineHeight : panel.page === "profile-picture" ? Math.min(490, panel.workspaceHeight) : panel.page === "night-color" ? Math.min(440, panel.screen.height - 70) : panel.page === "default-apps" ? Math.min(520, panel.screen.height - 70) : panel.page === "breaks" ? 460 : panel.cornerPanel ? 650 : panel.sidePanel ? availableHeight : (panel.page === "magnet" || panel.page === "hotkey" || panel.page === "breaks" || panel.page === "services" || panel.page === "default-apps" || panel.page === "webapps") ? Math.min(650, panel.screen.height - 70) : panel.page === "questline" ? Math.min(1120, panel.screen.height * 0.82) : panel.page === "clipboard" || panel.page === "emoji" ? Math.min(570, panel.screen.height - 90) : panel.page === "calculator" ? Math.min(calculatorContent.implicitHeight + 100, panel.screen.height - 50) : panel.page === "timer" ? Math.min(timerContent.implicitHeight + 100, panel.screen.height - 50) : panel.page === "focus" ? Math.min(focusContent.implicitHeight + 100, panel.screen.height - 50) : panel.page === "color" ? Math.min(400, panel.screen.height - 50) : panel.page === "updates" ? Math.min(430, panel.screen.height - 50) : Math.min(350, panel.screen.height - 50)
         undockedX: panel.calculatorCompanion ? panel.companionBeside
             ? panel.panelLeftInset + (panel.screen.width - panel.rightBarInset - panel.panelLeftInset - width - panel.companionWidth - 8) / 2
             : panel.panelLeftInset + 8
             : (panel.screen.width + panel.leftInset - panel.rightBarInset - width) / 2
-        undockedY: panel.topPanel ? panel.topInset : panel.screen.height - height - (panel.theme.gamingActive ? 0 : panel.bottomBarInset)
+        undockedY: panel.topPanel ? panel.topInset : panel.screen.height - height - ((panel.theme.gamingDesktopHidden ?? panel.theme.gamingActive) ? 0 : panel.bottomBarInset)
 
         radius: 32
         color: panel.theme.colors.surface
@@ -1394,7 +1436,7 @@ PanelWindow {
                 }
                 Text {
                     visible: panel.page !== "questline" || !panel.questline.hero
-                    text: panel.page === "clipboard" ? qsTranslate("Spectrum", "Clipboard history") : panel.page === "night-color" ? qsTranslate("Spectrum", "Night Color") : panel.page === "webapps" ? qsTranslate("Spectrum", "Web Apps") : panel.page === "magnet" ? "Magnet" : panel.page === "default-apps" ? qsTranslate("Spectrum", "Default applications") : panel.page === "breaks" ? qsTranslate("Spectrum", "Break reminders") : panel.page === "services" ? qsTranslate("Spectrum", "Local services") : panel.page === "spectrumdrop" ? "SpectrumDrop" : panel.page === "hotkey" ? "HotKey" : panel.page === "calculator" ? qsTranslate("Spectrum", "Calculator") : panel.page === "password" ? qsTranslate("Spectrum", "Password generator") : panel.page === "shortcuts" ? qsTranslate("Spectrum", "Keyboard shortcuts") : panel.page === "emoji" ? qsTranslate("Spectrum", "Emoji") : panel.page === "timer" ? qsTranslate("Spectrum", "Timer") : panel.page === "focus" ? qsTranslate("Spectrum", "Focus timer") : panel.page === "questline" ? "Questline" : panel.page === "color" ? qsTranslate("Spectrum", "Color picker") : qsTranslate("Spectrum", "Updates")
+                    text: panel.page === "profile-picture" ? qsTranslate("Spectrum", "Profile picture") : panel.page === "clipboard" ? qsTranslate("Spectrum", "Clipboard history") : panel.page === "night-color" ? qsTranslate("Spectrum", "Night Color") : panel.page === "webapps" ? qsTranslate("Spectrum", "Web Apps") : panel.page === "magnet" ? "Magnet" : panel.page === "default-apps" ? qsTranslate("Spectrum", "Default applications") : panel.page === "breaks" ? qsTranslate("Spectrum", "Break reminders") : panel.page === "services" ? qsTranslate("Spectrum", "Local services") : panel.page === "spectrumdrop" ? "SpectrumDrop" : panel.page === "hotkey" ? "HotKey" : panel.page === "calculator" ? qsTranslate("Spectrum", "Calculator") : panel.page === "password" ? qsTranslate("Spectrum", "Password generator") : panel.page === "shortcuts" ? qsTranslate("Spectrum", "Keyboard shortcuts") : panel.page === "emoji" ? qsTranslate("Spectrum", "Emoji") : panel.page === "timer" ? qsTranslate("Spectrum", "Timer") : panel.page === "focus" ? qsTranslate("Spectrum", "Focus timer") : panel.page === "questline" ? "Questline" : panel.page === "color" ? qsTranslate("Spectrum", "Color picker") : qsTranslate("Spectrum", "Updates")
                     color: panel.theme.colors.foreground
                     font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize + (panel.page === "questline" ? 10 : 5); bold: true }
                 }
@@ -1431,7 +1473,7 @@ PanelWindow {
                     anchors { fill: parent; margins: 12 }
                     verticalAlignment: TextInput.AlignVCenter
                     color: panel.theme.colors.foreground
-                    selectionColor: panel.theme.colors.accent
+                    selectionColor: panel.featureAccent
                     font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize }
                     onTextChanged: {
                         if (panel.page === "emoji") {
@@ -1494,7 +1536,7 @@ PanelWindow {
                     width: ListView.view.width
                     height: 42
                     radius: 8
-                    color: selected ? panel.theme.colors.accent : emojiMouse.containsMouse ? panel.theme.colors.surface_alt : panel.theme.colors.surface
+                    color: selected ? panel.featureAccent : emojiMouse.containsMouse ? panel.theme.colors.surface_alt : panel.theme.colors.surface
                     RowLayout {
                         anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                         spacing: 12
@@ -1536,7 +1578,7 @@ PanelWindow {
                         width: Math.min(implicitWidth, shortcutCategoriesFlow.width)
                         fontFamily: panel.theme.fontFamily
                         fontSize: panel.theme.fontSize
-                        backgroundColor: selected ? panel.theme.colors.accent : panel.theme.colors.surface_alt
+                        backgroundColor: selected ? panel.featureAccent : panel.theme.colors.surface_alt
                         foregroundColor: selected ? panel.theme.colors.background : panel.theme.colors.foreground
                         Accessible.role: Accessible.RadioButton
                         Accessible.checked: selected
@@ -1579,7 +1621,7 @@ PanelWindow {
                 Keys.onReturnPressed: panel.activateShortcut(currentIndex)
                 Keys.onEnterPressed: panel.activateShortcut(currentIndex)
                 Keys.onEscapePressed: panel.expanded = false
-                Controls.ScrollBar.vertical: Controls.ScrollBar { policy: Controls.ScrollBar.AsNeeded }
+                Controls.ScrollBar.vertical: ThinScrollBar { thumbColor: panel.theme.colors.muted }
                 delegate: Item {
                     id: shortcutRow
                     required property var modelData
@@ -1597,7 +1639,7 @@ PanelWindow {
                             topPadding: 12
                             bottomPadding: 6
                             text: panel.shortcutCategoryLabel(shortcutRow.modelData.category)
-                            color: panel.theme.colors.accent
+                            color: panel.featureAccent
                             font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize + 1; bold: true }
                             wrapMode: Text.Wrap
                         }
@@ -1612,7 +1654,7 @@ PanelWindow {
                                     Layout.preferredWidth: Math.min(220, shortcutRow.width * 0.43)
                                     text: shortcutRow.modelData.combo
                                     elide: Text.ElideRight
-                                    color: panel.theme.colors.accent
+                                    color: panel.featureAccent
                                     font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize; bold: true }
                                 }
                                 Text {
@@ -1712,7 +1754,7 @@ PanelWindow {
                     Text {
                         Layout.fillWidth: true
                         visible: panel.page === "questline" && panel.questlineLoaded && !panel.questline.available && !panel.questline.needs_onboarding
-                        text: qsTranslate("Spectrum", panel.questline.error) || (panel.questline.installed ? qsTranslate("Spectrum", "Questline could not load your character. Open the full app to inspect your profile.") : qsTranslate("Spectrum", "Questline is not installed yet."))
+                        text: qsTranslate("Spectrum", panel.questline.error || "") || (panel.questline.installed ? qsTranslate("Spectrum", "Questline could not load your character. Open the full app to inspect your profile.") : qsTranslate("Spectrum", "Questline is not installed yet."))
                         color: panel.theme.colors.muted
                         font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize }
                     }
@@ -1764,7 +1806,7 @@ PanelWindow {
                                         label: qsTranslate("Spectrum", "Create in Questline")
                                         fontFamily: panel.theme.fontFamily
                                         fontSize: panel.theme.fontSize
-                                        backgroundColor: panel.theme.colors.accent
+                                        backgroundColor: panel.featureAccent
                                         foregroundColor: panel.theme.colors.background
                                         onClicked: panel.openQuestlineFullApp()
                                     }
@@ -1796,7 +1838,7 @@ PanelWindow {
                                         label: qsTranslate("Spectrum", "Enter Transfer Code")
                                         fontFamily: panel.theme.fontFamily
                                         fontSize: panel.theme.fontSize
-                                        backgroundColor: panel.theme.colors.accent
+                                        backgroundColor: panel.featureAccent
                                         foregroundColor: panel.theme.colors.background
                                         onClicked: panel.openQuestlineFullApp()
                                     }
@@ -1871,7 +1913,7 @@ PanelWindow {
                                 label: qsTranslate("Spectrum", modelData)
                                 fontFamily: panel.theme.fontFamily
                                 fontSize: panel.theme.fontSize
-                                backgroundColor: panel.questlineTab === modelData ? panel.theme.colors.accent : panel.theme.colors.surface_alt
+                                backgroundColor: panel.questlineTab === modelData ? panel.featureAccent : panel.theme.colors.surface_alt
                                 foregroundColor: panel.questlineTab === modelData ? panel.theme.colors.background : panel.theme.colors.foreground
                                 onClicked: {
                                     panel.switchQuestlineTab(modelData);
@@ -1913,7 +1955,7 @@ PanelWindow {
                                 width: ListView.view.width
                                 label: modelData.name
                                 fontFamily: panel.theme.fontFamily; fontSize: panel.theme.fontSize
-                                backgroundColor: viewQuickScrollProjects.currentIndex === index ? panel.theme.colors.accent : panel.theme.colors.surface_alt
+                                backgroundColor: viewQuickScrollProjects.currentIndex === index ? panel.featureAccent : panel.theme.colors.surface_alt
                                 foregroundColor: viewQuickScrollProjects.currentIndex === index ? panel.theme.colors.background : panel.theme.colors.foreground
                                 onClicked: panel.beginQuestlineQuickScroll(modelData.id)
                             }
@@ -1966,7 +2008,7 @@ PanelWindow {
                             label: panel.questlineTab === "Chronicles" ? qsTranslate("Spectrum", "+ New chronicle") : panel.questlineTab === "Sidequests" ? qsTranslate("Spectrum", "+ New sidequest") : panel.questlineTab === "Scrolls" ? qsTranslate("Spectrum", "+ New scroll") : panel.questlineTab === "Treasury" ? qsTranslate("Spectrum", "+ New entry") : qsTranslate("Spectrum", "+ New task")
                             fontFamily: panel.theme.fontFamily
                             fontSize: panel.theme.fontSize
-                            backgroundColor: panel.theme.colors.accent
+                            backgroundColor: panel.featureAccent
                             foregroundColor: panel.theme.colors.background
                             onClicked: panel.beginQuestlineEdit(null)
                         }
@@ -1998,7 +2040,7 @@ PanelWindow {
                             label: panel.questlineTab === "Sidequests" ? qsTranslate("Spectrum", "Complete sidequest") : qsTranslate("Spectrum", "Complete task")
                             fontFamily: panel.theme.fontFamily
                             fontSize: panel.theme.fontSize
-                            backgroundColor: panel.theme.colors.accent
+                            backgroundColor: panel.featureAccent
                             foregroundColor: panel.theme.colors.background
                             onClicked: panel.runQuestlineAction({ action: panel.questlineTab === "Sidequests" ? "complete_sidequest" : "complete_task", id: panel.questlineSelected.id })
                         }
@@ -2033,7 +2075,7 @@ PanelWindow {
                             label: qsTranslate("Spectrum", "Delete permanently")
                             fontFamily: panel.theme.fontFamily
                             fontSize: panel.theme.fontSize
-                            backgroundColor: panel.theme.colors.accent
+                            backgroundColor: panel.featureAccent
                             foregroundColor: panel.theme.colors.background
                             onClicked: panel.confirmQuestlineDelete()
                         }
@@ -2043,7 +2085,7 @@ PanelWindow {
                         visible: panel.page === "questline" && (!!panel.questlineError || !!panel.questlineWorkspace.storageError)
                         text: panel.questlineError || panel.questlineWorkspace.storageError
                         wrapMode: Text.Wrap
-                        color: panel.theme.colors.accent
+                        color: panel.featureAccent
                         font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize }
                     }
                     Text {
@@ -2439,7 +2481,7 @@ PanelWindow {
                                         }
                                         Text {
                                             text: parent.parent.modelData.value
-                                            color: panel.theme.colors.accent
+                                            color: panel.featureAccent
                                             font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize + 15; bold: true }
                                         }
                                     }
@@ -2564,7 +2606,7 @@ PanelWindow {
                                         width: parent.width * (panel.questline.tree ? Math.max(0, Math.min(100, panel.questline.tree.health)) / 100 : 0)
                                         height: parent.height
                                         radius: parent.radius
-                                        color: panel.theme.colors.accent
+                                        color: panel.featureAccent
                                     }
                                 }
                                 Text {
@@ -2591,7 +2633,7 @@ PanelWindow {
                                     label: panel.questline.tree && panel.questline.tree.water_today > 0 ? qsTranslate("Spectrum", "Watered today") : qsTranslate("Spectrum", "Water tree")
                                     fontFamily: panel.theme.fontFamily
                                     fontSize: panel.theme.fontSize
-                                    backgroundColor: panel.theme.colors.accent
+                                    backgroundColor: panel.featureAccent
                                     foregroundColor: panel.theme.colors.background
                                     onClicked: panel.runQuestlineAction({ action: "water_tree" })
                                 }
@@ -2632,7 +2674,7 @@ PanelWindow {
                                                 Layout.fillWidth: true
                                                 text: currencySummary.modelData.currency + " " + (modelData.amount / 100).toLocaleString(Qt.locale(),'f',2)
                                                 elide: Text.ElideRight
-                                                color: modelData.amount < 0 ? panel.theme.colors.error : panel.theme.colors.accent
+                                                color: modelData.amount < 0 ? panel.theme.colors.error : panel.featureAccent
                                                 font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize; bold: true }
                                             }
                                         }
@@ -2664,7 +2706,7 @@ PanelWindow {
                             }
                             Text {
                                 text: (modelData.current_streak || 0) + qsTranslate("Spectrum", " days in a row")
-                                color: panel.theme.colors.accent
+                                color: panel.featureAccent
                                 font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize }
                             }
                             ShellButton {
@@ -2746,12 +2788,12 @@ PanelWindow {
                                                 Layout.fillWidth: true
                                                 text: modelData.currency_code + " " + (modelData.balance_minor / 100).toLocaleString(Qt.locale(), 'f', 2)
                                                 wrapMode: Text.Wrap
-                                                color: modelData.balance_minor < 0 ? panel.theme.colors.error : panel.theme.colors.accent
+                                                color: modelData.balance_minor < 0 ? panel.theme.colors.error : panel.featureAccent
                                                 font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize + 2; bold: true }
                                             }
                                             Text {
                                                 Layout.fillWidth: true
-                                                text: qsTranslate("Spectrum", modelData.kind) + (modelData.is_default ? qsTranslate("Spectrum", " · Legacy") : "")
+                                                text: qsTranslate("Spectrum", modelData.kind || "") + (modelData.is_default ? qsTranslate("Spectrum", " · Legacy") : "")
                                                 wrapMode: Text.Wrap
                                                 color: panel.theme.colors.muted
                                                 font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize - 2 }
@@ -2821,7 +2863,7 @@ PanelWindow {
                                         width: ListView.view.width
                                         height: 82
                                         radius: 10
-                                        color: panel.questlineSelected && panel.questlineSelected.id === modelData.id ? Qt.tint(panel.theme.colors.surface_alt, Qt.rgba(panel.theme.colors.accent.r, panel.theme.colors.accent.g, panel.theme.colors.accent.b, 0.35)) : panel.theme.colors.surface_alt
+                                        color: panel.questlineSelected && panel.questlineSelected.id === modelData.id ? Qt.tint(panel.theme.colors.surface_alt, Qt.rgba(panel.featureAccent.r, panel.featureAccent.g, panel.featureAccent.b, 0.35)) : panel.theme.colors.surface_alt
                                         Column {
                                             anchors { fill: parent; margins: 10 }
                                             spacing: 4
@@ -2835,7 +2877,7 @@ PanelWindow {
                                             Text {
                                                 width: parent.width
                                                 elide: Text.ElideRight
-                                                text: panel.questlineTab === "Chronicles" ? (modelData.author_username || modelData.campaign || qsTranslate("Spectrum", "Unfiled")) : panel.questlineTab === "Treasury" ? qsTranslate("Spectrum", modelData.entry_type) + "  ·  " + modelData.currency_code + " " + (modelData.amount_minor / 100).toFixed(2) : panel.questlineTab === "Sidequests" ? qsTranslate("Spectrum", modelData.frequency) + " · " + modelData.completion_count + "/" + modelData.daily_target + qsTranslate("Spectrum", " today · ") + modelData.reward_xp + qsTranslate("Spectrum", " XP") : (modelData.campaign || qsTranslate("Spectrum", "Unfiled")) + (modelData.due_date ? "  ·  " + modelData.due_date : "")
+                                                text: panel.questlineTab === "Chronicles" ? (modelData.author_username || modelData.campaign || qsTranslate("Spectrum", "Unfiled")) : panel.questlineTab === "Treasury" ? qsTranslate("Spectrum", modelData.entry_type || "") + "  ·  " + modelData.currency_code + " " + (modelData.amount_minor / 100).toFixed(2) : panel.questlineTab === "Sidequests" ? qsTranslate("Spectrum", modelData.frequency) + " · " + modelData.completion_count + "/" + modelData.daily_target + qsTranslate("Spectrum", " today · ") + modelData.reward_xp + qsTranslate("Spectrum", " XP") : (modelData.campaign || qsTranslate("Spectrum", "Unfiled")) + (modelData.due_date ? "  ·  " + modelData.due_date : "")
                                                 color: panel.theme.colors.muted
                                                 font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize + 1 }
                                             }
@@ -2873,13 +2915,13 @@ PanelWindow {
                                     wrapMode: TextEdit.Wrap
                                     textFormat: TextEdit.PlainText
                                     color: panel.theme.colors.foreground
-                                    selectionColor: panel.theme.colors.accent
+                                    selectionColor: panel.featureAccent
                                     selectedTextColor: panel.theme.colors.background
                                     font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize + 12; bold: true }
                                 }
                                 Text {
                                     Layout.fillWidth: true
-                                    text: !panel.questlineSelected ? qsTranslate("Spectrum", "Choose a row to see its details.") : panel.questlineTab === "Chronicles" ? panel.questlineSelected.campaign + (panel.questlineSelected.author_username ? " · " + panel.questlineSelected.author_username : "") : panel.questlineTab === "Sidequests" ? qsTranslate("Spectrum", panel.questlineSelected.frequency) + " · " + panel.questlineSelected.completion_count + "/" + panel.questlineSelected.daily_target + qsTranslate("Spectrum", " today · ") + panel.questlineSelected.reward_xp + qsTranslate("Spectrum", " XP per completion") : panel.questlineSelected.campaign || qsTranslate("Spectrum", "Unfiled")
+                                    text: !panel.questlineSelected ? qsTranslate("Spectrum", "Choose a row to see its details.") : panel.questlineTab === "Chronicles" ? panel.questlineSelected.campaign + (panel.questlineSelected.author_username ? " · " + panel.questlineSelected.author_username : "") : panel.questlineTab === "Sidequests" ? qsTranslate("Spectrum", panel.questlineSelected.frequency || "") + " · " + panel.questlineSelected.completion_count + "/" + panel.questlineSelected.daily_target + qsTranslate("Spectrum", " today · ") + panel.questlineSelected.reward_xp + qsTranslate("Spectrum", " XP per completion") : panel.questlineSelected.campaign || qsTranslate("Spectrum", "Unfiled")
                                     color: panel.theme.colors.muted
                                     font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize }
                                 }
@@ -2887,20 +2929,20 @@ PanelWindow {
                                     Layout.fillWidth: true
                                     visible: panel.questlineTab === "Treasury" && panel.questlineSelected !== null
                                     text: panel.questlineSelected ? panel.questlineSelected.currency_code + " " + (panel.questlineSelected.amount_minor / 100).toFixed(2) : ""
-                                    color: panel.theme.colors.accent
+                                    color: panel.featureAccent
                                     font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize + 15; bold: true }
                                 }
                                 Text {
                                     Layout.fillWidth: true
                                     visible: panel.questlineTab === "Treasury" && panel.questlineSelected !== null
-                                    text: panel.questlineSelected ? qsTranslate("Spectrum", panel.questlineSelected.entry_type) + "  ·  " + qsTranslate("Spectrum", panel.questlineSelected.status) : ""
+                                    text: panel.questlineSelected ? qsTranslate("Spectrum", panel.questlineSelected.entry_type || "") + "  ·  " + qsTranslate("Spectrum", panel.questlineSelected.status || "") : ""
                                     color: panel.theme.colors.muted
                                     font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize + 1 }
                                 }
                                 Text {
                                     Layout.fillWidth: true
                                     visible: panel.questlineTab === "Tasks" && panel.questlineSelected !== null
-                                    text: panel.questlineSelected ? qsTranslate("Spectrum", "Due ") + (panel.questlineSelected.due_date || qsTranslate("Spectrum", "anytime")) + "  ·  " + qsTranslate("Spectrum", panel.questlineSelected.priority) + qsTranslate("Spectrum", " priority") + (panel.questlineSelected.recurrence ? "  ·  " + qsTranslate("Spectrum", panel.questlineSelected.recurrence) : "") : ""
+                                    text: panel.questlineSelected ? qsTranslate("Spectrum", "Due ") + (panel.questlineSelected.due_date || qsTranslate("Spectrum", "anytime")) + "  ·  " + qsTranslate("Spectrum", panel.questlineSelected.priority || "") + qsTranslate("Spectrum", " priority") + (panel.questlineSelected.recurrence ? "  ·  " + qsTranslate("Spectrum", panel.questlineSelected.recurrence) : "") : ""
                                     color: panel.theme.colors.muted
                                     font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize }
                                 }
@@ -2924,6 +2966,7 @@ PanelWindow {
                                     clip: true
                                     contentWidth: width
                                     id: viewQuestlineDetailFlick
+                                    objectName: "questline-detail-preview"
                                     onContentYChanged: panel.queueQuestlineState()
                                     contentHeight: Math.max(height, detailText.implicitHeight)
                                     TextEdit {
@@ -2941,18 +2984,20 @@ PanelWindow {
                                         onLinkActivated: link => Qt.openUrlExternally(link)
                                         text: !panel.questlineSelected ? "" : panel.questlineTab === "Scrolls" ? (panel.questlineSelected.markdown_content || "") : panel.questlineTab === "Treasury" ? panel.questlineEntryDetails(panel.questlineSelected) : (panel.questlineSelected.description || qsTranslate("Spectrum", "No description yet."))
                                         color: panel.theme.colors.foreground
-                                        selectionColor: panel.theme.colors.accent
+                                        selectionColor: panel.featureAccent
                                         selectedTextColor: panel.theme.colors.background
                                         font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize + 4 }
                                     }
                                 }
                                 Rectangle {
+                                    objectName: "questline-task-steps-preview"
                                     Layout.fillWidth: true
-                                    Layout.preferredHeight: visible ? Math.min(430, frame.height * 0.43) : 0
+                                    Layout.preferredHeight: !visible ? 0 : panel.questlineSteps().length === 0 ? stepsContent.implicitHeight + 24 : Math.min(430, frame.height * 0.43)
                                     visible: panel.questlineTab === "Tasks" && panel.questlineSelected !== null
                                     radius: 12
                                     color: panel.theme.colors.surface_alt
                                     ColumnLayout {
+                                        id: stepsContent
                                         anchors { fill: parent; margins: 12 }
                                         spacing: 8
                                         RowLayout {
@@ -2968,18 +3013,21 @@ PanelWindow {
                                                 label: qsTranslate("Spectrum", "+ New step")
                                                 fontFamily: panel.theme.fontFamily
                                                 fontSize: panel.theme.fontSize
-                                                backgroundColor: panel.theme.colors.accent
+                                                backgroundColor: panel.featureAccent
                                                 foregroundColor: panel.theme.colors.background
                                                 onClicked: panel.beginQuestlineStepEdit(null)
                                             }
                                         }
                                         Text {
+                                            Layout.fillWidth: true
                                             visible: panel.questlineSteps().length === 0
                                             text: qsTranslate("Spectrum", "No steps yet. Add one to break this task down.")
+                                            wrapMode: Text.WordWrap
                                             color: panel.theme.colors.muted
                                             font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize }
                                         }
                                         ListView {
+                                            visible: count > 0
                                             Layout.fillWidth: true
                                             Layout.fillHeight: true
                                             clip: true
@@ -2999,7 +3047,7 @@ PanelWindow {
                                                         label: modelData.completed ? "↺" : "✓"
                                                         fontFamily: panel.theme.fontFamily
                                                         fontSize: panel.theme.fontSize + 2
-                                                        backgroundColor: modelData.completed ? panel.theme.colors.surface_alt : panel.theme.colors.accent
+                                                        backgroundColor: modelData.completed ? panel.theme.colors.surface_alt : panel.featureAccent
                                                         foregroundColor: modelData.completed ? panel.theme.colors.foreground : panel.theme.colors.background
                                                         onClicked: panel.runQuestlineAction({ action: "toggle_step", id: modelData.id })
                                                     }
@@ -3114,6 +3162,21 @@ PanelWindow {
             }
 
             CachedContent {
+                requested: panel.expanded && panel.page === "profile-picture"
+                visible: panel.page === "profile-picture"
+                retain: false
+                releaseDelay: 500
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                sourceComponent: ProfilePictureEditor {
+                    theme: panel.theme
+                    backendDir: panel.backendDir
+                    photoFolder: panel.profilePhotoFolder
+                    onPhotoFolderChangedByUser: location => panel.profilePhotoFolder = location
+                }
+            }
+
+            CachedContent {
                 id: timerContent
                 requested: panel.expanded && panel.page === "timer"
                 visible: panel.page === "timer"
@@ -3219,32 +3282,40 @@ PanelWindow {
                 visible: panel.page === "color" && panel.colorValue.length > 0
                 value: panel.colorValue
                 fontFamily: panel.theme.fontFamily
-                fontSize: panel.theme.fontSize + 2
+                fontSize: panel.theme.fontSize + 4
             }
-            ShellButton {
+            RowLayout {
                 Layout.fillWidth: true
                 visible: panel.page === "color"
-                label: qsTranslate("Spectrum", "Pick colors")
-                fontFamily: panel.theme.fontFamily
-                fontSize: panel.theme.fontSize
-                backgroundColor: panel.theme.colors.accent
-                foregroundColor: panel.theme.colors.background
-                onClicked: panel.beginColorPick()
-            }
-            Text {
-                Layout.fillWidth: true
-                visible: panel.page === "color"
-                text: qsTranslate("Spectrum", "Click a color to copy its hex. Press Escape to finish picking.")
-                color: panel.theme.colors.muted
-                wrapMode: Text.WordWrap
-                font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize - 1 }
+                spacing: 8
+                ShellButton {
+                    Layout.fillWidth: true
+                    label: qsTranslate("Spectrum", "Pick colors")
+                    fontFamily: panel.theme.fontFamily
+                    fontSize: panel.theme.fontSize
+                    backgroundColor: panel.featureAccent
+                    foregroundColor: panel.theme.colors.background
+                    onClicked: panel.beginColorPick()
+                }
+                ShellButton {
+                    objectName: "clear-saved-colors"
+                    label: qsTranslate("Spectrum", "Clear")
+                    Accessible.description: qsTranslate("Spectrum", "Clear all saved colors")
+                    enabled: panel.savedColors.length > 0 && !panel.colorPickActive
+                        && !panel.pendingColor && !colorHistoryProcess.running
+                    fontFamily: panel.theme.fontFamily
+                    fontSize: panel.theme.fontSize
+                    backgroundColor: panel.theme.colors.surface_alt
+                    foregroundColor: panel.theme.colors.foreground
+                    onClicked: colorHistoryProcess.exec([panel.backendDir + "/spectrum-shell-tools", "color-clear"])
+                }
             }
 
             Text {
                 Layout.fillWidth: true
                 visible: panel.page === "color"
                 text: qsTranslate("Spectrum", "SAVED COLORS · NEWEST FIRST")
-                color: panel.theme.colors.accent
+                color: panel.featureAccent
                 font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize; bold: true }
             }
             Text {
@@ -3267,7 +3338,7 @@ PanelWindow {
                 model: panel.page === "color" ? panel.savedColors : []
                 boundsBehavior: Flickable.StopAtBounds
                 flickableDirection: Flickable.VerticalFlick
-                Controls.ScrollBar.vertical: Controls.ScrollBar { policy: Controls.ScrollBar.AsNeeded }
+                Controls.ScrollBar.vertical: ThinScrollBar { thumbColor: panel.theme.colors.muted }
                 FontMetrics {
                     id: hexMetrics
                     font.family: panel.theme.fontFamily
@@ -3293,8 +3364,8 @@ PanelWindow {
                 spacing: 8
                 Text {
                     text: qsTranslate("Spectrum", "Length: ") + panel.passwordLength
-                    color: panel.theme.colors.foreground
-                    font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize }
+                    color: panel.featureAccent
+                    font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize + 12; bold: true }
                 }
                 Item { Layout.fillWidth: true }
                 Repeater {
@@ -3307,7 +3378,8 @@ PanelWindow {
                         backgroundColor: panel.theme.colors.surface_alt
                         foregroundColor: panel.theme.colors.foreground
                         onClicked: {
-                            panel.passwordLength = Math.max(8, Math.min(128, panel.passwordLength + modelData.delta));
+                            panel.passwordPreferences.passwordLength = Math.max(8, Math.min(128, panel.passwordLength + modelData.delta));
+                            panel.passwordPreferences.sync();
                             panel.password = "";
                             panel.generatePassword();
                         }
@@ -3331,12 +3403,13 @@ PanelWindow {
                         label: modelData.label
                         fontFamily: panel.theme.fontFamily
                         fontSize: panel.theme.fontSize
-                        backgroundColor: (modelData.key === "l" ? panel.useLetters : modelData.key === "n" ? panel.useNumbers : panel.useSymbols) ? panel.theme.colors.accent : panel.theme.colors.surface_alt
+                        backgroundColor: (modelData.key === "l" ? panel.useLetters : modelData.key === "n" ? panel.useNumbers : panel.useSymbols) ? panel.featureAccent : panel.theme.colors.surface_alt
                         foregroundColor: (modelData.key === "l" ? panel.useLetters : modelData.key === "n" ? panel.useNumbers : panel.useSymbols) ? panel.theme.colors.background : panel.theme.colors.foreground
                         onClicked: {
-                            if (modelData.key === "l" && (panel.useNumbers || panel.useSymbols)) panel.useLetters = !panel.useLetters;
-                            if (modelData.key === "n" && (panel.useLetters || panel.useSymbols)) panel.useNumbers = !panel.useNumbers;
-                            if (modelData.key === "s" && (panel.useLetters || panel.useNumbers)) panel.useSymbols = !panel.useSymbols;
+                            if (modelData.key === "l" && (panel.useNumbers || panel.useSymbols)) panel.passwordPreferences.useLetters = !panel.useLetters;
+                            if (modelData.key === "n" && (panel.useLetters || panel.useSymbols)) panel.passwordPreferences.useNumbers = !panel.useNumbers;
+                            if (modelData.key === "s" && (panel.useLetters || panel.useNumbers)) panel.passwordPreferences.useSymbols = !panel.useSymbols;
+                            panel.passwordPreferences.sync();
                             panel.password = "";
                             panel.generatePassword();
                         }
@@ -3358,7 +3431,7 @@ PanelWindow {
                     readOnly: true
                     text: panel.password
                     color: panel.theme.colors.foreground
-                    selectionColor: panel.theme.colors.accent
+                    selectionColor: panel.featureAccent
                     font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize }
                 }
             }
@@ -3372,7 +3445,7 @@ PanelWindow {
                     label: qsTranslate("Spectrum", "Generate")
                     fontFamily: panel.theme.fontFamily
                     fontSize: panel.theme.fontSize
-                    backgroundColor: panel.theme.colors.accent
+                    backgroundColor: panel.featureAccent
                     foregroundColor: panel.theme.colors.background
                     onClicked: panel.generatePassword()
                 }
@@ -3383,7 +3456,7 @@ PanelWindow {
                     enabled: panel.password.length > 0
                     fontFamily: panel.theme.fontFamily
                     fontSize: panel.theme.fontSize
-                    backgroundColor: panel.passwordCopied ? panel.theme.colors.accent : panel.theme.colors.surface_alt
+                    backgroundColor: panel.passwordCopied ? panel.featureAccent : panel.theme.colors.surface_alt
                     foregroundColor: panel.passwordCopied ? panel.theme.colors.background : panel.theme.colors.foreground
                     onClicked: panel.copyPassword()
                 }
@@ -3426,15 +3499,10 @@ PanelWindow {
                 }
             }
             Item {
-                visible: !["clipboard", "night-color", "magnet", "questline", "emoji", "shortcuts", "hotkey", "spectrumdrop", "color", "calculator", "default-apps", "webapps"].includes(panel.page)
+                visible: !["profile-picture", "clipboard", "night-color", "magnet", "questline", "emoji", "shortcuts", "hotkey", "spectrumdrop", "color", "calculator", "default-apps", "webapps"].includes(panel.page)
                 Layout.fillHeight: visible
             }
         }
-    }
-
-    function openFile(path): void {
-        expanded = false;
-        ApplicationLaunch.start(["uwsm", "app", "-t", "scope", "--", "gio", "open", path]);
     }
 
     function moveEmojiSelection(offset): void {

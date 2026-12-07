@@ -2,7 +2,8 @@ import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 
-Controls.ScrollView {
+ThinScrollView {
+    thumbColor: editor.theme.colors.muted
     id: editor
     required property var theme
     property var fields: ({})
@@ -16,7 +17,6 @@ Controls.ScrollView {
     clip: true
     contentWidth: availableWidth
     contentHeight: fieldsColumn.implicitHeight
-    Controls.ScrollBar.vertical.policy: Controls.ScrollBar.AsNeeded
 
     function reveal(item): void {
         const position = item.mapToItem(fieldsColumn,0,0);

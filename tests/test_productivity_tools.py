@@ -1,16 +1,21 @@
+import base64
 import contextlib
 import datetime
+import io
 import json
 import os
 from pathlib import Path
 import runpy
 import shutil
+import signal
 import sqlite3
 import subprocess
+import time
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -47,21 +52,60 @@ class NightColorTests(unittest.TestCase):
         if not shutil.which('hyprsunset'):
             self.skipTest('hyprsunset is not installed')
         with tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ,XDG_CONFIG_HOME=temporary):
-            environment=self.api['prepare_engine'](dict(self.settings,scheduled=False))
+            environment=self.api['prepare_engine']()
             environment.update(WAYLAND_DISPLAY='spectrum-no-test-display',XDG_RUNTIME_DIR=temporary)
-            result=subprocess.run(['hyprsunset'],env=environment,capture_output=True,text=True,timeout=5)
+            result=subprocess.run(['hyprsunset','--identity'],env=environment,capture_output=True,text=True,timeout=5)
             output=result.stdout+result.stderr
-            self.assertIn('4500K',output)
+            self.assertIn('identity',output)
             self.assertNotIn('Argument not recognized',output)
             self.assertNotIn('Config has errors',output)
             self.assertTrue((Path(environment['XDG_CONFIG_HOME'])/'hypr/hyprsunset.conf').exists())
 
-    def test_profiles_and_manual_config(self):
-        config=self.api['configuration'](self.settings)
-        self.assertIn('time = 07:00\n identity = true',config)
-        self.assertIn('time = 20:00\n temperature = 4500',config)
-        self.settings['scheduled']=False
-        self.assertNotIn('identity',self.api['configuration'](self.settings))
+    def test_transition_is_smooth_monotonic_and_reaches_both_targets(self):
+        for start, target in [(6500, 3000), (3000, 6500), (4500, 3800)]:
+            values = [self.api['temperature_at'](start, target, i / 10) for i in range(41)]
+            self.assertEqual(values[0], start)
+            self.assertEqual(values[-1], target)
+            self.assertEqual(values, sorted(values, reverse=start > target))
+            self.assertLess(abs(values[1] - values[0]), abs(values[20] - values[19]))
+            self.assertEqual(self.api['temperature_at'](start, target, 9), target)
+
+    def test_engine_has_no_profiles_that_can_override_transitions(self):
+        with tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ,XDG_CONFIG_HOME=temporary):
+            environment = self.api['prepare_engine']()
+            config = (Path(environment['XDG_CONFIG_HOME'])/'hypr/hyprsunset.conf').read_text()
+            self.assertNotIn('profile', config)
+
+    def test_transition_limits_display_updates_and_notifies_at_target(self):
+        clock = [0.0]
+        commands = []
+        handlers = {}
+        engine = Mock()
+        engine.poll.return_value = None
+        notification = Mock()
+        settings = dict(self.settings, scheduled=False, temperature=3000)
+
+        def sleep(seconds):
+            clock[0] += seconds
+            if clock[0] >= 5:
+                handlers[signal.SIGTERM](signal.SIGTERM, None)
+
+        with patch.dict(self.api['run_engine'].__globals__,
+                        prepare_engine=lambda: {}, read=lambda: settings,
+                        engine_command=lambda *args: commands.append(args),
+                        notify_temperature=notification), \
+                patch('subprocess.Popen', return_value=engine), \
+                patch('signal.signal', side_effect=lambda number, handler: handlers.update({number: handler})), \
+                patch('time.monotonic', side_effect=lambda: clock[0]), \
+                patch('time.sleep', side_effect=sleep):
+            self.api['run_engine']()
+        updates = [args[1] for args in commands if len(args) == 2]
+        self.assertLessEqual(len(updates), 8)
+        self.assertGreater(len(updates), 1)
+        self.assertEqual(updates, sorted(updates, reverse=True))
+        self.assertEqual(updates[-1], 3000)
+        notification.assert_called_once_with(3000)
+        engine.terminate.assert_called_once()
 
 
 class ClipboardTests(unittest.TestCase):
@@ -117,6 +161,42 @@ class ClipboardTests(unittest.TestCase):
         self.assertEqual(self.count(True),1)
         self.assertEqual(self.count(False),0)
 
+    def test_large_screenshot_is_searchable_with_thumbnail_and_original_bytes(self):
+        original = io.BytesIO()
+        Image.effect_noise((1600, 1200), 100).convert("RGB").save(original, format="PNG", compress_level=0)
+        data = original.getvalue()
+        self.assertGreater(len(data), self.api["MAX_ITEM"])
+        self.api["ingest"]("image", data)
+        self.api["ingest"]("image/png", data, screenshot=True)
+        self.api["ingest"]("image", data)
+        with patch("subprocess.run", return_value=Mock(returncode=0)):
+            items = self.api["listing"]("screenshot")["items"]
+        self.assertEqual(len(items), 1)
+        self.assertTrue(items[0]["screenshot"])
+        with Image.open(io.BytesIO(base64.b64decode(items[0]["thumbnail"]))) as preview:
+            self.assertLessEqual(preview.width, 224)
+            self.assertLessEqual(preview.height, 144)
+        with contextlib.closing(self.api["database"]()) as connection:
+            row = connection.execute("SELECT mime,data FROM items WHERE id=?", (items[0]["id"],)).fetchone()
+            self.assertEqual((row["mime"], row["data"]), ("image/png", data))
+
+    def test_legacy_items_get_thumbnails_without_changing_history(self):
+        original = io.BytesIO()
+        Image.new("RGB", (30, 20)).save(original, format="PNG")
+        path = self.api["runtime"]() / "history.sqlite"
+        with contextlib.closing(sqlite3.connect(path)) as connection, connection:
+            connection.execute("CREATE TABLE items (id TEXT PRIMARY KEY, mime TEXT, data BLOB, created REAL, pinned INTEGER DEFAULT 0)")
+            connection.execute("INSERT INTO items VALUES (?, ?, ?, ?, ?)", ("old", "image/png", original.getvalue(), 1, 1))
+        original = io.BytesIO()
+        Image.new("RGB", (30, 20)).save(original, format="JPEG")
+        self.api["ingest"]("image", original.getvalue())
+        with patch("subprocess.run", return_value=Mock(returncode=0)):
+            old, copied = self.api["listing"]("image")["items"]
+        self.assertEqual(old["id"], "old")
+        self.assertTrue(old["pinned"] and old["thumbnail"])
+        self.assertEqual(copied["mime"], "image/jpeg")
+        self.assertTrue(copied["thumbnail"])
+
     def test_copy_response_does_not_wait_for_background_clipboard_owner(self):
         folder=Path(self.temp.name)/'bin'
         folder.mkdir()
@@ -143,10 +223,68 @@ class ClipboardTests(unittest.TestCase):
         with contextlib.closing(self.api['database']()) as connection:
             self.assertEqual(connection.execute('SELECT data FROM items WHERE pinned=1').fetchone()[0],b'pin me')
 
+    def test_waiting_for_clipboard_payload_does_not_lock_history(self):
+        command = [sys.executable, str(ROOT / "scripts/clipboard-adapter")]
+        env = dict(os.environ, CLIPBOARD_STATE="data")
+        with subprocess.Popen([*command, "ingest", "text/plain"], env=env, stdin=subprocess.PIPE) as pending:
+            try:
+                for _ in range(100):
+                    if Path(f"/proc/{pending.pid}/wchan").read_text().strip() == "anon_pipe_read":
+                        break
+                    time.sleep(0.01)
+                else:
+                    self.fail("Clipboard ingestion did not reach its input read")
+                result = subprocess.run([*command, "list"], env=env, capture_output=True, text=True, timeout=2, check=True)
+                self.assertEqual(json.loads(result.stdout)["items"], [])
+                pending.communicate(b"clipboard text", timeout=2)
+                self.assertEqual(self.count(), 1)
+            finally:
+                if pending.poll() is None:
+                    pending.terminate()
+
 
 class UnifiedSearchTests(unittest.TestCase):
     def setUp(self):
         self.api=module('unified-search-adapter')
+
+    def test_file_actions_preserve_literal_paths_and_preview_is_bounded(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path=Path(temporary)/'literal $(echo bad).txt'
+            path.write_text('x'*70000)
+            item=dict(kind='file',id=str(path))
+            result=self.api['preview'](item)['preview']
+            self.assertEqual(result['kind'],'text')
+            self.assertLess(len(result['text']),65600)
+            self.assertEqual(path.stat().st_size,70000)
+            command=Mock()
+            with patch.dict(self.api['activate'].__globals__,command=command):
+                self.api['activate'](dict(item,action='open'))
+                self.assertEqual(command.call_args.args[0],['uwsm','app','--','gio','open',str(path)])
+                self.api['activate'](dict(item,action='create-task'))
+                self.assertEqual(command.call_args.args[0][-2:],['openTaskFromFile',str(path)])
+            with patch('subprocess.run') as run:
+                self.api['activate'](dict(item,action='copy-path'))
+                self.assertEqual(run.call_args.kwargs['input'],str(path).encode())
+                self.assertNotIn('shell',run.call_args.kwargs)
+            for action in ['delete','run','install']:
+                with self.assertRaises(ValueError):self.api['activate'](dict(item,action=action))
+
+    def test_preview_rejects_missing_relative_and_non_string_paths(self):
+        for value in [None,{},'relative.txt','/spectrum-nonexistent-preview']:
+            with self.subTest(value=value),self.assertRaises(ValueError):
+                self.api['preview'](dict(kind='file',id=value))
+
+    def test_named_commands_are_explicit_and_questline_actions_keep_profile_binding(self):
+        command=Mock()
+        with patch.dict(self.api['activate'].__globals__,command=command):
+            self.api['activate'](dict(kind='command',id='mute-microphone'))
+            self.assertEqual(command.call_args.args[0],['wpctl','set-mute','@DEFAULT_AUDIO_SOURCE@','1'])
+            self.api['activate'](dict(kind='questline',id='task',section='Tasks',profile='active-profile',action='focus'))
+            payload=json.loads(command.call_args.args[0][-1])
+            self.assertEqual(payload['profile'],'active-profile')
+            self.assertEqual(payload['action'],'focus')
+            with self.assertRaises(ValueError):
+                self.api['activate'](dict(kind='questline',id='scroll',section='Scrolls',action='complete'))
 
     def test_tool_search_and_scope(self):
         result=self.api['search'](dict(query='night',scope='tool'))

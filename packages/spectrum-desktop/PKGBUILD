@@ -1,20 +1,21 @@
 pkgname=spectrum-desktop
-pkgver=1.1.62
-pkgrel=1
+pkgver=1.1.63
+pkgrel=2
 pkgdesc="Integrated SpectrumOS desktop frontends and visual defaults"
 arch=(x86_64)
 url="https://spectrum.gibranlp.dev"
-license=(MIT)
+license=(MIT OFL-1.1)
 depends=(
     'ukvm>=0.1.0.r21' 'spectrumdrop>=1.0.1' acl adwaita-cursors alacritty alsa-lib awww blueman bluez bluez-utils brightnessctl cava chromium curl dbus ddcutil evolution evolution-data-server libical fastfetch ffmpeg flatpak gcc-libs glibc gnome-disk-utility gnome-keyring grim gtk-layer-shell gtk3 gvfs gvfs-mtp hyprpicker git
     imagemagick htop hypridle hyprland hyprlock hyprsunset kdeconnect ghostty kvantum kvantum-qt5 libdbusmenu-gtk3 libnotify networkmanager nm-connection-editor noto-fonts noto-fonts-cjk noto-fonts-emoji ntfs-3g numbat pavucontrol pipewire pipewire-alsa pipewire-jack pipewire-pulse
     playerctl plocate polkit-gnome python python-pillow python-pyqt6-webengine qt5-graphicaleffects qt5-quickcontrols2 qt5-wayland qt5ct qt6-wayland qt6ct 'satty>=0.21' sddm slurp spectrum-base 'spectrum-hyprland>=1.0.12' spectrum-plymouth spectrum-sddm 'spectrum-theme>=1.0.1' swayimg systemd-libs thunar thunar-archive-plugin thunar-volman tumbler
+    tesseract tesseract-data-eng tesseract-data-spa tesseract-data-por zbar
     ttf-jetbrains-mono-nerd ttf-firacode-nerd ttf-sourcecodepro-nerd ttf-cascadia-code-nerd ttf-hack-nerd ttf-ibmplex-mono-nerd ttf-iosevka-nerd ttf-victor-mono-nerd ttf-ubuntu-mono-nerd ttf-meslo-nerd
     ffmpegthumbnailer gst-thumbnailers gst-libav gst-plugins-bad gst-plugins-ugly gnome-epub-thumbnailer poppler qpdf poppler-glib libgsf libgepub libopenraw
     webp-pixbuf-loader libheif uwsm vlc xorg-xwayland
     wayland libxkbcommon wf-recorder wireplumber wl-clipboard xdg-desktop-portal-gtk spectrum-xdg-desktop-portal-hyprland xdg-user-dirs xdg-utils xdg-terminal-exec
 )
-depends+=('quickshell>=0.3.0' qt6-declarative gamemode 'spectrum-igor>=0.3.7' 'spectrum-magnet>=0.1.1')
+depends+=('quickshell>=0.3.0' qt6-declarative gamemode 'spectrum-igor>=0.3.7-5' 'spectrum-magnet>=0.1.1')
 depends+=(fuse2 squashfs-tools zenity pacman-contrib fakeroot python-gobject util-linux exo)
 depends+=(file-roller 7zip unrar unzip zip libarchive tar gzip bzip2 xz zstd lzip lz4 cpio arj lhasa bzip3)
 makedepends=(cmake desktop-file-utils git pkgconf python-polib qt6-tools)
@@ -37,19 +38,19 @@ conflicts=(eww eww-git wofi waybar dunst)
 replaces=(eww eww-git wofi waybar dunst)
 options=(!strip !debug)
 backup=('etc/NetworkManager/conf.d/20-spectrumos.conf' 'etc/samba/smb.conf' 'etc/xdg/mimeapps.list' 'etc/xdg/xdg-terminals.list' 'etc/xdg/fastfetch/config.jsonc')
-_source_revision=9756c317d7704515
+_source_revision=3cc47b2bde414904
 _source_version=1.0.0
 _source_root="spectrumos-source-$_source_version"
 _questline_version=2.0.4
-_stash_version=1.0.2
+_stash_version=1.0.4
 source=("spectrumos-source-$_source_version-$_source_revision.tar.zst"
         "questline-2.0.4-spectrum-release-be61dc84263877a5.tar.zst::https://spectrum.gibranlp.dev/sources/questline-2.0.4-spectrum-release-be61dc84263877a5.tar.zst"
         'questline.LICENSE'
         "stash-$_stash_version-linux-x86_64::https://github.com/gibranlp/stash/releases/download/v$_stash_version/stash-linux-x86_64")
-sha256sums=('d863d09783cbedaceff7ca0ad9671298a1bf8f6b9bf2fa63271f04d842a92671'
+sha256sums=('197cfe82a1259a08391a4bc4dcf75aa16b8308afad12cd7cb35b2ed2afa04ada'
             'be61dc84263877a5594cc1ca7067386b58b00d27ecb76504d023413e52ede728'
             '3efed6b0e985fae8682a49dce6785d829e37ce858a799e4b201e59fc14df1daa'
-            'f9e1407b0f9fb12040db8e9415f5b3baba584ca0ba0cc63a9b768e91971d6d1a')
+            'ba3b37a6ef8a1a5bd4dc0e1e44ab8ca6d0863264fad12e4ecc8473ef84c68a04')
 
 build() {
     "$srcdir/$_source_root/integrations/thunar-audio-preview/build-plugin" "$srcdir/$_source_root" "$srcdir/spectrum-audio-preview.so"
@@ -103,6 +104,7 @@ check() {
     python3 tests/run_magnet_widget.py
     python -m unittest tests.test_packaging.PackagingTests.test_desktop_frontend_install_loop_ships_app_store_helpers
     QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software python3 tests/run_widget_polling.py
+    python3 tests/run_shell_activity.py
     QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software python3 tests/run_shell_focus.py
     QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software python3 tests/run_launcher.py
     QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software python3 tests/run_capture_notifications.py
@@ -155,12 +157,16 @@ check() {
     QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software /usr/lib/qt6/bin/qmltestrunner -input tests/qml/tst_QuestlineFocus.qml
     QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software /usr/lib/qt6/bin/qmltestrunner -input tests/qml/tst_QuestlineHero.qml
     QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software /usr/lib/qt6/bin/qmltestrunner -input tests/qml/tst_RecordingDot.qml
+    QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software /usr/lib/qt6/bin/qmltestrunner -input tests/qml/tst_NotificationPlacement.qml
 }
 
 package() {
     "$srcdir/$_source_root/integrations/ukvm/install" "$srcdir/$_source_root" "$pkgdir"
     local _project="$srcdir/$_source_root"
     local spectrum="$pkgdir/usr/share/spectrumos" script
+    install -d -m 0755 "$pkgdir/usr/share/fonts/TTF"
+    install -m 0644 "$_project"/assets/fonts/courier-prime/*.ttf "$pkgdir/usr/share/fonts/TTF/"
+    install -Dm 0644 "$_project/assets/fonts/courier-prime/OFL.txt" "$pkgdir/usr/share/licenses/$pkgname/CourierPrime-OFL.txt"
     install -Dm 0644 "$_project/assets/branding/logo.svg" "$spectrum/branding/logo.svg"
     install -d -m 0755 "$pkgdir/usr/lib/qt6/qml" "$spectrum/translations"
     cp -r "$srcdir/localization/qml/." "$pkgdir/usr/lib/qt6/qml/"
@@ -191,6 +197,7 @@ package() {
     install -Dm644 "$_project/configs/terminal/alacritty-user.toml" "$pkgdir/etc/skel/.config/alacritty/alacritty.toml"
     install -Dm 0644 "$_project/configs/fastfetch/config.jsonc" \
         "$pkgdir/etc/xdg/fastfetch/config.jsonc"
+    install -Dm 0755 "$_project/scripts/fastfetch-install-age" "$pkgdir/usr/lib/spectrumos/fastfetch-install-age"
     install -m 0644 "$_project"/configs/environment/90-spectrumos-qt.conf \
         "$spectrum/environment/90-spectrumos-qt.conf"
     install -m 0644 "$_project/system/spectrumos/font-families.conf" \

@@ -2,13 +2,16 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: widget
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(widget.theme.colors, "clipboard")
     required property string backendDir
     property bool active: false
     property var items: []
+    property string listedQuery: ""
     property var preferences: ({enabled:true,persistent:false})
     property bool running: false
     property string message: ""
@@ -19,21 +22,29 @@ ColumnLayout {
     function refresh(): void { if (!backend.busy) backend.call("list", {query:search.text}); }
     function operation(action, payload): void {
         message = "";
-        backend.call(action, payload);
+        backend.call(action, Object.assign({query: search.text}, payload));
     }
     onActiveChanged: {
         if (active) { refresh(); Qt.callLater(() => search.forceActiveFocus()); }
-        else { confirmClear = false; confirmPersistence = false; items = []; search.text = ""; }
+        else { confirmClear = false; confirmPersistence = false; items = []; listedQuery = ""; search.text = ""; }
     }
     Component.onCompleted: if (active) refresh()
     Timer { interval: 2000; repeat: true; running: widget.active; onTriggered: widget.refresh() }
     Timer { id: delay; interval: 180; onTriggered: widget.refresh() }
     BackendRequest {
         id: backend
+        property string requestedQuery: ""
         executable: widget.backendDir + "/clipboard-adapter"
+        onBusyChanged: if (busy) requestedQuery = search.text
         onCompleted: result => {
             if (backend.action === "copy") widget.message = qsTranslate("Spectrum", "Copied. Paste in your application.");
-            if (widget.active) widget.items = result.items || [];
+            if (widget.active && requestedQuery === search.text) {
+                widget.listedQuery = requestedQuery;
+                const updated = result.items || [];
+                if (JSON.stringify(widget.items) !== JSON.stringify(updated)) widget.items = updated;
+            } else if (widget.active) {
+                delay.restart();
+            }
             widget.preferences = result.settings;
             widget.running = result.running;
         }
@@ -58,7 +69,7 @@ ColumnLayout {
         Button { label: qsTranslate("Spectrum", "Clear history"); onClicked: widget.confirmClear = !widget.confirmClear }
         Item { Layout.fillWidth: true }
     }
-    Label { text: !widget.running ? qsTranslate("Spectrum", "Clipboard watcher is not running.") : widget.preferences.enabled ? qsTranslate("Spectrum", "Capturing text and PNG images on this PC.") : qsTranslate("Spectrum", "History is paused."); color: widget.theme.colors.muted }
+    Label { visible: !widget.running; text: qsTranslate("Spectrum", "Clipboard watcher is not running."); color: widget.theme.colors.muted }
     ShellCheckBox {
         id: persistenceChoice
         objectName: "clipboard-persistence"
@@ -89,16 +100,17 @@ ColumnLayout {
         placeholderText: qsTranslate("Spectrum", "Search clipboard history")
         Accessible.name: placeholderText
         color: widget.theme.colors.foreground
-        selectionColor: widget.theme.colors.accent
+        selectionColor: widget.featureAccent
         selectedTextColor: widget.theme.colors.background
         placeholderTextColor: widget.theme.colors.muted
         font { family:widget.theme.fontFamily; pixelSize:widget.theme.fontSize }
         background: Rectangle { radius:8; color:widget.theme.colors.background }
         onTextChanged: if (widget.active) delay.restart()
-        onAccepted: if (widget.items.length) { widget.operation("copy",{id:widget.items[0].id}); }
+        onAccepted: if (widget.listedQuery === text && widget.items.length && !backend.busy)
+            widget.operation("copy", {id: widget.items[0].id})
     }
     Label { visible: backend.error.length > 0; text: backend.error; color: widget.theme.colors.error || widget.theme.colors.foreground }
-    Label { visible: widget.message.length > 0; text: widget.message; color: widget.theme.colors.accent }
+    Label { visible: widget.message.length > 0; text: widget.message; color: widget.featureAccent }
     ListView {
         objectName: "clipboard-results"
         Layout.fillWidth: true
@@ -107,35 +119,46 @@ ColumnLayout {
         spacing: 6
         model: widget.items
         delegate: Rectangle {
+            id: entry
             required property var modelData
+            readonly property bool isImage: String(modelData.mime).startsWith("image/")
             width: ListView.view.width
-            height: row.implicitHeight + 16
-            radius: 8
-            color: widget.theme.colors.background
+            height: row.implicitHeight + 24
+            radius: 12
+            color: widget.theme.colors.surface_alt
             RowLayout {
                 id: row
-                anchors { left:parent.left; right:parent.right; top:parent.top; margins:8 }
-                Label { text: modelData.preview; maximumLineCount:3; elide:Text.ElideRight }
-                Button { label: qsTranslate("Spectrum", "Copy"); onClicked: { widget.operation("copy",{id:modelData.id}); } }
+                anchors { left:parent.left; right:parent.right; top:parent.top; margins:12 }
+                Image {
+                    objectName: "clipboard-thumbnail"
+                    visible: entry.isImage && Boolean(entry.modelData.thumbnail)
+                    Accessible.name: entry.modelData.screenshot ? qsTranslate("Spectrum", "Screenshot") : qsTranslate("Spectrum", "Image")
+                    Layout.preferredWidth: Math.min(112, row.width * 0.23)
+                    Layout.preferredHeight: 72
+                    source: entry.isImage && entry.modelData.thumbnail ? "data:image/png;base64," + entry.modelData.thumbnail : ""
+                    fillMode: Image.PreserveAspectFit
+                    cache: false
+                }
+                Label {
+                    text: !entry.isImage ? modelData.preview : modelData.screenshot
+                        ? qsTranslate("Spectrum", "Screenshot") : qsTranslate("Spectrum", "Image")
+                    visible: !entry.isImage || row.width >= 350 || !modelData.thumbnail
+                    maximumLineCount: 3
+                    elide: Text.ElideRight
+                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                    color: modelData.pinned ? widget.featureAccent : widget.theme.colors.foreground
+                    font.pixelSize: widget.theme.fontSize + 2
+                    font.weight: modelData.pinned ? Font.DemiBold : Font.Normal
+                }
+                Button {
+                    label: qsTranslate("Spectrum", "Copy")
+                    onClicked: widget.operation("copy", {id:modelData.id})
+                }
                 Button { label: modelData.pinned ? qsTranslate("Spectrum", "Unpin") : qsTranslate("Spectrum", "Pin"); onClicked: widget.operation("pin",{id:modelData.id}) }
                 Button { label: qsTranslate("Spectrum", "Delete"); onClicked: widget.operation("delete",{id:modelData.id}) }
             }
         }
-        Controls.ScrollBar.vertical: Controls.ScrollBar {
-            id: historyScroll
-            policy: Controls.ScrollBar.AsNeeded
-            implicitWidth: 6
-            padding: 0
-            contentItem: Rectangle {
-                implicitWidth: 6
-                implicitHeight: 32
-                radius: 3
-                color: historyScroll.pressed ? widget.theme.colors.accent : widget.theme.colors.muted
-                opacity: historyScroll.active ? 0.9 : 0.5
-            }
-            background: Rectangle { color: "transparent" }
-        }
+        Controls.ScrollBar.vertical: ThinScrollBar { thumbColor: widget.theme.colors.muted }
     }
     Label { visible: widget.items.length === 0; text: qsTranslate("Spectrum", "No clipboard items. Copy something to get started."); color:widget.theme.colors.muted }
-    Label { text: qsTranslate("Spectrum", "Session-only by default · 100 items · 2 MiB per item. Sensitive hints are honored when supplied by the source application."); color:widget.theme.colors.muted; font.pixelSize:widget.theme.fontSize-2 }
 }

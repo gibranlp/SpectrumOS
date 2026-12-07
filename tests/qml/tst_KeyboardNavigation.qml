@@ -59,6 +59,23 @@ Item {
         when: windowShown
         property int activations: 0
         function init() { editorViewport.visible = false; directionGrid.visible = false; activations = 0; scroll.contentY = 0; surface.forceActiveFocus(); }
+        function test_clickInsideLongPreviewKeepsScrollPosition() {
+            editorViewport.visible = true;
+            editor.readOnly = true;
+            editor.selectByMouse = true;
+            editor.text = ("Preview content\n").repeat(40);
+            editorViewport.contentY = 200;
+            try {
+                mouseClick(editorViewport, 25, 20);
+                verify(editor.activeFocus);
+                compare(editorViewport.contentY, 200);
+            } finally {
+                editor.readOnly = false;
+                editor.selectByMouse = false;
+                editor.text = "Editor content";
+                editorViewport.contentY = 0;
+            }
+        }
         function test_textEditorKeepsNativeCursorWithoutOutline() {
             editorViewport.visible = true;
             editor.forceActiveFocus();

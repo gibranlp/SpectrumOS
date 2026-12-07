@@ -7,6 +7,8 @@ Scope {
         id: shell
         property string barPosition: "top"
         property bool gamingActive: false
+        readonly property bool gamingDesktopHidden: gamingActive
+        function focusedBar() { return bar; }
         property bool animationsEnabled: false
         property int fontSize: 13
         property string fontFamily: "monospace"
@@ -29,6 +31,20 @@ Scope {
     QtObject {id: shellFrame; property int curveRadius: 20; property int thickness: 8}
     QtObject {id: breakReminders; property bool breakActive: false; property int remaining: 30}
     QtObject {id: ukvmControl; property bool active: false; property string peerName: "Test PC"}
+    QtObject { id: utilityPanel; property bool expanded: false; property string page: "" }
+    QtObject {
+        id: simpleTimer
+        property bool countdownRunning: false
+        property int countdownMs: 0
+        property bool stopwatchRunning: false
+        property int stopwatchMs: 0
+    }
+    QtObject {
+        id: gamingHydration
+        property bool compact: false
+        property bool paused: false
+        property bool busy: false
+    }
     STATUS_CORNER
     TestCase {
         name: "MultimediaStatus"

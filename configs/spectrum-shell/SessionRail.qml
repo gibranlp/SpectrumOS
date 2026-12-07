@@ -2,11 +2,15 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
+import "ShellPalette.js" as ShellPalette
 
 Scope {
     id: rail
     required property var targetScreen
+    readonly property var screen: targetScreen
+    readonly property bool visible: railWindow.visible
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(rail.theme.colors, "session")
     readonly property rect panelGeometry: Qt.rect(railBody.x, railBody.y, railBody.width, railBody.height)
     property bool expanded: false
     property int selectedIndex: 0
@@ -105,7 +109,7 @@ Scope {
                         implicitWidth: 48
                         implicitHeight: 48
                         radius: 11
-                        color: rail.selectedIndex === index ? rail.theme.colors.accent : actionMouse.containsMouse ? rail.theme.colors.surface_alt : "transparent"
+                        color: rail.selectedIndex === index ? rail.featureAccent : actionMouse.containsMouse ? rail.theme.colors.surface_alt : "transparent"
                         Text {
                             anchors.centerIn: parent
                             text: modelData.icon

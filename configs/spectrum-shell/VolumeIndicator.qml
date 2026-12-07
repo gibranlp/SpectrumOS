@@ -1,4 +1,5 @@
 import QtQuick
+import "ShellPalette.js" as ShellPalette
 
 Item {
     id: indicator
@@ -16,21 +17,22 @@ Item {
         id: content
         anchors.centerIn: parent
         columns: indicator.compact ? 1 : 2
+        verticalItemAlignment: Grid.AlignVCenter
         spacing: indicator.compact ? 2 : 4
         Text {
             id: volumeIcon
             text: indicator.muted ? "󰖁" : "󰕾"
             horizontalAlignment: Text.AlignHCenter
             width: indicator.compact ? 44 : Math.ceil(iconMetrics.advanceWidth)
-            color: indicator.theme.colors.foreground
+            color: indicator.muted ? indicator.theme.colors.muted : ShellPalette.accent(indicator.theme.colors, "audio")
             font { family: indicator.theme.fontFamily; pixelSize: indicator.compact ? indicator.theme.fontSize + 5 : indicator.theme.fontSize + 1 }
         }
         Text {
             id: volumeLabel
             text: indicator.available ? indicator.percent + "%" : "—"
             width: indicator.compact ? 44 : Math.ceil(labelMetrics.advanceWidth)
-            color: indicator.theme.colors.foreground
-            font { family: indicator.theme.fontFamily; pixelSize: indicator.theme.fontSize - 1 }
+            color: indicator.available && !indicator.muted ? volumeIcon.color : indicator.theme.colors.muted
+            font { family: indicator.theme.fontFamily; pixelSize: indicator.compact ? Math.max(9, indicator.theme.fontSize - 3) : indicator.theme.fontSize + 1; bold: true }
             fontSizeMode: Text.Fit
             minimumPixelSize: 8
             horizontalAlignment: Text.AlignHCenter

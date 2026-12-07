@@ -3,10 +3,12 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
 import Quickshell.Io
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: widget
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(widget.theme.colors, "services")
     required property string backendDir
     property bool active: false
     property string kind: "user"
@@ -57,7 +59,7 @@ ColumnLayout {
                 enabled:!widget.busy
                 fontFamily:widget.theme.fontFamily
                 fontSize:widget.theme.fontSize
-                backgroundColor:widget.kind === modelData.key ? widget.theme.colors.accent : widget.theme.colors.surface_alt
+                backgroundColor:widget.kind === modelData.key ? widget.featureAccent : widget.theme.colors.surface_alt
                 foregroundColor:widget.kind === modelData.key ? widget.theme.colors.background : widget.theme.colors.foreground
                 onClicked: {
                     widget.kind = modelData.key; widget.rows = []; widget.available = [];
@@ -92,9 +94,24 @@ ColumnLayout {
             enabled:!widget.busy && unitChoice.currentIndex >= 0 && widget.available.length > 0
             fontFamily:widget.theme.fontFamily
             fontSize:widget.theme.fontSize
-            backgroundColor:widget.theme.colors.accent
+            backgroundColor:widget.featureAccent
             foregroundColor:widget.theme.colors.background
             onClicked:widget.command("add", unitChoice.currentText)
+        }
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        visible: !widget.logId && widget.rows.length > 0
+        Text {
+            text: String(widget.rows.length)
+            color: widget.featureAccent
+            font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize + 18; bold: true }
+        }
+        Text {
+            Layout.fillWidth: true
+            text: widget.kind === "user" ? qsTranslate("Spectrum", "User services") : widget.kind === "docker" ? "Docker" : "Podman"
+            color: widget.theme.colors.muted
+            font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize }
         }
     }
     Controls.TextField {
@@ -112,7 +129,7 @@ ColumnLayout {
         visible:!!widget.error || !!widget.message
         text:qsTranslate("Spectrum", widget.error) || widget.message
         textFormat:Text.PlainText
-        color:widget.error ? "#f38ba8" : widget.theme.colors.accent
+        color:widget.error ? (widget.theme.colors.error || widget.featureAccent) : widget.featureAccent
         wrapMode:Text.WrapAnywhere
         font { family:widget.theme.fontFamily; pixelSize:widget.theme.fontSize - 1 }
     }
@@ -125,7 +142,8 @@ ColumnLayout {
         foregroundColor:widget.theme.colors.foreground
         onClicked: { widget.logs = ""; widget.logId = ""; widget.command("status", ""); }
     }
-    Controls.ScrollView {
+    ThinScrollView {
+        thumbColor: widget.theme.colors.muted
         id: serviceScroll
         Layout.fillWidth:true
         Layout.fillHeight:true
@@ -204,13 +222,5 @@ ColumnLayout {
                 }
             }
         }
-    }
-    Text {
-        Layout.fillWidth:true
-        visible:!widget.logId
-        text:qsTranslate("Spectrum", "Local user services and container sockets only. Ports show TCP listeners or container mappings; logs show the latest 80 lines.")
-        wrapMode:Text.WordWrap
-        color:widget.theme.colors.muted
-        font { family:widget.theme.fontFamily; pixelSize:widget.theme.fontSize - 2 }
     }
 }

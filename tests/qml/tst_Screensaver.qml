@@ -28,6 +28,19 @@ Item {
         y: 490; width: 600; height: 210
         colors: theme.colors
     }
+    Shell.ScreensaverTerminal {
+        id: terminal
+        y: 305; width: 600; height: 395
+        colors: theme.colors
+        visible: false
+    }
+    Shell.ScreensaverAscii {
+        id: ascii
+        width: 600; height: 395
+        colors: theme.colors
+        effect: "igor"
+        visible: false
+    }
     TestCase {
         name: "Screensaver"
         when: windowShown
@@ -37,6 +50,8 @@ Item {
             theme.commands = []; theme.screensaverBusy = false;
             theme.screensaverSettings = {enabled: true, timeout: 180};
             scene.running = false; scene.visible = true;
+            terminal.running = false; terminal.visible = false;
+            ascii.running = false; ascii.visible = false;
             selectedPlayer.isPlaying = false; videoPlayer.isPlaying = false; videoWindow.fullscreen = false;
             activity.players = [selectedPlayer, videoPlayer]; activity.windows = [videoWindow];
         }
@@ -111,6 +126,81 @@ Item {
             compare(theme.commands[3], ["timeout", 900]);
             compare(findChild(controls, "screensaver-branding-logo"), null);
             compare(findChild(controls, "screensaver-effect-rain"), null);
+            mouseClick(findChild(controls, "screensaver-effect-terminal"));
+            compare(theme.commands[4], ["effect", "terminal"]);
+            mouseClick(findChild(controls, "screensaver-preview"));
+            compare(theme.commands[5], ["preview"]);
+            mouseClick(findChild(controls, "screensaver-effect-igor"));
+            compare(theme.commands[6], ["effect", "igor"]);
+            mouseClick(findChild(controls, "screensaver-effect-questline"));
+            compare(theme.commands[7], ["effect", "questline"]);
+        }
+        function test_ascii_scenes_animate_and_use_only_ascii() {
+            ascii.effect = "igor";
+            ascii.renderFrame(1.3);
+            const scrambled = ascii.planes.join("");
+            ascii.renderFrame(6);
+            const portrait = ascii.planes.join("");
+            verify(scrambled !== portrait);
+            verify(portrait.includes("SUBJECT:"));
+            compare(ascii.planes[3].split("*").length - 1, 2);
+            ascii.renderFrame(8.6);
+            verify(!ascii.planes[3].includes("*"));
+            compare(ascii.planes[2].split("\\__/").length - 1, 2);
+            ascii.effect = "questline";
+            ascii.renderFrame(7);
+            const map = ascii.planes.join("");
+            verify(map.includes("TREASURY"));
+            verify(map.includes("[*]"));
+            ascii.renderFrame(29);
+            verify(ascii.planes.join("").includes("FOCUS TIMER"));
+            for (const effect of ["igor", "questline"]) {
+                ascii.effect = effect;
+                for (const time of [0, 4.2, 12, 21, 34, 58]) {
+                    ascii.renderFrame(time);
+                    for (const plane of ascii.planes) {
+                        verify(/^[\x20-\x7e\n]*$/.test(plane));
+                        compare(plane.split("\n").length, 30);
+                    }
+                }
+            }
+            ascii.visible = true;
+            ascii.running = true;
+            tryVerify(() => ascii.elapsed > 0);
+            ascii.visible = false;
+            verify(!ascii.animating);
+        }
+        function test_terminal_replays_stages_and_stops_when_hidden() {
+            terminal.visible = true;
+            terminal.elapsed = 5.55;
+            verify(terminal.terminalText(0, 12).includes("candidate:"));
+            verify(!terminal.terminalText(1, 12).includes("role changed"));
+            terminal.elapsed = terminal.authenticatedAt - 0.7;
+            verify(terminal.terminalText(0, 12).includes("challenge ["));
+            verify(!terminal.terminalText(1, 12).includes("role changed"));
+            verify(terminal.terminalText(1, 12).includes("Igor agent"));
+            verify(terminal.terminalText(3, 12).includes("Questline beacon"));
+            terminal.elapsed = terminal.privilegedAt + 3.2;
+            verify(terminal.terminalText(1, 12).includes("root@sim-07"));
+            verify(terminal.terminalText(2, 12).includes("UFO-041"));
+            terminal.elapsed = terminal.transferAt + 1.2;
+            verify(terminal.terminalText(2, 12).includes("copy ["));
+            verify(terminal.terminalText(3, 12).includes("0x"));
+            terminal.elapsed = terminal.transferEnd + 0.9;
+            verify(terminal.terminalText(2, 12).includes("transfer complete"));
+            verify(terminal.terminalText(2, 12).includes("IGOR_FIELD_NOTES"));
+            terminal.elapsed = 54;
+            terminal.elapsed += terminal.privilegedAt + 3;
+            verify(terminal.terminalText(2, 12).includes("VAULT-09"));
+            const cursors = [0, 1, 2, 3].map(index => terminal.cursorVisible(index, 0.22));
+            verify(cursors.includes(true) && cursors.includes(false));
+            for (let index = 0; index < cursors.length; index++)
+                verify(Array.from({length: 20}, (_, sample) => terminal.cursorVisible(index, sample / 20))
+                    .some(visible => visible !== cursors[index]));
+            terminal.running = true;
+            tryVerify(() => terminal.elapsed > 0);
+            terminal.visible = false;
+            verify(!findChild(terminal, "screensaver-terminal-clock").running);
         }
         function test_busy_disables_actions() {
             theme.screensaverBusy = true;

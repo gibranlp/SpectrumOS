@@ -461,6 +461,7 @@ phase_system() {
         /usr/share/spectrumos/zsh/defaults.zsh
     run sudo install -Dm 0644 "$PROJECT_ROOT/configs/fastfetch/config.jsonc" \
         /etc/xdg/fastfetch/config.jsonc
+    run sudo install -Dm 0755 "$PROJECT_ROOT/scripts/fastfetch-install-age" /usr/lib/spectrumos/fastfetch-install-age
     run sudo install -m 0644 "$PROJECT_ROOT/configs/zsh/themes/spectrum.zsh-theme" \
         /usr/share/spectrumos/zsh/themes/spectrum.zsh-theme
     for source in $(find "$PROJECT_ROOT/configs/nvim" -type f | sort); do

@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import Quickshell
 import "../../configs/spectrum-shell" as Shell
+import "../../configs/spectrum-shell/ShellPalette.js" as ShellPalette
 Scope {
     QtObject {
         id: theme
@@ -37,9 +38,16 @@ Scope {
             wait(40);
             compare(bar.groups.length,5);
             compare(bar.groups[2].start+bar.groups[2].length/2,data.extent/2);
+            if (bar.vertical) {
+                const clock = findChild(bar, "multimedia-clock");
+                const title = findChild(bar, "multimedia-title");
+                const previousExtent = Math.max(140, Math.min(290, data.extent * 0.28) - 2 * Math.max(0, clock.height - 26));
+                verify(bar.groups[2].length >= previousExtent + 22);
+                fuzzyCompare(title.verticalExtent, bar.groups[2].length - 135, 1);
+            }
             compare(bar.groups[0].start,0);
             compare(bar.groups[4].start+bar.groups[4].length,data.extent);
-            verify(bar.edgeExtent>=80);
+            verify(bar.edgeExtent >= (bar.vertical ? 64 : 80));
             if(data.extent>=1920) compare(bar.edgeExtent,360);
             compare(bar.segments[0].start,0);
             compare(bar.segments[bar.segments.length-1].end,data.extent);
@@ -61,6 +69,26 @@ Scope {
             wait(20);
             compare(waveform.width,bar.width);
             bar.trailingStatusInset=0;
+        }
+        function test_wallpaper_palette_recolors_both_waveforms_and_title() {
+            const original = theme.colors;
+            const start = findChild(bar, "multimedia-start-waveform");
+            const end = findChild(bar, "multimedia-end-waveform");
+            const title = findChild(bar, "multimedia-title");
+            const palette = Object.assign({}, original, {
+                background: "#19191d", accent: "#7381a9", accent_alt: "#a9887b",
+                success: "#78dba9", warning: "#f2c66d", error: "#ff8c9a"
+            });
+            theme.colors = ShellPalette.withFeatureAccents(palette);
+            const colors = () => [start.edgeColor, start.centerColor, end.edgeColor, end.centerColor, title.textColor].map(String);
+            const first = colors();
+            compare(new Set(first).size, first.length, JSON.stringify(first));
+            theme.colors = ShellPalette.withFeatureAccents(Object.assign({}, palette, {
+                accent: "#995a98", accent_alt: "#6190bb", error: "#ffaba0"
+            }));
+            const second = colors();
+            verify(second.every((color, index) => color !== first[index]), JSON.stringify([first, second]));
+            theme.colors = original;
         }
         function test_artist_song_scroll_and_stash_disc() {
             bar.vertical=false;bar.width=1920;bar.height=40;

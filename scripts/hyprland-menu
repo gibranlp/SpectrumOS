@@ -12,6 +12,14 @@ transparency=opaque
 layout=dwindle
 border=spectrum
 animations=balanced
+restore_gaps=
+restore_border=
+
+lock_state() {
+    mkdir -p -- "$config_dir"
+    exec 9>"$config_dir/hyprland-controls.lock"
+    flock -x 9
+}
 
 load_state() {
     local key value
@@ -24,6 +32,8 @@ load_state() {
             transparency) [[ $value =~ ^(opaque|subtle|balanced|glass)$ ]] && transparency=$value ;;
             layout) [[ $value =~ ^(dwindle|master|scrolling|monocle)$ ]] && layout=$value ;;
             border) [[ $value =~ ^(none|thin|spectrum|thick)$ ]] && border=$value ;;
+            restore_gaps) [[ $value =~ ^(none|compact|balanced|spacious)$ ]] && restore_gaps=$value ;;
+            restore_border) [[ $value =~ ^(none|thin|spectrum|thick)$ ]] && restore_border=$value ;;
             # "on"/"off" are the pre-existing two-state values from before Smooth/Balanced/
             # Heavy existed -- "on" maps to "balanced" (the same speeds Spectrum always
             # shipped with) so a state file saved before this change keeps behaving exactly
@@ -42,14 +52,19 @@ write_state() {
     local temporary
     mkdir -p -- "$config_dir"
     temporary=$(mktemp "$config_dir/.hyprland-controls.state.XXXXXX")
-    printf '%s\n' \
-        "blur=$blur" \
-        "gaps=$gaps" \
-        "rounding=$rounding" \
-        "transparency=$transparency" \
-        "layout=$layout" \
-        "border=$border" \
-        "animations=$animations" > "$temporary"
+    {
+        printf '%s\n' \
+            "blur=$blur" \
+            "gaps=$gaps" \
+            "rounding=$rounding" \
+            "transparency=$transparency" \
+            "layout=$layout" \
+            "border=$border" \
+            "animations=$animations"
+        if [[ $gaps == none && $border == none && -n $restore_gaps && -n $restore_border ]]; then
+            printf '%s\n' "restore_gaps=$restore_gaps" "restore_border=$restore_border"
+        fi
+    } > "$temporary"
     mv -f -- "$temporary" "$state_file"
 }
 
@@ -132,13 +147,14 @@ choose() {
 }
 
 apply_settings() {
-    write_state
+    local notification_mode=${1:-}
     write_config
+    write_state
     if hyprctl reload config-only >/dev/null; then
-        notify-send --app-name="SpectrumOS" --expire-time=2500 \
+        [[ $notification_mode == quiet ]] || notify-send --app-name="SpectrumOS" --expire-time=2500 \
             "Hyprland updated" "$layout · $gaps gaps · $blur blur"
     else
-        notify-send --app-name="SpectrumOS" --urgency=critical \
+        [[ $notification_mode == quiet ]] || notify-send --app-name="SpectrumOS" --urgency=critical \
             "Hyprland update failed" "The saved controls will be retried next session."
         return 1
     fi
@@ -148,56 +164,49 @@ select_blur() {
     local selected
     selected=$(choose "Blur · ${blur^}" Off Light Spectrum Strong)
     [[ -n $selected ]] || return 0
-    blur=${selected,,}
-    apply_settings
+    "$0" --set blur "${selected,,}"
 }
 
 select_gaps() {
     local selected
     selected=$(choose "Gaps · ${gaps^}" None Compact Balanced Spacious)
     [[ -n $selected ]] || return 0
-    gaps=${selected,,}
-    apply_settings
+    "$0" --set gaps "${selected,,}"
 }
 
 select_rounding() {
     local selected
     selected=$(choose "Corners · ${rounding^}" Square Subtle Spectrum Soft)
     [[ -n $selected ]] || return 0
-    rounding=${selected,,}
-    apply_settings
+    "$0" --set rounding "${selected,,}"
 }
 
 select_layout() {
     local selected
     selected=$(choose "Layout · ${layout^}" Dwindle Master Scrolling Monocle)
     [[ -n $selected ]] || return 0
-    layout=${selected,,}
-    apply_settings
+    "$0" --set layout "${selected,,}"
 }
 
 select_transparency() {
     local selected
     selected=$(choose "Transparency · ${transparency^}" Opaque Subtle Balanced Glass)
     [[ -n $selected ]] || return 0
-    transparency=${selected,,}
-    apply_settings
+    "$0" --set transparency "${selected,,}"
 }
 
 select_border() {
     local selected
     selected=$(choose "Border · ${border^}" None Thin Spectrum Thick)
     [[ -n $selected ]] || return 0
-    border=${selected,,}
-    apply_settings
+    "$0" --set border "${selected,,}"
 }
 
 select_animations() {
     local selected
     selected=$(choose "Animations · ${animations^}" Off Smooth Balanced Heavy)
     [[ -n $selected ]] || return 0
-    animations=${selected,,}
-    apply_settings
+    "$0" --set animations "${selected,,}"
 }
 
 main() {
@@ -212,6 +221,7 @@ main() {
         "Border · ${border^}" \
         "Animations · ${animations^}" \
         "Reset to Spectrum defaults")
+            lock_state
     case $choice in
         Blur*) select_blur ;;
         Gaps*) select_gaps ;;
@@ -241,6 +251,7 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
                 "$blur" "$gaps" "$rounding" "$transparency" "$layout" "$border" "$animations"
             ;;
         --set)
+            lock_state
             load_state
             field=${2:-}
             value=${3:-}
@@ -255,6 +266,23 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
                 *) exit 2 ;;
             esac
             apply_settings
+            ;;
+        --toggle-gaps-borders)
+            lock_state
+            load_state
+            if [[ $gaps == none && $border == none ]]; then
+                [[ -n $restore_gaps && -n $restore_border ]] || exit 0
+                gaps=$restore_gaps
+                border=$restore_border
+                restore_gaps=
+                restore_border=
+            else
+                restore_gaps=$gaps
+                restore_border=$border
+                gaps=none
+                border=none
+            fi
+            apply_settings quiet
             ;;
         '') main ;;
         *) exit 2 ;;

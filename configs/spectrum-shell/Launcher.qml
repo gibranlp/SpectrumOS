@@ -17,6 +17,7 @@ PanelWindow {
     property var searchResults: []
     property string searchWarning: ""
     property string searchError: ""
+    property var previewData: null
     property var favoriteBrowsers: []
     property string defaultFavoriteBrowser: ""
     property int selectedBrowserIndex: 0
@@ -37,6 +38,28 @@ PanelWindow {
         const browser = favoriteBrowserChoices[selectedBrowserIndex];
         launch(selectedResult, favoriteSelected && browser && browser.id ? browser.id : undefined);
     }
+    readonly property var resultActions: {
+        const entry=selectedResult;
+        if (!entry) return [];
+        if (entry.kind === "file") return [
+            {id:"open",label:qsTranslate("Spectrum", "Open")},{id:"preview",label:qsTranslate("Spectrum", "Preview")},
+            {id:"reveal",label:qsTranslate("Spectrum", "Reveal")},{id:"copy-path",label:qsTranslate("Spectrum", "Copy path")},
+            {id:"create-task",label:qsTranslate("Spectrum", "Create task")}];
+        if (entry.kind === "questline") {
+            if (entry.section === "Tasks") return [{id:"edit",label:qsTranslate("Spectrum", "Edit")},{id:"focus",label:qsTranslate("Spectrum", "Focus 25 min")},{id:"complete",label:qsTranslate("Spectrum", "Complete")},{id:"campaign",label:qsTranslate("Spectrum", "Campaign")}];
+            if (entry.section === "Scrolls") return [{id:"edit",label:qsTranslate("Spectrum", "Edit")}];
+            if (entry.section === "Campaigns") return [{id:"new-task",label:qsTranslate("Spectrum", "New task")},{id:"new-scroll",label:qsTranslate("Spectrum", "New note")}];
+        }
+        return (entry.desktopActions || []).map(action => ({id:"desktop:"+action.id,label:action.name}));
+    }
+    function runResultAction(action): void {
+        if (!selectedResult || activation.busy) return;
+        const payload=Object.assign({},selectedResult,{kind:selectedResult.kind || "application",action:action});
+        if (action !== "preview" && action !== "copy-path") expanded=false;
+        activation.call(action === "preview" ? "preview" : "activate",payload);
+    }
+    Shortcut { sequence:"Ctrl+P"; enabled:launcher.expanded && launcher.selectedResult !== null && launcher.selectedResult.kind === "file"; onActivated:launcher.runResultAction("preview") }
+    Shortcut { sequence:"Ctrl+Shift+C"; enabled:launcher.expanded && launcher.selectedResult !== null && launcher.selectedResult.kind === "file"; onActivated:launcher.runResultAction("copy-path") }
     BackendRequest {
         id: browserCatalog
         executable: launcher.backendDir + "/unified-search-adapter"
@@ -86,6 +109,10 @@ PanelWindow {
         id: activation
         executable: launcher.backendDir + "/unified-search-adapter"
         onErrorChanged: if (error) { launcher.expanded = true; launcher.searchError = error; }
+        onCompleted: value => {
+            if (value.preview) launcher.previewData=value.preview;
+            else if (launcher.expanded) launcher.searchWarning=qsTranslate("Spectrum", "Path copied");
+        }
     }
 
     function refreshApplications(): void {
@@ -147,6 +174,7 @@ PanelWindow {
     }
 
     onExpandedChanged: {
+        if (!expanded) previewData=null;
         if (expanded) {
             refreshApplications();
             if (!browserCatalog.busy) browserCatalog.call("browsers", {});
@@ -218,7 +246,7 @@ PanelWindow {
         undockedWidth: Math.min(680, launcher.screen.width - 40)
         undockedHeight: Math.min(610, launcher.screen.height - 80)
         undockedX: (launcher.screen.width + launcher.leftInset - width) / 2
-        undockedY: launcher.screen.height - height - (launcher.theme.gamingActive ? 0 : 8)
+        undockedY: launcher.screen.height - height - ((launcher.theme.gamingDesktopHidden ?? launcher.theme.gamingActive) ? 0 : 8)
 
         radius: 32
         color: launcher.theme.colors.surface
@@ -270,8 +298,8 @@ PanelWindow {
                     selectionColor: launcher.theme.colors.accent
                     font { family: launcher.theme.fontFamily; pixelSize: launcher.theme.fontSize }
                     objectName: "unified-search-query"
-                    onTextChanged: { launcher.selectedBrowserIndex = 0; results.currentIndex = results.count > 0 ? 0 : -1; launcher.refreshSearch(); }
-                    Keys.onEscapePressed: launcher.expanded = false
+                    onTextChanged: { launcher.previewData=null; launcher.selectedBrowserIndex = 0; results.currentIndex = results.count > 0 ? 0 : -1; launcher.refreshSearch(); }
+                    Keys.onEscapePressed: { if (launcher.previewData) launcher.previewData=null; else launcher.expanded=false; }
                     Keys.onDownPressed: results.currentIndex = Math.min(results.count - 1, results.currentIndex + 1)
                     Keys.onUpPressed: results.currentIndex = Math.max(0, results.currentIndex - 1)
                     Keys.onLeftPressed: event => {
@@ -282,8 +310,8 @@ PanelWindow {
                         if (launcher.favoriteSelected && event.modifiers === Qt.NoModifier) launcher.moveBrowserSelection(1);
                         else event.accepted = false;
                     }
-                    Keys.onReturnPressed: launcher.activateSelected()
-                    Keys.onEnterPressed: launcher.activateSelected()
+                    Keys.onReturnPressed: event => { if ((event.modifiers & Qt.ControlModifier) && launcher.selectedResult && launcher.selectedResult.kind === "file") launcher.runResultAction("open"); else launcher.activateSelected(); }
+                    Keys.onEnterPressed: event => { if ((event.modifiers & Qt.ControlModifier) && launcher.selectedResult && launcher.selectedResult.kind === "file") launcher.runResultAction("open"); else launcher.activateSelected(); }
                 }
             }
 
@@ -329,9 +357,58 @@ PanelWindow {
                 color: launcher.theme.colors.muted
                 font { family: launcher.theme.fontFamily; pixelSize: launcher.theme.fontSize - 2 }
             }
+            Flow {
+                objectName:"unified-result-actions"
+                Layout.fillWidth:true
+                spacing:6
+                Repeater {
+                    objectName:"unified-action-buttons"
+                    model:launcher.resultActions
+                    ShellButton {
+                        required property var modelData
+                        objectName:"unified-action-"+modelData.id
+                        label:modelData.label
+                        fontFamily:launcher.theme.fontFamily; fontSize:launcher.theme.fontSize-1
+                        backgroundColor:launcher.theme.colors.surface_alt; foregroundColor:launcher.theme.colors.foreground
+                        enabled:!activation.busy
+                        onClicked:launcher.runResultAction(modelData.id)
+                    }
+                }
+            }
+            ColumnLayout {
+                visible:launcher.previewData !== null
+                Layout.fillWidth:true; Layout.fillHeight:true
+                RowLayout {
+                    Layout.fillWidth:true
+                    Text { Layout.fillWidth:true; text:launcher.previewData ? launcher.previewData.name : ""; textFormat:Text.PlainText; elide:Text.ElideMiddle; color:launcher.theme.colors.accent; font.bold:true; font.pixelSize:launcher.theme.fontSize }
+                    ShellButton { label:qsTranslate("Spectrum", "Back"); fontFamily:launcher.theme.fontFamily; fontSize:launcher.theme.fontSize; backgroundColor:launcher.theme.colors.surface_alt; foregroundColor:launcher.theme.colors.foreground; onClicked:launcher.previewData=null }
+                }
+                Image {
+                    visible:launcher.previewData !== null && launcher.previewData.kind === "image"
+                    Layout.fillWidth:true; Layout.fillHeight:true
+                    source:visible ? launcher.previewData.url : ""
+                    sourceSize:Qt.size(1200,900)
+                    fillMode:Image.PreserveAspectFit; asynchronous:true
+                }
+                Flickable {
+                    visible:launcher.previewData !== null && launcher.previewData.kind === "text"
+                    Layout.fillWidth:true; Layout.fillHeight:true
+                    clip:true; contentHeight:previewText.implicitHeight
+                    TextEdit {
+                        id:previewText
+                        width:parent.width
+                        text:launcher.previewData ? launcher.previewData.text || "" : ""
+                        textFormat:TextEdit.PlainText; wrapMode:TextEdit.Wrap
+                        readOnly:true; selectByMouse:true
+                        color:launcher.theme.colors.foreground
+                        font.family:launcher.theme.fontFamily; font.pixelSize:launcher.theme.fontSize
+                    }
+                }
+            }
 
             ListView {
                 id: results
+                visible:launcher.previewData === null
                 objectName: "unified-search-results"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -339,7 +416,7 @@ PanelWindow {
                 spacing: 4
                 model: filteredApps
                 onCountChanged: currentIndex = count > 0 ? 0 : -1
-                onCurrentIndexChanged: launcher.selectedBrowserIndex = 0
+                onCurrentIndexChanged: { launcher.selectedBrowserIndex = 0; launcher.previewData=null; }
 
                 delegate: Rectangle {
                     id: searchResultRow

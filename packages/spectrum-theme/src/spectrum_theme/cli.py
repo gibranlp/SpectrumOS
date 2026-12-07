@@ -29,6 +29,7 @@ FONT_FAMILIES = {
     "victor-mono": "VictorMono Nerd Font",
     "ubuntu-mono": "UbuntuMono Nerd Font",
     "meslo": "MesloLGS Nerd Font",
+    "courier-prime": "Courier Prime",
 }
 
 

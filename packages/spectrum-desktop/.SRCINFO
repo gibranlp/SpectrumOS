@@ -1,10 +1,11 @@
 pkgbase = spectrum-desktop
 	pkgdesc = Integrated SpectrumOS desktop frontends and visual defaults
-	pkgver = 1.1.62
-	pkgrel = 1
+	pkgver = 1.1.63
+	pkgrel = 2
 	url = https://spectrum.gibranlp.dev
 	arch = x86_64
 	license = MIT
+	license = OFL-1.1
 	makedepends = cmake
 	makedepends = desktop-file-utils
 	makedepends = git
@@ -94,6 +95,11 @@ pkgbase = spectrum-desktop
 	depends = thunar-archive-plugin
 	depends = thunar-volman
 	depends = tumbler
+	depends = tesseract
+	depends = tesseract-data-eng
+	depends = tesseract-data-spa
+	depends = tesseract-data-por
+	depends = zbar
 	depends = ttf-jetbrains-mono-nerd
 	depends = ttf-firacode-nerd
 	depends = ttf-sourcecodepro-nerd
@@ -134,7 +140,7 @@ pkgbase = spectrum-desktop
 	depends = quickshell>=0.3.0
 	depends = qt6-declarative
 	depends = gamemode
-	depends = spectrum-igor>=0.3.7
+	depends = spectrum-igor>=0.3.7-5
 	depends = spectrum-magnet>=0.1.1
 	depends = fuse2
 	depends = squashfs-tools
@@ -194,13 +200,13 @@ pkgbase = spectrum-desktop
 	backup = etc/xdg/mimeapps.list
 	backup = etc/xdg/xdg-terminals.list
 	backup = etc/xdg/fastfetch/config.jsonc
-	source = spectrumos-source-1.0.0-9756c317d7704515.tar.zst
+	source = spectrumos-source-1.0.0-3cc47b2bde414904.tar.zst
 	source = questline-2.0.4-spectrum-release-be61dc84263877a5.tar.zst::https://spectrum.gibranlp.dev/sources/questline-2.0.4-spectrum-release-be61dc84263877a5.tar.zst
 	source = questline.LICENSE
-	source = stash-1.0.2-linux-x86_64::https://github.com/gibranlp/stash/releases/download/v1.0.2/stash-linux-x86_64
-	sha256sums = d863d09783cbedaceff7ca0ad9671298a1bf8f6b9bf2fa63271f04d842a92671
+	source = stash-1.0.4-linux-x86_64::https://github.com/gibranlp/stash/releases/download/v1.0.4/stash-linux-x86_64
+	sha256sums = 197cfe82a1259a08391a4bc4dcf75aa16b8308afad12cd7cb35b2ed2afa04ada
 	sha256sums = be61dc84263877a5594cc1ca7067386b58b00d27ecb76504d023413e52ede728
 	sha256sums = 3efed6b0e985fae8682a49dce6785d829e37ce858a799e4b201e59fc14df1daa
-	sha256sums = f9e1407b0f9fb12040db8e9415f5b3baba584ca0ba0cc63a9b768e91971d6d1a
+	sha256sums = ba3b37a6ef8a1a5bd4dc0e1e44ab8ca6d0863264fad12e4ecc8473ef84c68a04
 
 pkgname = spectrum-desktop

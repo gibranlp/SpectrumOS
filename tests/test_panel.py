@@ -93,9 +93,9 @@ class PanelTests(unittest.TestCase):
 
     def test_area_screenshot_opens_annotation_editor(self):
         content = PANEL.read_text(encoding="utf-8")
-        self.assertIn('grim -g "$geometry" "$temporary"', content)
+        self.assertIn('capture+=(-g "$geometry")', content)
         self.assertIn('satty --filename "$temporary"', content)
-        self.assertIn('--output-filename "$destination"', content)
+        self.assertIn('--output-filename "$annotated"', content)
         self.assertIn("--actions-on-enter save-to-file", content)
 
     def test_window_screenshot_uses_hyprland_window_rectangles(self):
@@ -122,14 +122,17 @@ class PanelTests(unittest.TestCase):
                 for name, body in {
                     "slurp": 'cat >/dev/null\nprintf "%s\\n" "$@" > "$TEST_ROOT/slurp-args"\nprintf "%s" "$SELECTED_OUTPUT"',
                     "grim": 'printf "%s\\n" "$@" > "$TEST_ROOT/grim-args"\nprintf image > "$3"',
+                    "clipboard-adapter": 'cat >/dev/null',
                     "wl-copy": 'cat > "$TEST_ROOT/clipboard"',
                     "notify-send": 'printf "%s\\n" "$@" > "$TEST_ROOT/notice"',
                 }.items():
                     command = commands / name
                     command.write_text("#!/bin/sh\n" + body + "\n")
                     command.chmod(0o755)
+                panel = root / "panel"
+                panel.write_text(PANEL.read_text().replace("/usr/lib/spectrumos/clipboard-adapter", str(commands / "clipboard-adapter")))
                 process = subprocess.Popen(
-                    ("bash", str(PANEL), "--screenshot-quick-monitor"),
+                    ("bash", str(panel), "--screenshot-quick-monitor"),
                     env={**os.environ, "PATH": f"{commands}:{os.environ['PATH']}",
                          "TEST_ROOT": str(root), "SELECTED_OUTPUT": selected,
                          "XDG_PICTURES_DIR": str(root / "Pictures")},
@@ -156,6 +159,111 @@ class PanelTests(unittest.TestCase):
                     self.assertFalse((root / "grim-args").exists())
                     self.assertFalse((root / "clipboard").exists())
                     self.assertFalse((root / "notice").exists())
+
+    def test_image_shortcuts_use_annotation_preference_and_preserve_original(self):
+        cases = (
+            ("area", "true", (), "save"), ("window", "true", (), "cancel"),
+            ("monitor", "true", (), "fail"), ("full", "false", (), "skip"),
+            ("area", "false", (), "skip"), ("window", "unavailable", (), "skip"),
+            ("monitor", "false", ("true",), "save"), ("area", "false", ("true",), "save"),
+        )
+        for mode, preference, explicit, editor in cases:
+            with self.subTest(mode=mode, preference=preference, editor=editor), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                for name, body in {
+                    "qs": 'test "$*" = "--path /usr/share/spectrumos/spectrum-shell ipc call spectrum-shell screenshotAnnotations" || exit 2; [ "$PREFERENCE" != unavailable ] && printf "%s" "$PREFERENCE"',
+                    "hyprctl": 'printf "[]"',
+                    "slurp": 'cat >/dev/null; printf "selection"',
+                    "grim": 'for destination do :; done; printf original > "$destination"',
+                    "satty": '''touch "$TEST_ROOT/annotated"
+test "$(cat "$TEST_ROOT"/Pictures/Screenshots/*.png)" = original || exit 2
+case "$EDITOR_RESULT" in
+    save) printf annotated > "$4" ;;
+    fail) printf partial > "$4"; exit 1 ;;
+esac''',
+                    "wl-copy": 'cat >/dev/null',
+                    "clipboard-adapter": 'cat >/dev/null',
+                    "notify-send": 'true',
+                }.items():
+                    path = root / name
+                    path.write_text("#!/bin/sh\n" + body + "\n")
+                    path.chmod(0o755)
+                panel = root / "panel"
+                panel.write_text(PANEL.read_text().replace("/usr/lib/spectrumos/clipboard-adapter", str(root / "clipboard-adapter")))
+                result = subprocess.run(
+                    ("bash", str(panel), f"--screenshot-{mode}", *explicit),
+                    env={**os.environ, "PATH": f"{root}:{os.environ['PATH']}",
+                         "TEST_ROOT": str(root), "PREFERENCE": preference, "EDITOR_RESULT": editor,
+                         "XDG_PICTURES_DIR": str(root / "Pictures")},
+                    capture_output=True, text=True, timeout=3,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual((root / "annotated").exists(), editor != "skip")
+                files = list((root / "Pictures/Screenshots").glob("*.png"))
+                self.assertEqual(len(files), 1)
+                self.assertEqual(files[0].read_text(), "annotated" if editor == "save" else "original")
+
+    def test_area_decoding_copies_plain_text_and_shows_it_in_a_notification(self):
+        cases = {
+            "text": ("text", "blank", "cancel", "error"),
+            "qr": ("text", "blank", "cancel", "error", "binary"),
+        }
+        for mode, scenario in ((mode, scenario) for mode, scenarios in cases.items() for scenario in scenarios):
+            with self.subTest(mode=mode, scenario=scenario), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                for name, body in {
+                    "slurp": '[ "$SCENARIO" = cancel ] || printf "%s" "10,20 100x80"',
+                    "grim": 'printf "%s" "$2" > "$TEST_ROOT/geometry"; printf image > "$3"; printf "%s" "$3" > "$TEST_ROOT/image-path"',
+                    "tesseract": '''
+                        printf "%s" "$4" > "$TEST_ROOT/language"
+                        case $SCENARIO in
+                            text) printf "Línea uno\nLínea dos\n" ;;
+                            blank) printf "  \n" ;;
+                            error) exit 1 ;;
+                        esac
+                    ''',
+                    "zbarimg": '''
+                        printf "%s\n" "$@" > "$TEST_ROOT/qr-args"
+                        case $SCENARIO in
+                            text) printf "%s\n" "-- https://example.test/?a=1&b=<two>" ;;
+                            blank) exit 4 ;;
+                            error) exit 1 ;;
+                            binary) printf "abc\\000def" ;;
+                        esac
+                    ''',
+                    "clipboard-adapter": '[ "$1 $2 $CLIPBOARD_STATE" = "ingest text/plain data" ] && cat > "$TEST_ROOT/history"',
+                    "wl-copy": '[ "$1 $2" = "--type text/plain" ] && cat > "$TEST_ROOT/clipboard"',
+                    "notify-send": '[ "$SCENARIO" != text ] || test -s "$TEST_ROOT/clipboard" || exit 1; printf "%s\n" "$@" > "$TEST_ROOT/notice"',
+                }.items():
+                    stub = root / name
+                    stub.write_text("#!/bin/sh\n" + body + "\n", encoding="utf-8")
+                    stub.chmod(0o755)
+                panel = root / "panel"
+                panel.write_text(PANEL.read_text().replace("/usr/lib/spectrumos/clipboard-adapter", str(root / "clipboard-adapter")))
+                env = dict(os.environ, PATH=f"{root}:{os.environ['PATH']}", LC_ALL="", LC_MESSAGES="es_MX.UTF-8",
+                           TEST_ROOT=directory, SCENARIO=scenario, XDG_PICTURES_DIR=str(root / "Pictures"))
+                result = subprocess.run(("bash", str(panel), f"--screenshot-area-{mode}"), env=env, capture_output=True, timeout=5)
+                self.assertEqual(result.returncode, int(scenario == "error"), result.stderr)
+                self.assertFalse((root / "Pictures").exists())
+                if scenario == "text":
+                    expected = "Línea uno\nLínea dos" if mode == "text" else "-- https://example.test/?a=1&b=<two>\n"
+                    title = "Text copied" if mode == "text" else "QR code copied"
+                    for target in ("clipboard", "history"):
+                        self.assertEqual((root / target).read_text(), expected)
+                    self.assertTrue((root / "notice").read_text().endswith(f"--\n{title}\n{expected.rstrip()}\n"))
+                else:
+                    self.assertFalse((root / "clipboard").exists())
+                    self.assertFalse((root / "history").exists())
+                if scenario != "cancel":
+                    self.assertEqual((root / "geometry").read_text(), "10,20 100x80")
+                    if mode == "text":
+                        self.assertEqual((root / "language").read_text(), "spa+eng")
+                    else:
+                        self.assertEqual((root / "qr-args").read_text().splitlines()[:-1],
+                                         ["--nodbus", "--quiet", "--raw", "--oneshot", "-Sdisable", "-Sqrcode.enable"])
+                    self.assertFalse(Path((root / "image-path").read_text()).exists())
+                else:
+                    self.assertFalse((root / "image-path").exists())
 
 
 if __name__ == "__main__":

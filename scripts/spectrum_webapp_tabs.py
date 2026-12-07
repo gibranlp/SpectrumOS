@@ -196,7 +196,7 @@ def run(identifier):
     with store.locked():
         config = store.read(identifier)
         folder = store.folder(identifier)
-        command = browser_command(config, folder, store.cache/identifier)
+        command = browser_command(config, folder, store.cache/identifier, tabs=True)
         lock = (folder/'running.lock').open('a')
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

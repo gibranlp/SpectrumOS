@@ -2,10 +2,12 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
 import Quickshell.Io
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: content
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(content.theme.colors, "weather")
     property bool adding: false
     property var results: []
     property string searchError: ""
@@ -15,33 +17,53 @@ ColumnLayout {
         Layout.fillWidth: true
         text: content.theme.weather.location || qsTranslate("Spectrum", "Current location")
         elide: Text.ElideRight
-        color: content.theme.colors.accent
+        color: content.featureAccent
         font { family: content.theme.fontFamily; pixelSize: content.theme.fontSize; bold: true }
     }
     RowLayout {
         visible: !content.adding
         Layout.fillWidth: true
         spacing: 12
-        Text {
+        ColumnLayout {
             Layout.fillWidth: true
-            text: (content.theme.weather.icon || "󰖕") + "  " + content.theme.weather.temperature + "\n" + qsTranslate("Weather", content.theme.weather.condition || "")
-            elide: Text.ElideRight
-            color: content.theme.colors.foreground
-            font { family: content.theme.fontFamily; pixelSize: content.theme.fontSize + 4; bold: true }
+            Text {
+                Layout.fillWidth: true
+                text: (content.theme.weather.icon || "󰖕") + " " + content.theme.weather.temperature
+                elide: Text.ElideRight
+                color: content.featureAccent
+                font { family: content.theme.fontFamily; pixelSize: content.theme.fontSize + 22; bold: true }
+            }
+            Text {
+                Layout.fillWidth: true
+                text: qsTranslate("Weather", content.theme.weather.condition || "")
+                elide: Text.ElideRight
+                color: content.theme.colors.foreground
+                font { family: content.theme.fontFamily; pixelSize: content.theme.fontSize }
+            }
         }
         ColumnLayout {
             spacing: 2
             Repeater {
                 model: [
-                    qsTranslate("Spectrum", "Feels like  ") + (content.theme.weather.apparent || "—"),
-                    qsTranslate("Spectrum", "Humidity  ") + (content.theme.weather.humidity || "—"),
-                    qsTranslate("Spectrum", "Wind  ") + (content.theme.weather.wind || "—")
+                    { label: qsTranslate("Spectrum", "Feels like  ").trim(), value: content.theme.weather.apparent },
+                    { label: qsTranslate("Spectrum", "Humidity  ").trim(), value: content.theme.weather.humidity },
+                    { label: qsTranslate("Spectrum", "Wind  ").trim(), value: content.theme.weather.wind }
                 ]
-                Text {
-                    required property string modelData
-                    text: modelData
-                    color: content.theme.colors.muted
-                    font { family: content.theme.fontFamily; pixelSize: content.theme.fontSize - 1 }
+                RowLayout {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Text {
+                        Layout.fillWidth: true
+                        text: modelData.label
+                        color: content.theme.colors.muted
+                        font { family: content.theme.fontFamily; pixelSize: content.theme.fontSize - 1 }
+                    }
+                    Text {
+                        text: modelData.value || "—"
+                        textFormat: Text.PlainText
+                        color: content.theme.colors.accent_alt || content.featureAccent
+                        font { family: content.theme.fontFamily; pixelSize: content.theme.fontSize + 1; weight: Font.DemiBold }
+                    }
                 }
             }
         }
@@ -51,22 +73,37 @@ ColumnLayout {
         Rectangle {
             required property var modelData
             Layout.fillWidth: true
-            implicitHeight: 38
+            implicitHeight: Math.max(38, forecast.implicitHeight + 14)
             radius: 8
             color: content.theme.colors.surface_alt
-            Text {
-                anchors { fill: parent; margins: 9 }
-                text: modelData.date + "  " + modelData.icon + "  " + qsTranslate("Weather", modelData.condition) + "     " + modelData.high + " / " + modelData.low
-                elide: Text.ElideRight
-                color: content.theme.colors.foreground
-                font { family: content.theme.fontFamily; pixelSize: content.theme.fontSize - 1 }
+            RowLayout {
+                id: forecast
+                anchors { fill: parent; leftMargin: 9; rightMargin: 9 }
+                Text {
+                    Layout.fillWidth: true
+                    text: modelData.date + "  " + modelData.icon + "  " + qsTranslate("Weather", modelData.condition)
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    color: content.theme.colors.foreground
+                    font { family: content.theme.fontFamily; pixelSize: content.theme.fontSize - 1 }
+                }
+                Text {
+                    text: modelData.high
+                    color: content.featureAccent
+                    font { family: content.theme.fontFamily; pixelSize: content.theme.fontSize + 2; weight: Font.DemiBold }
+                }
+                Text {
+                    text: modelData.low
+                    color: content.theme.colors.accent_alt || content.featureAccent
+                    font { family: content.theme.fontFamily; pixelSize: content.theme.fontSize + 2; weight: Font.DemiBold }
+                }
             }
         }
     }
     Text {
         visible: !content.adding
         text: qsTranslate("Spectrum", "LOCATIONS")
-        color: content.theme.colors.accent
+        color: content.featureAccent
         font { family: content.theme.fontFamily; pixelSize: content.theme.fontSize; bold: true }
     }
     Repeater {
@@ -79,7 +116,7 @@ ColumnLayout {
                 label: (modelData.active ? "✓ " : "") + modelData.name + "  ·  " + modelData.temperature
                 fontFamily: content.theme.fontFamily
                 fontSize: content.theme.fontSize
-                backgroundColor: modelData.active ? content.theme.colors.accent : content.theme.colors.surface_alt
+                backgroundColor: modelData.active ? content.featureAccent : content.theme.colors.surface_alt
                 foregroundColor: modelData.active ? content.theme.colors.background : content.theme.colors.foreground
                 onClicked: content.theme.runAction([content.theme.backend("weather-adapter"), "use", modelData.token])
             }
@@ -119,7 +156,7 @@ ColumnLayout {
         visible: content.adding
         Layout.fillWidth: true
         spacing: 9
-        Text { text: qsTranslate("Spectrum", "Add weather location"); color: content.theme.colors.accent; font.family: content.theme.fontFamily; font.pixelSize: content.theme.fontSize; font.bold: true }
+        Text { text: qsTranslate("Spectrum", "Add weather location"); color: content.featureAccent; font.family: content.theme.fontFamily; font.pixelSize: content.theme.fontSize; font.bold: true }
         Controls.TextField {
             id: cityQuery
             objectName: "weather-city-query"
@@ -139,7 +176,7 @@ ColumnLayout {
                 label: searchProcess.running ? qsTranslate("Spectrum", "Searching…") : qsTranslate("Spectrum", "Search")
                 enabled: cityQuery.text.trim().length >= 2 && !searchProcess.running && !addProcess.running
                 fontFamily: content.theme.fontFamily; fontSize: content.theme.fontSize
-                backgroundColor: content.theme.colors.accent; foregroundColor: content.theme.colors.background
+                backgroundColor: content.featureAccent; foregroundColor: content.theme.colors.background
                 onClicked: content.searchCity()
             }
             ShellButton {

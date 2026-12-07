@@ -26,7 +26,9 @@ class HyprlandConfigTests(unittest.TestCase):
                 routes[route] = method
         source = (ROOT / "configs/spectrum-shell/UtilityPanel.qml").read_text()
         catalog = source.split("readonly property var shortcuts: [", 1)[1].split("\n    ]", 1)[0]
-        represented = {routes[route] for route in re.findall(r'backendDir \+ "/spectrum-shell-open", "([^"]+)"', catalog)}
+        self.assertRegex(wrapper, r'(?m)^    audio-record-toggle\)\n        if message=\$\(/usr/lib/spectrumos/audio-recorder --toggle')
+        direct_routes = {"audio-record-toggle"}
+        represented = {routes[route] for route in re.findall(r'backendDir \+ "/spectrum-shell-open", "([^"]+)"', catalog) if route not in direct_routes}
         if '"/panel", "--capture"' in catalog:
             represented.add(routes["screenshot"])
         if 'backendDir + "/spectrum-shell-launcher"' in catalog:

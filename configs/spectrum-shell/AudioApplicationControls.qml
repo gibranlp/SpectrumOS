@@ -1,10 +1,11 @@
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQuick.Layouts
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: applications
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(applications.theme.colors, "audio")
     spacing: 8
     property bool choosingDevice: false
     Timer {
@@ -24,7 +25,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Text {
                 text: section.playback ? qsTranslate("Spectrum", "Playback") : qsTranslate("Spectrum", "Recording")
-                color: applications.theme.colors.accent
+                color: applications.featureAccent
                 font { family: applications.theme.fontFamily; pixelSize: applications.theme.fontSize; bold: true }
             }
             Text {
@@ -46,7 +47,7 @@ ColumnLayout {
                         color: applications.theme.colors.foreground
                         font { family: applications.theme.fontFamily; pixelSize: applications.theme.fontSize - 1 }
                     }
-                    Controls.ComboBox {
+                    ShellComboBox {
                         Layout.fillWidth: true
                         onDownChanged: applications.choosingDevice = down
                         model: section.devices
@@ -59,7 +60,7 @@ ColumnLayout {
                         palette.buttonText: applications.theme.colors.foreground
                         palette.window: applications.theme.colors.surface_alt
                         palette.windowText: applications.theme.colors.foreground
-                        palette.highlight: applications.theme.colors.accent
+                        palette.highlight: applications.featureAccent
                         palette.highlightedText: applications.theme.colors.background
                         currentIndex: section.devices.findIndex(device => device.id === stream.modelData.device_id)
                         enabled: !applications.theme.actionBusy && section.devices.length > 0

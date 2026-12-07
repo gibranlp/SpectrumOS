@@ -2,10 +2,12 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: content
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(content.theme.colors, "brightness")
     spacing: 5
     Text {
         Layout.fillWidth: true
@@ -24,12 +26,18 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 Text {
-                    objectName: "brightness-value-" + deviceRow.modelData.id
+                    objectName: "brightness-device-" + deviceRow.modelData.id
                     Layout.fillWidth: true
-                    text: qsTranslate("Spectrum", "Brightness · ") + deviceRow.modelData.name + "  ·  " + (deviceRow.modelData.available ? deviceRow.modelData.percent + "%" : qsTranslate("Spectrum", "Unavailable"))
+                    text: deviceRow.modelData.name
                     elide: Text.ElideRight
                     color: content.theme.colors.foreground
                     font { family: content.theme.fontFamily; pixelSize: content.theme.fontSize }
+                }
+                Text {
+                    objectName: "brightness-value-" + deviceRow.modelData.id
+                    text: deviceRow.modelData.available ? deviceRow.modelData.percent + "%" : qsTranslate("Spectrum", "Unavailable")
+                    color: content.featureAccent
+                    font { family: content.theme.fontFamily; pixelSize: deviceRow.modelData.available ? content.theme.fontSize + 14 : content.theme.fontSize; bold: true }
                 }
                 Repeater {
                     model: ["down", "up"]

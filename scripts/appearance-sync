@@ -12,6 +12,7 @@ import subprocess
 import shutil
 import sys
 import zipfile
+import xml.etree.ElementTree as ET
 
 
 CONFIG_HOME = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
@@ -93,7 +94,7 @@ def ensure_link(link: Path, source: Path) -> None:
     os.replace(temporary, link)
 
 
-def ensure_gtk_settings(version: str, theme: str, variant: str) -> None:
+def ensure_gtk_settings(version: str, theme: str, variant: str, family: str | None = None, size: int = 13) -> None:
     path = CONFIG_HOME / f"gtk-{version}.0/settings.ini"
     if path.is_symlink():
         raise RuntimeError(f"Cannot adopt symlinked GTK settings: {path}")
@@ -106,6 +107,8 @@ def ensure_gtk_settings(version: str, theme: str, variant: str) -> None:
     parser.set("Settings", "gtk-theme-name", theme)
     parser.set("Settings", "gtk-icon-theme-name", "Spectrum")
     parser.set("Settings", "gtk-application-prefer-dark-theme", str(variant == "dark").lower())
+    if family:
+        parser.set("Settings", "gtk-font-name", f"{family} {size}")
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(".settings.ini.new")
     with temporary.open("w", encoding="utf-8") as handle:
@@ -497,6 +500,32 @@ def font_size() -> int:
     return value if 8 <= value <= 24 else 13
 
 
+def font_family() -> str | None:
+    try:
+        family = json.loads((CURRENT / "generation.json").read_text(encoding="utf-8")).get("font_family")
+    except (OSError, ValueError):
+        return None
+    return family if isinstance(family, str) and family.strip() else None
+
+
+def sync_font_defaults(family: str | None) -> None:
+    if not family:
+        return
+    root = ET.Element("fontconfig")
+    for generic in ("sans-serif", "serif", "monospace", "system-ui"):
+        alias = ET.SubElement(root, "alias", binding="strong")
+        ET.SubElement(alias, "family").text = generic
+        prefer = ET.SubElement(alias, "prefer")
+        for name in dict.fromkeys((family, "JetBrainsMono Nerd Font")):
+            ET.SubElement(prefer, "family").text = name
+    path = CONFIG_HOME / "fontconfig/conf.d/99-spectrumos-typography.conf"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".new")
+    temporary.write_text('<?xml version="1.0"?>\n<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">\n'
+                         + ET.tostring(root, encoding="unicode") + "\n", encoding="utf-8")
+    os.replace(temporary, path)
+
+
 def resized_font(schema: str, key: str, size: int, default_family: str) -> str:
     # Preserves whichever family is already configured (GNOME's own schema default, or a
     # user's manual override) and only replaces the trailing point-size field, so the
@@ -517,34 +546,46 @@ def resized_font(schema: str, key: str, size: int, default_family: str) -> str:
     return f"{family} {size}"
 
 
-def sync_gtk_font_size(size: int) -> None:
+def sync_gtk_font_size(size: int, family: str | None = None) -> None:
     setting(
         "org.gnome.desktop.interface", "font-name",
-        resized_font("org.gnome.desktop.interface", "font-name", size, "Sans"),
+        f"{family} {size}" if family else resized_font("org.gnome.desktop.interface", "font-name", size, "Sans"),
     )
     setting(
         "org.gnome.desktop.interface", "monospace-font-name",
-        resized_font("org.gnome.desktop.interface", "monospace-font-name", size, "Monospace"),
+        f"{family} {size}" if family else resized_font("org.gnome.desktop.interface", "monospace-font-name", size, "Monospace"),
     )
+    if family:
+        setting("org.gnome.desktop.interface", "document-font-name", f"{family} {size}")
+        setting("org.gnome.desktop.wm.preferences", "titlebar-font", f"{family} Bold {size}")
+        path = Path.home() / ".gtkrc-2.0"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        existing = path.read_text(encoding="utf-8") if path.exists() else ""
+        begin, end = "# SpectrumOS typography begin", "# SpectrumOS typography end"
+        before, marker, rest = existing.partition(begin)
+        if marker:
+            _, separator, after = rest.partition(end)
+            if not separator:
+                raise ValueError("Incomplete SpectrumOS GTK 2 typography block.")
+        else:
+            after = ""
+        path.write_text(before.rstrip() + "\n" + begin + "\ngtk-font-name = "
+                        + json.dumps(f"{family} {size}") + "\n" + end + after.rstrip() + "\n", encoding="utf-8")
 
 
 QFONT_DEFAULT_SUFFIX = ["-1", "5", "50", "0", "0", "0", "0", "0"]
 
 
-def ensure_qt_font(path: Path, size: int, defaults: dict[str, str]) -> None:
-    # qt5ct/qt6ct store each font role as a serialized QFont string: family, point size,
-    # then eight more style-hint fields this doesn't touch. Only field 1 (point size) is
-    # ever replaced; an existing family or style hint is preserved exactly, and any other
-    # section/key already in the file (colors, custom widget styles, ...) round-trips
-    # through configparser untouched.
+def ensure_qt_font(path: Path, size: int, defaults: dict[str, str], family: str | None = None, section: str = "Fonts") -> None:
+    # Cambia familia y tamaño sin perder los campos de estilo de QFont.
     parser = configparser.ConfigParser(interpolation=None)
     parser.optionxform = str
     if path.exists():
         parser.read(path, encoding="utf-8")
-    if not parser.has_section("Fonts"):
-        parser.add_section("Fonts")
+    if not parser.has_section(section):
+        parser.add_section(section)
     for key, default_family in defaults.items():
-        current = parser.get("Fonts", key, fallback="").strip('"')
+        current = parser.get(section, key, fallback="").strip('"')
         fields = current.split(",") if current else []
         if not fields:
             # Genuinely missing/empty -- nothing to preserve.
@@ -555,7 +596,10 @@ def ensure_qt_font(path: Path, size: int, defaults: dict[str, str]) -> None:
             fields = [fields[0], str(size), *QFONT_DEFAULT_SUFFIX]
         else:
             fields[1] = str(size)
-        parser.set("Fonts", key, f'"{",".join(fields)}"')
+        if family:
+            fields[0] = family
+        value = ",".join(fields)
+        parser.set(section, key, f'"{value}"' if section == "Fonts" else value)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.new")
     with temporary.open("w", encoding="utf-8") as handle:
@@ -563,10 +607,14 @@ def ensure_qt_font(path: Path, size: int, defaults: dict[str, str]) -> None:
     os.replace(temporary, path)
 
 
-def sync_qt_font_size(size: int) -> None:
+def sync_qt_font_size(size: int, family: str | None = None) -> None:
     defaults = {"general": "Sans Serif", "fixed": "JetBrains Mono"}
-    ensure_qt_font(CONFIG_HOME / "qt5ct/qt5ct.conf", size, defaults)
-    ensure_qt_font(CONFIG_HOME / "qt6ct/qt6ct.conf", size, defaults)
+    ensure_qt_font(CONFIG_HOME / "qt5ct/qt5ct.conf", size, defaults, family)
+    ensure_qt_font(CONFIG_HOME / "qt6ct/qt6ct.conf", size, defaults, family)
+    if family:
+        roles = dict.fromkeys(("font", "fixed", "menuFont", "toolBarFont", "smallestReadableFont"), family)
+        ensure_qt_font(CONFIG_HOME / "kdeglobals", size, roles, family, "General")
+        ensure_qt_font(CONFIG_HOME / "kdeglobals", size, {"activeFont": family}, family, "WM")
 
 
 def sync_legion_rgb() -> None:
@@ -629,7 +677,7 @@ def apply(include_rgb: bool = True) -> str:
     def gtk():
         theme = ensure_gtk_theme(variant)
         for version in ("3", "4"):
-            refresh("GTK " + version, lambda version=version: (ensure_import(version), ensure_gtk_settings(version, theme, variant)))
+            refresh("GTK " + version, lambda version=version: (ensure_import(version), ensure_gtk_settings(version, theme, variant, family, size)))
         refresh("GTK input method", ensure_gtk_input_method)
         setting("org.gnome.desktop.interface", "gtk-theme", theme)
         setting("org.gnome.desktop.interface", "color-scheme", "prefer-dark" if variant == "dark" else "prefer-light")
@@ -659,10 +707,12 @@ def apply(include_rgb: bool = True) -> str:
             subprocess.run((str(helper), "--cursor"), check=True, timeout=30)
 
     size = font_size()
+    family = font_family()
     for name, action in (
         ("GTK", gtk), ("Qt/Kvantum", select_kvantum), ("icons", icons),
-        ("cursor", cursor), ("GTK fonts", lambda: sync_gtk_font_size(size)),
-        ("Qt fonts", lambda: sync_qt_font_size(size)), ("Cava", ensure_cava),
+        ("cursor", cursor), ("font defaults", lambda: sync_font_defaults(family)),
+        ("GTK fonts", lambda: sync_gtk_font_size(size, family)),
+        ("Qt fonts", lambda: sync_qt_font_size(size, family)), ("Cava", ensure_cava),
         ("Vencord", ensure_vencord), ("Zen", ensure_zen_browser), ("GameMode", ensure_gamemode_hook),
     ):
         refresh(name, action)

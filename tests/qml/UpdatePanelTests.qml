@@ -101,6 +101,28 @@ Scope {
             compare(monitor.status.installed_packages[0].installed,"1");
             compare(monitor.status.checked_at,20);
         }
+        function test_long_package_versions_resize_without_layout_rearrangement() {
+            const previousWidth=panel.implicitWidth;
+            try {
+            failOnWarning(/.*(?:recursive rearrange|Binding loop).*/);
+            theme.stableUpdates=Object.assign({},theme.stableUpdates,{
+                installed_packages:[{name:"spectrum-desktop-with-a-long-package-name",installed:"1.0.0.r123456.abcdef-123"}],
+                packages:[{name:"spectrum-desktop-with-a-long-package-name",installed:"1.0.0.r123456.abcdef-123",available:"1.0.1.r987654.fedcba-456"}]
+            });
+            for (const width of [300, 440, 360]) {
+                panel.implicitWidth=width+80;
+                wait(30);
+                const row=item("update-package-spectrum-desktop-with-a-long-package-name");
+                verify(row.height>0);
+                const installed=findChild(row,"installed-version");
+                const available=findChild(row,"available-version");
+                verify(installed.width>0 && available.width>0);
+                verify(installed.mapToItem(row,0,0).x>=0);
+                verify(available.mapToItem(row,available.width,0).x<=row.width+1);
+            }
+            } catch(error) { console.warn("Long package layout",error.message,String(error.stack));throw error; }
+            finally { panel.implicitWidth=previousWidth; }
+        }
         function test_old_cached_update_disappears_after_installation() {
             theme.stableUpdates=Object.assign({},theme.stableUpdates,{packages:[{name:"spectrum-desktop",installed:"1.0.0-26",available:"1.0.0-27"}]});wait(20);
             compare(list().rows[0].available,"");

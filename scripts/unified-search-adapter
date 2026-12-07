@@ -10,9 +10,12 @@ import sqlite3
 import subprocess
 import sys
 import time
+import mimetypes
+from itertools import islice
 from spectrum_i18n import translate
 
 BACKEND = Path(__file__).resolve().parent
+COMMANDS = {"mute-microphone": "Mute microphone", "focus-25": "Start 25-minute focus session"}
 ACTIONS = {
     "dashboard": "Dashboard calendar agenda", "questline": "Questline tasks notes campaigns",
     "new-task": "New task", "new-scroll": "New note Scroll", "clipboard": "Clipboard history",
@@ -187,13 +190,18 @@ def calculator(query):
     return [row("calculation", data["result"], data["result"], "Calculation · " + expression)] if data.get("ok") else []
 
 
+def tools(query):
+    return ([row("tool", key, LABELS[key], translate("Desktop tools")) for key, label in ACTIONS.items() if matches(query, label, LABELS[key])]
+            + [row("command", key, translate(label), translate("Desktop action")) for key, label in COMMANDS.items() if matches(query, label)])
+
+
 def search(request):
     query = request.get("query", "")
     if not isinstance(query, str) or len(query) > 512:
         raise ValueError("Enter a shorter search.")
     scope = request.get("scope", "all")
     sources = {"window": windows, "favorite": favorites, "questline": questline, "file": files, "calculation": calculator,
-               "tool": lambda q: [row("tool", key, LABELS[key], translate("Desktop tools")) for key, label in ACTIONS.items() if matches(q, label, LABELS[key])]}
+               "tool": tools}
     if scope not in ("all", "application", *sources):
         raise ValueError("Unknown search scope.")
     if not query.strip() or scope == "application":
@@ -226,18 +234,53 @@ def reveal_file(path):
     subprocess.Popen(["thunar", str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 
+def preview(item):
+    identifier = item.get('id', '')
+    if not isinstance(identifier,str) or len(identifier)>8192:
+        raise ValueError('Invalid file result.')
+    path = Path(identifier)
+    if item.get('kind') != 'file' or not path.is_absolute() or not (path.is_file() or path.is_dir()):
+        raise ValueError('This file is no longer available.')
+    value = dict(name=path.name, path=str(path), kind='text', text='')
+    if path.is_dir():
+        value['text'] = '\n'.join(sorted(child.name + ('/' if child.is_dir() else '') for child in islice(path.iterdir(),150)))
+    elif path.suffix.lower() in ('.png','.jpg','.jpeg','.gif','.webp','.bmp','.svg'):
+        value.update(kind='image', url=path.as_uri())
+    else:
+        with path.open('rb') as stream:
+            data = stream.read(65537)
+        if b'\0' in data:
+            value['text'] = f"{mimetypes.guess_type(path)[0] or 'Binary file'}\n{path.stat().st_size:,} bytes\n{path}"
+        else:
+            value['text'] = data[:65536].decode('utf-8', errors='replace') + ('\n…' if len(data)>65536 else '')
+    return dict(ok=True, preview=value)
+
+
 def activate(item):
     kind, identifier = item.get("kind"), item.get("id", "")
     if not isinstance(identifier, str) or len(identifier) > 8192:
         raise ValueError("Invalid search result.")
-    if kind == "tool" and identifier in ACTIONS:
+    action = item.get('action', 'default')
+    if kind == 'application' and isinstance(action,str) and action.startswith('desktop:'):
+        catalog = runpy.run_path(str(BACKEND/'application-adapter'))['applications']()
+        selected = next((app for app in catalog if app['id'] == identifier), None)
+        choice = action.removeprefix('desktop:')
+        if selected is None or not any(entry['id'] == choice for entry in selected.get('desktopActions', [])):
+            raise ValueError('This application action is no longer available.')
+        command(['uwsm','app','--',BACKEND/'application-adapter','desktop-action',selected['token'],choice])
+    elif kind == 'command' and identifier in COMMANDS and action == 'default':
+        if identifier == 'mute-microphone':
+            command(['wpctl','set-mute','@DEFAULT_AUDIO_SOURCE@','1'])
+        else:
+            command([BACKEND/'spectrum-focus','start',json.dumps(dict(duration=25))])
+    elif kind == "tool" and identifier in ACTIONS and action == 'default':
         command([BACKEND / "spectrum-shell-open", identifier])
-    elif kind == "window" and re.fullmatch(r"0x[0-9a-fA-F]+", identifier):
+    elif kind == "window" and action == 'default' and re.fullmatch(r"0x[0-9a-fA-F]+", identifier):
         clients = json.loads(command(["hyprctl", "-j", "clients"]))
         if not any(client["address"] == identifier for client in clients):
             raise ValueError("This window has closed.")
         command(["hyprctl", "dispatch", f'hl.dsp.focus({{window="address:{identifier}"}})'])
-    elif kind == "favorite":
+    elif kind == "favorite" and action == 'default':
         payload = dict(id=identifier)
         if "browser" in item:
             if not isinstance(item["browser"], str) or not item["browser"] or len(item["browser"]) > 512:
@@ -245,10 +288,22 @@ def activate(item):
             payload["browser"] = item["browser"]
         favorite_request("open", payload)
     elif kind == "file" and Path(identifier).is_absolute() and (Path(identifier).is_file() or Path(identifier).is_dir()):
-        reveal_file(Path(identifier))
-    elif kind == "calculation":
+        if action in ('default','reveal'):
+            reveal_file(Path(identifier))
+        elif action == 'open':
+            command(['uwsm','app','--','gio','open',identifier])
+        elif action == 'copy-path':
+            subprocess.run(['wl-copy','--type','text/plain'], input=identifier.encode(), capture_output=True, timeout=3, check=True)
+        elif action == 'create-task':
+            command(['qs','--path','/usr/share/spectrumos/spectrum-shell','ipc','call','spectrum-shell','openTaskFromFile',identifier])
+        else:
+            raise ValueError('Unknown file action.')
+    elif kind == "calculation" and action == 'default':
         subprocess.run(["wl-copy", "--type", "text/plain"], input=identifier.encode(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3, check=True)
     elif kind == "questline" and item.get("section") in ("Tasks", "Scrolls", "Campaigns"):
+        allowed = {'Tasks':('default','edit','complete','focus','campaign'), 'Scrolls':('default','edit'), 'Campaigns':('default','new-task','new-scroll')}
+        if action not in allowed[item['section']]:
+            raise ValueError('Unknown Questline action.')
         command(["qs", "--path", "/usr/share/spectrumos/spectrum-shell", "ipc", "call", "spectrum-shell", "openUnifiedQuestlineResult", json.dumps(item)])
     else:
         raise ValueError("This search result is no longer available.")
@@ -261,7 +316,7 @@ if __name__ == "__main__":
         action = sys.argv[1]
         if not isinstance(request, dict):
             raise ValueError("Invalid search request.")
-        print(json.dumps(search(request) if action == "search" else browsers() if action == "browsers" else activate(request) if action == "activate" else dict(ok=False, error="Unknown operation.")))
+        print(json.dumps(search(request) if action == "search" else browsers() if action == "browsers" else activate(request) if action == "activate" else preview(request) if action == 'preview' else dict(ok=False, error="Unknown operation.")))
     except (OSError, ValueError, sqlite3.Error, subprocess.SubprocessError) as error:
         print(json.dumps(dict(ok=False, error=str(error))))
         sys.exit(1)

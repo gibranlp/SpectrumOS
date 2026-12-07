@@ -9,6 +9,7 @@ from pathlib import Path
 import shutil
 import socket
 import sys
+import tempfile
 
 
 def socket_path():
@@ -49,6 +50,77 @@ def saved_missing_rows():
     return [entry["row"] for entry in document["entries"].values() if entry["row"].get("state") == "MissingFiles"]
 
 
+def saved_torrents():
+    try:
+        document = json.loads((data_dir() / "session" / "session.json").read_text())
+    except FileNotFoundError:
+        return {}
+    return document["torrents"]
+
+
+def remember_rows(rows):
+    path = data_dir() / "widget-rows.json"
+    try:
+        if json.loads(path.read_text()) == rows:
+            return
+    except (OSError, ValueError):
+        pass
+    tmp = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as output:
+            tmp = Path(output.name)
+            json.dump(rows, output)
+        tmp.replace(path)
+    except OSError:
+        pass
+    finally:
+        if tmp is not None:
+            tmp.unlink(missing_ok=True)
+
+
+def idle_rows(torrents, missing):
+    try:
+        cached = json.loads((data_dir() / "widget-rows.json").read_text())
+    except (FileNotFoundError, ValueError):
+        return None
+    entries = {row["info_hash"]: row for row in cached if row.get("info_hash") and row.get("state") != "MissingFiles"}
+    rows = list(missing)
+    missing_hashes = {row.get("info_hash") for row in missing}
+    for key, torrent in torrents.items():
+        info_hash = torrent["info_hash"]
+        if info_hash in missing_hashes:
+            continue
+        row = entries.get(info_hash)
+        if row is None:
+            return None
+        state = row["state"]
+        if state == "Seeding":
+            state = "Done"
+        elif state in ("Starting", "Downloading"):
+            state = "Saved"
+        rows.append(dict(row, id=int(key), state=state, down=0, up=0, peers=0, eta=None))
+    return sorted(rows, key=lambda row: row["id"])
+
+
+def download_status(installed):
+    try:
+        response = request({"cmd": "rows"})
+    except (FileNotFoundError, ConnectionRefusedError):
+        missing = saved_missing_rows()
+        torrents = saved_torrents()
+        if not torrents:
+            return {"ok": True, "installed": installed, "running": False, "rows": missing}
+        cached = idle_rows(torrents, missing)
+        if cached is not None:
+            return {"ok": True, "installed": installed, "running": False, "rows": cached}
+        if not installed:
+            return {"ok": True, "installed": False, "running": False, "rows": missing}
+        ensure_daemon()
+        response = request({"cmd": "rows"}, timeout=15)
+    remember_rows(response["rows"])
+    return dict(response, ok=True, installed=installed, running=True)
+
+
 def ensure_daemon():
     try:
         request({"cmd": "hello"})
@@ -68,17 +140,24 @@ def ensure_daemon():
         if not binary:
             raise ValueError("Magnet is not installed")
         data_dir().mkdir(parents=True, exist_ok=True)
-        with (data_dir() / "daemon.log").open("ab") as log:
-            process = subprocess.Popen([binary, "daemon"], stdin=subprocess.DEVNULL,
-                                       stdout=subprocess.DEVNULL, stderr=log, start_new_session=True)
+        unit = f"spectrum-{socket_path().stem}.service"
+        environment = [
+            f"--setenv={key}={value}" for key, value in os.environ.items()
+            if key.startswith("MAGNET_") or key in ("XDG_RUNTIME_DIR", "XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_DOWNLOAD_DIR")
+        ]
+        # Ejecuta Magnet fuera del servicio del shell para que sus reinicios no corten las descargas.
+        subprocess.run([
+            "systemd-run", "--user", "--quiet", "--collect", f"--unit={unit}",
+            "--property=Type=exec", "--property=StandardOutput=null",
+            f"--property=StandardError=append:{data_dir() / 'daemon.log'}",
+            *environment, "--", binary, "daemon",
+        ], check=True)
         deadline = time.monotonic() + 15
         while time.monotonic() < deadline:
             try:
                 request({"cmd": "hello"}, timeout=15)
                 return
             except (FileNotFoundError, ConnectionRefusedError):
-                if process.poll() is not None:
-                    break
                 time.sleep(0.1)
         raise ValueError("Magnet could not start; see " + str(data_dir() / "daemon.log"))
 
@@ -159,11 +238,7 @@ def main(args):
         ensure_daemon()
         return {"ok": True}
     if command == "status" and len(args) <= 1:
-        try:
-            response = request({"cmd": "rows"})
-        except (FileNotFoundError, ConnectionRefusedError):
-            return {"ok": True, "installed": installed, "running": False, "rows": saved_missing_rows()}
-        return dict(response, ok=True, installed=installed, running=True)
+        return download_status(installed)
     if command in ("toggle", "remove", "delete", "redownload") and len(args) == 2:
         torrent_id = int(args[1])
         if torrent_id < 0:
@@ -174,9 +249,19 @@ def main(args):
         try:
             request(payload)
         except (FileNotFoundError, ConnectionRefusedError):
-            if not any(row.get("id") == torrent_id for row in saved_missing_rows()):
+            missing = any(row.get("id") == torrent_id for row in saved_missing_rows())
+            saved = saved_torrents().get(str(torrent_id))
+            if not missing and not saved:
                 raise
             ensure_daemon()
+            if saved:
+                rows = request({"cmd": "rows"}, timeout=15)["rows"]
+                row = next((row for row in rows if row.get("info_hash") == saved["info_hash"]), None)
+                if row is None:
+                    raise ValueError("Download is no longer available")
+                payload["id"] = row["id"]
+                if command == "toggle" and row["state"] in ("Starting", "Downloading", "Seeding"):
+                    return {"ok": True}
             request(payload, timeout=15)
         return {"ok": True}
     raise ValueError("Usage: magnet-adapter {status|search QUERY CATEGORY|add MAGNET_OR_TORRENT [NAME]|open LINK_OR_FILE...|start|toggle ID|remove ID|delete ID|redownload ID}")

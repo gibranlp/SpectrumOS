@@ -5,12 +5,16 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 
 DEFAULTS = dict(enabled=False, scheduled=True, start="20:00", end="07:00", temperature=4500)
 UNIT = "spectrum-night-color.service"
+TRANSITION_SECONDS = 4.0
+TRANSITION_INTERVAL = 0.5
 
 
 def directory():
@@ -51,16 +55,10 @@ def atomic(path, text):
         Path(temporary).unlink(missing_ok=True)
 
 
-def configuration(settings):
-    if not settings["scheduled"]:
-        return f'profile {{\n time = 00:00\n temperature = {settings["temperature"]}\n}}\n'
-    return (f'profile {{\n time = {settings["end"]}\n identity = true\n}}\n'
-            f'profile {{\n time = {settings["start"]}\n temperature = {settings["temperature"]}\n}}\n')
-
-
-def prepare_engine(settings):
+def prepare_engine():
     config_home = directory() / "engine"
-    atomic(config_home / "hypr/hyprsunset.conf", configuration(settings))
+    # El adaptador lleva el horario; los perfiles del motor causarían saltos de color.
+    atomic(config_home / "hypr/hyprsunset.conf", "max-gamma = 100\n")
     # hyprsunset 0.4.0 no consume el argumento de --config; usa un directorio aislado.
     return dict(os.environ, XDG_CONFIG_HOME=str(config_home.resolve()))
 
@@ -82,20 +80,92 @@ def status():
                 running=process.returncode == 0, scheduled_active=active(settings))
 
 
+def temperature_at(start, target, elapsed):
+    progress = min(1.0, max(0.0, elapsed / TRANSITION_SECONDS))
+    eased = progress * progress * (3 - 2 * progress)
+    return round(start + (target - start) * eased)
+
+
+def engine_command(*args):
+    result = subprocess.run(['hyprctl', 'hyprsunset', *map(str, args)], capture_output=True, text=True, timeout=3)
+    if result.returncode:
+        raise ValueError('Could not update display temperature. ' + result.stderr.strip())
+
+
+def notify_temperature(target):
+    summary = f'{target} K' if target != 6500 else 'Normal colors restored.'
+    subprocess.run(['notify-send', '--app-name=Night Color', '--icon=/usr/share/spectrumos/branding/logo.svg',
+                    '--hint=string:x-canonical-private-synchronous:spectrum-night-color',
+                    summary], capture_output=True, timeout=5)
+
+
+def run_engine():
+    environment = prepare_engine()
+    engine = subprocess.Popen(['hyprsunset', '--identity', '--temperature', '6500'], env=environment)
+    stopping = False
+    def stop(signum, frame):
+        nonlocal stopping
+        stopping = True
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+    current = start = target = 6500
+    began = time.monotonic()
+    ready = False
+    try:
+        for _ in range(50):
+            if stopping:
+                return
+            if engine.poll() is not None:
+                raise ValueError('Night Color engine stopped before becoming ready.')
+            try:
+                engine_command('temperature')
+                ready = True
+                break
+            except ValueError:
+                time.sleep(0.1)
+        if not ready:
+            raise ValueError('Night Color engine did not become ready.')
+        while not stopping:
+            if engine.poll() is not None:
+                raise ValueError('Night Color engine stopped unexpectedly.')
+            settings = read()
+            desired = settings['temperature'] if active(settings) else 6500
+            now = time.monotonic()
+            if desired != target:
+                start, target, began = current, desired, now
+            value = temperature_at(start, target, now - began)
+            if value != current:
+                engine_command('temperature', value)
+                current = value
+                if current == target:
+                    if target == 6500:
+                        engine_command('identity')
+                    try:
+                        notify_temperature(target)
+                    except (OSError, subprocess.SubprocessError):
+                        pass
+            time.sleep(TRANSITION_INTERVAL if current != target else 1)
+    finally:
+        if engine.poll() is None:
+            engine.terminate()
+            try:
+                engine.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                engine.kill()
+                engine.wait()
+
+
 def main():
     action = sys.argv[1] if len(sys.argv) > 1 else "status"
     if action == "run":
-        settings = read()
-        if not settings["enabled"]:
-            return
-        environment = prepare_engine(settings)
-        os.execvpe("hyprsunset", ["hyprsunset"], environment)
+        run_engine()
+        return
     if action == "save":
         settings = validate(json.loads(sys.argv[2]))
         if settings["enabled"] and not shutil.which("hyprsunset"):
             raise ValueError("Install hyprsunset to enable Night Color.")
         atomic(directory() / "settings.json", json.dumps(settings))
-        process = subprocess.run(["systemctl", "--user", "restart" if settings["enabled"] else "stop", UNIT],
+        process = subprocess.run(["systemctl", "--user", "start", UNIT],
                                  capture_output=True, text=True, timeout=10)
         if process.returncode:
             raise ValueError("Settings saved, but Night Color could not apply them. " + process.stderr.strip())

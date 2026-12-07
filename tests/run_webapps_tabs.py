@@ -63,7 +63,7 @@ def main():
                                'XDG_CONFIG_HOME': str(folder/'config'), 'XDG_CACHE_HOME': str(folder/'cache')}
                 config = {'id': 'a'*32, 'url': url, 'browser': choice}
                 notices = []
-                command = browser_command(config, folder, folder/'cache') + ['--headless=new']
+                command = browser_command(config, folder, folder/'cache', tabs=True) + ['--headless=new']
                 browser = BrowserTabs(command, environment, lambda: notices.append(True))
                 try:
                     first = browser.start(url)

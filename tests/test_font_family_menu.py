@@ -13,7 +13,7 @@ REGISTRY = ROOT / "system" / "spectrumos" / "font-families.conf"
 
 FAMILY_KEYS = (
     "jetbrains-mono", "fira-code", "source-code-pro", "cascadia-code", "hack",
-    "ibm-plex-mono", "iosevka", "victor-mono", "ubuntu-mono", "meslo",
+    "ibm-plex-mono", "iosevka", "victor-mono", "ubuntu-mono", "meslo", "courier-prime",
 )
 
 

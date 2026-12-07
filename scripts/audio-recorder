@@ -82,7 +82,7 @@ def devices() -> dict:
     return {"sinks": rows(sinks, default_sink, True), "sources": rows(sources, default_source)}
 
 
-def validate(options: dict, audio: dict) -> dict:
+def normalize_options(options: dict) -> dict:
     if not isinstance(options, dict):
         raise ValueError("Recording options must be an object")
     values = {"mode": "input", "input": "", "output": "", "format": "mp3", "bitrate": 192, "sample_rate": 48000, "channels": 2}
@@ -99,6 +99,22 @@ def validate(options: dict, audio: dict) -> dict:
             raise ValueError(f"Unsupported {key}")
     if values["format"] == "opus" and values["sample_rate"] != 48000:
         raise ValueError("Opus requires the 48 kHz sample rate")
+    return values
+
+
+def preferences(audio: dict) -> dict:
+    saved = read("preferences.json") or read("status.json").get("options") or {}
+    values = normalize_options(saved)
+    for kind, key in (("input", "sources"), ("output", "sinks")):
+        if not values[kind]:
+            available = [row for row in audio[key] if row["recordable"]]
+            default = next((row for row in available if row.get("default")), available[0] if available else {})
+            values[kind] = default.get("name", "")
+    return values
+
+
+def validate(options: dict, audio: dict) -> dict:
+    values = normalize_options(options)
     for kind in ("input", "output"):
         if values["mode"] not in (kind, "both"):
             continue
@@ -223,6 +239,15 @@ def device_action(kind: str, name: str, setting: str, value: str) -> None:
         raise ValueError("Unsupported audio level")
 
 
+def stop() -> None:
+    if not active():
+        raise ValueError("No audio recording is running")
+    run("systemctl", "--user", "stop", UNIT, timeout=25)
+    state = status()
+    if state.get("phase") != "saved":
+        raise RuntimeError(state.get("error") or "Could not finish the audio file")
+
+
 def main(args: list[str]) -> None:
     if args == ["--record"]:
         record()
@@ -235,6 +260,7 @@ def main(args: list[str]) -> None:
             state["available"] = True
         except (OSError, RuntimeError, ValueError) as error:
             state.update(available=False, sources=[], sinks=[], device_error=str(error))
+        state["preferences"] = preferences(state)
         print(json.dumps(state))
     elif args == ["--open"]:
         directory = folder()
@@ -247,17 +273,21 @@ def main(args: list[str]) -> None:
             fcntl.flock(lock, fcntl.LOCK_EX)
             if len(args) == 2 and args[0] == "--start":
                 start(json.loads(args[1]))
+            elif len(args) == 2 and args[0] == "--configure":
+                write("preferences.json", normalize_options(json.loads(args[1])))
             elif args == ["--stop"]:
-                if not active():
-                    raise ValueError("No audio recording is running")
-                run("systemctl", "--user", "stop", UNIT, timeout=25)
-                state = status()
-                if state.get("phase") != "saved":
-                    raise RuntimeError(state.get("error") or "Could not finish the audio file")
+                stop()
+            elif args == ["--toggle"]:
+                if active():
+                    stop()
+                    print("Audio recording saved")
+                else:
+                    start(preferences(devices()))
+                    print("Audio recording started")
             elif len(args) == 5 and args[0] == "--device":
                 device_action(*args[1:])
             else:
-                raise ValueError("Usage: audio-recorder --json|--status|--start JSON|--stop|--open|--device input|output NAME volume|mute VALUE")
+                raise ValueError("Usage: audio-recorder --json|--status|--configure JSON|--start JSON|--stop|--toggle|--open|--device input|output NAME volume|mute VALUE")
 
 
 if __name__ == "__main__":

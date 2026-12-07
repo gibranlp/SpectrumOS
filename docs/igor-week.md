@@ -1,5 +1,11 @@
 # Igor of the Week
 
+Toast Igor won the poll for week #5, **December 7–13, 2026**. SpectrumOS package
+**0.3.7-5** adds him permanently to the free wardrobe. The weekly marker
+`2026-W50-toast` selects him once per user using their local date. The window
+ends December 14, and later manual selections are preserved. Igor's visit
+setting is independent of the wardrobe.
+
 No new weekly outfit is scheduled for November 30–December 6, 2026. All eight
 previously released free looks remain available permanently in Igor 0.3.7.
 The existing Pirate activation window ends November 30; saved choices remain.

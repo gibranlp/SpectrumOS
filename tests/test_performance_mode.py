@@ -135,7 +135,7 @@ class PerformanceModeTests(unittest.TestCase):
             self.assertEqual(self.module.toggle(), 0)
             set_mode.assert_called_once_with("power-saver", "power-profiles-daemon")
 
-    def test_game_exit_returns_to_balanced_from_saved_power_saver(self):
+    def test_game_exit_restores_saved_power_saver(self):
         self.module._write_count(1)
         self.module.PRE_GAME_FILE.write_text("power-saver")
         with mock.patch.object(self.module, "backend", return_value="tuned"), \
@@ -143,7 +143,35 @@ class PerformanceModeTests(unittest.TestCase):
              mock.patch.object(self.module, "set_mode", return_value=True) as set_mode, \
              mock.patch.object(self.module, "notify"):
             self.module.game_end()
-            set_mode.assert_called_once_with("balanced", "tuned")
+            set_mode.assert_called_once_with("power-saver", "tuned")
+
+    def test_power_override_can_be_disabled_and_reenabled_with_live_requests(self):
+        mode = "power-saver"
+        def set_mode(new_mode, backend):
+            nonlocal mode
+            mode = new_mode
+            return True
+
+        with mock.patch.object(self.module, "gaming_power_enabled", return_value=True) as enabled, \
+             mock.patch.object(self.module, "backend", return_value="tuned"), \
+             mock.patch.object(self.module, "current_mode", side_effect=lambda backend: mode), \
+             mock.patch.object(self.module, "set_mode", side_effect=set_mode), \
+             mock.patch.object(self.module, "notify"):
+            self.assertEqual(self.module.game_start(), 0)
+            self.assertEqual(mode, "performance")
+            enabled.return_value = False
+            self.assertEqual(self.module.game_start("session"), 0)
+            self.assertEqual(mode, "power-saver")
+            self.assertEqual(self.module.game_requests(), {"gamemode", "session"})
+            self.assertFalse(self.module.PRE_GAME_FILE.exists())
+            mode = "balanced"
+            enabled.return_value = True
+            self.assertEqual(self.module.update_game_requests(self.module.game_requests()), 0)
+            self.assertEqual(mode, "performance")
+            self.assertEqual(self.module.game_end("session"), 0)
+            self.assertEqual(mode, "performance")
+            self.assertEqual(self.module.game_end(), 0)
+            self.assertEqual(mode, "balanced")
 
     def test_toggle_fails_cleanly_without_a_backend(self):
         with mock.patch.object(self.module, "backend", return_value="none"):
@@ -251,7 +279,7 @@ class PerformanceModeTests(unittest.TestCase):
         self.assertEqual(set_calls, [])
         self.assertEqual(notified, [])
 
-    def test_game_end_defaults_to_balanced_when_nothing_was_remembered(self):
+    def test_game_end_without_saved_profile_does_not_change_it(self):
         set_calls = []
         with mock.patch.object(self.module, "backend", return_value="tuned"), \
              mock.patch.object(self.module, "current_mode", return_value="performance"), \
@@ -259,7 +287,7 @@ class PerformanceModeTests(unittest.TestCase):
              mock.patch.object(self.module, "notify"):
             self.module._write_count(1)
             self.module.game_end()
-        self.assertEqual(set_calls, ["balanced"])
+        self.assertEqual(set_calls, [])
 
     def test_gaming_without_performance_capability_keeps_supported_mode(self):
         for backend, modes in [('power-profiles-daemon', ['balanced', 'power-saver']), ('none', [])]:
@@ -282,7 +310,7 @@ class PerformanceModeTests(unittest.TestCase):
             self.module.game_end()
             self.assertEqual(self.module._read_count(), 0)
 
-    def test_stale_legacy_count_returns_to_balanced(self):
+    def test_stale_legacy_count_restores_saved_power_saver(self):
         self.module._write_count(5)
         self.module.PRE_GAME_FILE.write_text("power-saver")
         with mock.patch.object(self.module, "backend", return_value="tuned"), \
@@ -290,7 +318,7 @@ class PerformanceModeTests(unittest.TestCase):
              mock.patch.object(self.module, "set_mode", return_value=True) as change, \
              mock.patch.object(self.module, "notify"):
             self.assertEqual(self.module.update_game_requests(set()), 0)
-            change.assert_called_once_with("balanced", "tuned")
+            change.assert_called_once_with("power-saver", "tuned")
             self.assertEqual(self.module._read_count(), 0)
 
     def test_failed_power_change_retains_request_for_retry(self):

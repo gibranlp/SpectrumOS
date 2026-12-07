@@ -4,18 +4,21 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
+import "ShellPalette.js" as ShellPalette
 
 PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "spectrum-widget-wallpaperbrowser"
     id: browser
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(browser.theme.colors, "wallpapers")
     readonly property rect panelGeometry: Qt.rect(strip.x, strip.y, strip.width, strip.height)
     property var catalog: ({ wallpapers: [] })
     property string barPosition: "top"
     property int leftInset: theme.barLeftInset
     readonly property int thumbnailWidth: 230
     readonly property int thumbnailSpacing: 8
+    readonly property int selectionDuration: 240
     readonly property real randomButtonWidth: Math.max(48, Math.ceil(randomMetrics.height) + 24)
     readonly property real desiredStripWidth: {
         const count = (catalog.wallpapers || []).length;
@@ -45,6 +48,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     property bool expanded: false
+    onExpandedChanged: if (!expanded) selectionApply.stop()
     visible: motion.active
     WlrLayershell.keyboardFocus: panelFocus.mode
     ShellFocus { id: panelFocus; window: browser; enabled: expanded }
@@ -52,15 +56,24 @@ PanelWindow {
     function moveSelection(offset): void {
         if (!galleryContent.item || galleryContent.item.gallery.count === 0)
             return;
-        galleryContent.item.gallery.currentIndex = Math.max(0, Math.min(galleryContent.item.gallery.count - 1, galleryContent.item.gallery.currentIndex + offset));
-        galleryContent.item.gallery.positionViewAtIndex(galleryContent.item.gallery.currentIndex, ListView.Contain);
+        const gallery = galleryContent.item.gallery;
+        gallery.selectIndex(Math.max(0, Math.min(gallery.count - 1, gallery.currentIndex + offset)));
     }
 
     function applySelection(): void {
         if (!galleryContent.item) return;
         const item = (catalog.wallpapers || [])[galleryContent.item.gallery.currentIndex];
-        if (item)
+        if (item) {
+            selectionApply.stop();
             applyWallpaper(item.token);
+        }
+    }
+
+    Timer {
+        id: selectionApply
+        property string token
+        interval: browser.selectionDuration
+        onTriggered: browser.applyWallpaper(token)
     }
 
     function open(): void {
@@ -68,7 +81,7 @@ PanelWindow {
         expanded = true;
         const index = (catalog.wallpapers || []).findIndex(item => item.current);
         galleryContent.item.gallery.currentIndex = index >= 0 ? index : 0;
-        Qt.callLater(() => galleryContent.item.gallery.positionViewAtIndex(galleryContent.item.gallery.currentIndex, ListView.Center));
+        Qt.callLater(() => galleryContent.item?.gallery.centerSelection());
     }
 
     Rectangle {
@@ -107,7 +120,7 @@ PanelWindow {
         undockedWidth: browser.desiredStripWidth
         undockedHeight: Math.max(166, Math.ceil(randomMetrics.width) + 48)
         undockedX: (parent.width - width + browser.leftInset) / 2
-        undockedY: parent.height - height - (browser.theme.gamingActive ? 0 : 8)
+        undockedY: parent.height - height - ((browser.theme.gamingDesktopHidden ?? browser.theme.gamingActive) ? 0 : 8)
         radius: 32
         color: browser.theme.colors.surface
 
@@ -134,13 +147,24 @@ PanelWindow {
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
                     model: browser.catalog.wallpapers || []
+
+                    function centerSelection(): void {
+                        if (currentIndex >= 0)
+                            positionViewAtIndex(currentIndex, ListView.Center);
+                    }
+
+                    function selectIndex(index: int): void {
+                        currentIndex = index;
+                        centerSelection();
+                    }
+
                     delegate: Rectangle {
+                        id: thumbnail
                         required property var modelData
                         required property int index
                         readonly property bool selected: index === thumbnailList.currentIndex
                         width: browser.thumbnailWidth
                         height: thumbnailList.height
-                        radius: 11
                         clip: true
                         color: browser.theme.colors.background
 
@@ -153,18 +177,82 @@ PanelWindow {
                             asynchronous: true
                             cache: true
                         }
-                        Rectangle {
+                        Canvas {
+                            objectName: "wallpaper-selection-shape"
                             anchors.fill: parent
-                            radius: parent.radius
-                            color: browser.theme.colors.accent
-                            opacity: parent.selected ? 0.35 : parent.modelData.current ? 0.15 : 0
+                            property real selection: thumbnail.selected ? 1 : 0
+                            readonly property color surfaceColor: browser.theme.colors.surface
+                            readonly property color accentColor: browser.featureAccent
+                            Behavior on selection {
+                                enabled: browser.theme.animationsEnabled !== false
+                                NumberAnimation { duration: browser.selectionDuration; easing.type: Easing.InOutCubic }
+                            }
+                            onSelectionChanged: requestPaint()
+                            onSurfaceColorChanged: requestPaint()
+                            onAccentColorChanged: requestPaint()
+                            onWidthChanged: requestPaint()
+                            onHeightChanged: requestPaint()
+
+                            onPaint: {
+                                const ctx = getContext("2d");
+                                const inset = 1 + selection * 4;
+                                if (width <= 2 * inset || height <= 2 * inset) return;
+                                const right = width - inset;
+                                const bottom = height - inset;
+                                const limit = Math.min(width, height) / 2 - inset;
+                                const broad = Math.min(11 + selection * 25, limit);
+                                const narrow = Math.min(11 + selection * 7, limit);
+
+                                // Cubre las esquinas con el fondo de la galería sin cambiar el tamaño ni el recorte de la miniatura.
+                                ctx.reset();
+                                ctx.clearRect(0, 0, width, height);
+                                ctx.fillStyle = surfaceColor;
+                                ctx.fillRect(0, 0, width, height);
+                                ctx.beginPath();
+                                ctx.moveTo(inset + broad, inset);
+                                ctx.lineTo(right - narrow, inset);
+                                ctx.quadraticCurveTo(right, inset, right, inset + narrow);
+                                ctx.lineTo(right, bottom - broad);
+                                ctx.quadraticCurveTo(right, bottom, right - broad, bottom);
+                                ctx.lineTo(inset + narrow, bottom);
+                                ctx.quadraticCurveTo(inset, bottom, inset, bottom - narrow);
+                                ctx.lineTo(inset, inset + broad);
+                                ctx.quadraticCurveTo(inset, inset, inset + broad, inset);
+                                ctx.closePath();
+                                // Abre el contorno en la capa pintada para mostrar la foto sin teñirla.
+                                ctx.globalCompositeOperation = "destination-out";
+                                ctx.fill();
+                                ctx.globalCompositeOperation = "source-over";
+                                if (selection > 0) {
+                                    ctx.strokeStyle = accentColor;
+                                    ctx.globalAlpha = selection;
+                                    ctx.lineWidth = 2;
+                                    ctx.stroke();
+                                }
+                            }
+                        }
+                        Rectangle {
+                            anchors { right: parent.right; top: parent.top; margins: 14 }
+                            visible: thumbnail.modelData.current
+                            width: 9
+                            height: width
+                            radius: width / 2
+                            color: browser.featureAccent
+                            border.color: browser.theme.colors.surface
+                            border.width: 1
                         }
                         KeyboardAction {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             onActivated: {
-                                thumbnailList.currentIndex = index;
-                                browser.applyWallpaper(modelData.token);
+                                const animate = !thumbnail.selected && browser.theme.animationsEnabled !== false;
+                                thumbnailList.selectIndex(index);
+                                if (animate || selectionApply.running) {
+                                    selectionApply.token = modelData.token;
+                                    selectionApply.restart();
+                                } else {
+                                    browser.applyWallpaper(modelData.token);
+                                }
                             }
                         }
                     }
@@ -196,7 +284,7 @@ PanelWindow {
                     Layout.preferredWidth: browser.randomButtonWidth
                     Layout.fillHeight: true
                     radius: 11
-                    color: browser.theme.colors.accent
+                    color: browser.featureAccent
                     Text {
                         id: randomLabel
                         objectName: "wallpaper-random-label"

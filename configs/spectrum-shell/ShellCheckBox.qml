@@ -20,7 +20,7 @@ AbstractButton {
     Accessible.checked: checked
     onClicked: changeRequested(!value)
     background: Rectangle {
-        radius: 8; color: box.theme.colors.surface_alt
+        radius: 10; color: box.theme.colors.surface_alt
         border.width: box.activeFocus || box.hovered ? 1 : 0
         border.color: box.theme.colors.accent
         opacity: box.enabled ? 1 : 0.5

@@ -1,6 +1,7 @@
 //@ pragma UseQApplication
 import QtQuick
 import QtQuick.Layouts
+import QtCore
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
@@ -10,6 +11,8 @@ import Quickshell.Services.UPower
 import Quickshell.Services.Notifications
 import "NotificationStyle.js" as NotificationStyle
 import "NotificationSound.js" as NotificationAudioPolicy
+import "NotificationPlacement.js" as NotificationPlacement
+import "ShellPalette.js" as ShellPalette
 import Quickshell.Wayland
 import Spectrum.I18n 1.0
 
@@ -23,7 +26,11 @@ ShellRoot {
     readonly property bool liveSession: Quickshell.env("SPECTRUM_LIVE_SESSION") === "1"
     readonly property bool leanMode: Quickshell.env("SPECTRUM_LEAN_MODE") === "1"
     readonly property string backendDir: Quickshell.env("SPECTRUM_SHELL_BACKEND_DIR") || "/usr/lib/spectrumos"
-    property var colors: ({ background: "#15131a", surface: "#232029", surface_alt: "#2e2c34", foreground: "#eff3fa", muted: "#a6afbe", accent: "#b293e6" })
+    property var colors: ShellPalette.withFeatureAccents({
+        background: "#15131a", surface: "#232029", surface_alt: "#2e2c34",
+        foreground: "#eff3fa", muted: "#a6afbe", accent: "#b293e6", accent_alt: "#d0a395",
+        success: "#78dba9", warning: "#f2c66d", error: "#ff8c9a"
+    })
     property var brightness: ({ devices: [], error: qsTranslate("Spectrum", "Checking display brightness…") })
     readonly property bool brightnessBusy: brightnessActionProcess.running
     property bool brightnessRefreshPending: false
@@ -137,6 +144,12 @@ ShellRoot {
     property string pendingPassword: ""
     property alias toastNotifications: toastModel
     ListModel { id: toastModel }
+    GamingHydration {
+        id: gamingHydration
+        toastModel: shell.toastNotifications
+        gaming: shell.gamingActive && shell.gamingOptions.hydration !== false
+        paused: shell.doNotDisturb || breakReminders.inputBlocked || screensaver.active
+    }
 
     function removeToast(toastId): void {
         for (let index = 0; index < toastModel.count; index++) {
@@ -177,13 +190,27 @@ ShellRoot {
 
     IgorBridge {
         id: igorRoutine
-        visitsEnabled: shell.igorEnabled && !shell.gamingActive && !screensaver.active
+        visitsEnabled: shell.igorEnabled && !screensaver.active
+            && (!shell.gamingActive || (gamingSupported && !shell.leanMode && shell.gamingOptions.igor !== false))
         available: monitorNames.length > 0
-        monitorNames: bars.instances.map(bar => bar.modelData.name)
+        monitorNames: {
+            const target = gaming ? shell.barForGamingIgor() : null;
+            return target ? [target.modelData.name] : bars.instances.map(bar => bar.modelData.name);
+        }
         blockedMonitors: bars.instances.filter(bar => bar.igorSuppressed).map(bar => bar.modelData.name)
-        suppressed: monitorNames.length === blockedMonitors.length
-        playing: shell.igorMeetingPreview || meetingState.active || shell.media.playing === true
-        meeting: shell.igorMeetingPreview || meetingState.active
+        suppressed: monitorNames.every(name => blockedMonitors.includes(name))
+        gaming: shell.gamingActive && !shell.leanMode && shell.gamingOptions.igor !== false
+        onMonitorNamesChanged: {
+            if (gaming)
+                Qt.callLater(relocateGamingVisit);
+        }
+        function relocateGamingVisit(): void {
+            const target = monitorNames.length === 1 ? monitorNames[0] : "";
+            if (gamingActive && target && selectedMonitor && selectedMonitor !== target && !blockedMonitors.includes(target))
+                appear("bottom", target);
+        }
+        playing: !shell.gamingActive && (shell.igorMeetingPreview || meetingState.active || shell.media.playing === true)
+        meeting: !shell.gamingActive && (shell.igorMeetingPreview || meetingState.active)
         mediaKind: shell.media.kind || "unknown"
         celebrationsAllowed: !shell.gamingActive && !shell.recording.active && !shell.audioRecording.active && !screensaver.active
     }
@@ -201,13 +228,17 @@ ShellRoot {
     property bool gamingRequested: false
     readonly property bool gamingActive: gamingRequested || gamingStatus.automatic === true
     property var gamingStatus: ({ active: false, error: "" })
-    readonly property bool animationsEnabled: !gamingActive && !leanMode
+    property var gamingOptions: ({})
+    readonly property bool gamingOptionsBusy: layoutActionProcess.running
+    readonly property bool gamingDesktopHidden: gamingActive && gamingOptions.desktop !== false
+    readonly property bool gamingSoundsMuted: gamingActive && gamingOptions.sounds !== false
+    readonly property bool animationsEnabled: !(gamingActive && gamingOptions.animations !== false) && !leanMode
     property string barProfile: "standard"
     property var barProfiles: ({})
-    readonly property bool barVisible: !shell.gamingActive && barProfile !== "minimal" && barProfile !== "gaming"
+    readonly property bool barVisible: !shell.gamingDesktopHidden && barProfile !== "minimal" && barProfile !== "gaming"
     readonly property int barLeftInset: barVisible && barPosition === "left" ? 52 : 0
-    readonly property int panelLeftInset: shell.gamingActive ? 0 : barVisible ? barLeftInset : 8
-    readonly property int panelTopInset: shell.gamingActive ? 0 : barVisible && barPosition === "top" ? 34 : 8
+    readonly property int panelLeftInset: shell.gamingDesktopHidden ? 0 : barVisible ? barLeftInset : 8
+    readonly property int panelTopInset: shell.gamingDesktopHidden ? 0 : barVisible && barPosition === "top" ? 34 : 8
     property var titleWindows: []
     property bool activeWindowRefreshPending: false
     property string currentDateTime: Qt.formatDateTime(new Date(), "ddd d MMM  HH:mm")
@@ -220,10 +251,10 @@ ShellRoot {
     property var waveSamples: []
     readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")
     readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")
-    readonly property bool statisticsVisible: bars.instances.some(bar => bar.barProfile === "detailed" || bar.dashboardOpen || bar.controlCenterOpen)
+    readonly property bool statisticsVisible: bars.instances.some(bar => (bar.barVisible && bar.barProfile === "detailed") || bar.dashboardOpen || bar.controlCenterOpen)
     readonly property bool controlsVisible: bars.instances.some(bar => bar.controlCenterOpen)
     readonly property bool waveformVisible: bars.instances.some(bar =>
-        (!shell.gamingActive && bar.widgetOpen && bar.widgetPage === "audio") || (shell.media.playing && bar.barProfile === "multimedia"))
+        !shell.gamingActive && ((bar.widgetOpen && bar.widgetPage === "audio") || (shell.media.playing && bar.barVisible && bar.barProfile === "multimedia")))
 
     NotificationServer {
         id: notificationServer
@@ -249,6 +280,7 @@ ShellRoot {
             if (job.action!=="drink_water") return;
             if (result.error) {
                 for(let i=0;i<toastModel.count;i++) if(toastModel.get(i).notificationId===job.notificationId) toastModel.setProperty(i,"body",toastModel.get(i).body+"\n"+result.error);
+                gamingHydration.showError(job.notificationId);
                 return;
             }
             const item=Array.from(notificationServer.trackedNotifications.values).find(item=>item.id===job.notificationId);
@@ -304,6 +336,15 @@ ShellRoot {
     QuestlineSound { id: questlineSounds; backendDir: shell.backendDir }
     NotificationSound { id: notificationSounds; backendDir: shell.backendDir }
 
+    Settings {
+        id: passwordGeneratorSettings
+        location: "file://" + (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/spectrumos/password-generator.ini"
+        property int passwordLength: 20
+        property bool useLetters: true
+        property bool useNumbers: true
+        property bool useSymbols: true
+    }
+
     function closeNotification(notification, reason): void {
         shell.removeNotificationToasts(notification.id);
         if (notification.transient) shell.notificationHistory = shell.notificationHistory.filter(item => item.notificationId !== notification.id);
@@ -324,11 +365,11 @@ ShellRoot {
         notification.tracked=true;
         if(notification.appName==="Spectrum Volume")return;
         if (firstReceipt) {
-            const sound = NotificationAudioPolicy.eventFor(notification, !notificationSounds.enabled || shell.doNotDisturb || shell.gamingActive);
+            const sound = NotificationAudioPolicy.eventFor(notification, !notificationSounds.enabled || shell.doNotDisturb || shell.gamingSoundsMuted);
             if (sound) notificationSounds.play(sound);
         }
         const kind=NotificationStyle.kind(notification);
-        if (notificationSounds.enabled && !shell.doNotDisturb && !shell.gamingActive && ["swarm", "hydration"].includes(kind) && !shell.notificationHistory.some(item => item.notificationId === notification.id))
+        if (notificationSounds.enabled && !shell.doNotDisturb && !shell.gamingSoundsMuted && ["swarm", "hydration"].includes(kind) && !shell.notificationHistory.some(item => item.notificationId === notification.id))
             questlineSounds.play(kind);
         const token=NotificationStyle.token(notification);
         const id=notification.id;
@@ -414,13 +455,17 @@ ShellRoot {
     }
 
     // El historial de foco se filtra por monitor y espacio antes de elegir el título de cada barra.
-    function windowForMonitor(monitor) {
+    function windowForMonitor(monitor, fullscreenOnly = false, gamePids = null) {
         if (!monitor || !monitor.activeWorkspace) return null;
         const special = monitor.lastIpcObject.specialWorkspace || {};
         const workspace = special.id ? special.id : monitor.activeWorkspace.id;
         const candidates = titleWindows.filter(window => window.monitor === monitor.id
             && window.mapped !== false && !window.hidden && window.workspace
+            && (!fullscreenOnly || (window.fullscreen & 2) !== 0)
+            && (!gamePids || gamePids.includes(window.pid))
             && (window.workspace.id === workspace || (!special.id && window.pinned)));
+        if (gamePids)
+            return candidates.sort(compareGamingWindows)[0] || null;
         candidates.sort((a, b) => {
             const first = a.focusHistoryID >= 0 ? a.focusHistoryID : Number.MAX_SAFE_INTEGER;
             const second = b.focusHistoryID >= 0 ? b.focusHistoryID : Number.MAX_SAFE_INTEGER;
@@ -434,6 +479,32 @@ ShellRoot {
         return bars.instances.find(instance => focused && instance.modelData.name === focused.name)
             || bars.instances.find(instance => instance.monitor && instance.monitor.focused)
             || bars.instances[0] || null;
+    }
+
+    function barForGamingIgor() {
+        const focused = focusedBar();
+        const gamePids = gamingStatus.windowPids || [];
+        if (gamePids.length) {
+            const candidates = bars.instances.map(bar => ({bar, window:windowForMonitor(bar.monitor, false, gamePids)}))
+                .filter(candidate => candidate.window);
+            candidates.sort((a, b) => compareGamingWindows(a.window, b.window));
+            if (candidates.length)
+                return candidates[0].bar;
+        }
+        if (focused && windowForMonitor(focused.monitor, true))
+            return focused;
+        const fullscreen = bars.instances.find(instance => windowForMonitor(instance.monitor, true));
+        const activeWindow = titleWindows.find(window => window.focusHistoryID === 0 && window.mapped !== false && !window.hidden);
+        return fullscreen || bars.instances.find(instance => activeWindow && instance.monitor?.id === activeWindow.monitor) || focused;
+    }
+
+    function compareGamingWindows(a, b): int {
+        const fullscreen = (b.fullscreen & 2) - (a.fullscreen & 2);
+        if (fullscreen)
+            return fullscreen;
+        const aSize = a.size || [0, 0];
+        const bSize = b.size || [0, 0];
+        return bSize[0] * bSize[1] - aSize[0] * aSize[1];
     }
 
     function openOnFocused(name): void {
@@ -477,12 +548,6 @@ ShellRoot {
 
     function setAudioVolume(kind, target, percent): void { actionError = ""; audioVolume.setVolume(kind, target, percent); }
     function setAudioBalance(kind, target, percent): void { actionError = ""; audioVolume.setBalance(kind, target, percent); }
-
-    function cyclePerformanceMode(): void {
-        const modes = performance.modes || ["power-saver", "balanced", "performance"];
-        if (modes.length)
-            setPerformanceMode(modes[(modes.indexOf(performance.mode) + 1) % modes.length]);
-    }
 
     function setPerformanceMode(mode): void {
         if (!performance.available || performancePending || performance.mode === mode)
@@ -576,7 +641,7 @@ ShellRoot {
             const parsed = JSON.parse(contents);
             if (!parsed.roles)
                 return false;
-            shell.colors = parsed.roles;
+            shell.colors = ShellPalette.withFeatureAccents(parsed.roles);
             return true;
         } catch (error) {
             console.warn("SpectrumShell palette:", error);
@@ -779,16 +844,30 @@ ShellRoot {
     FileView {
         path: shell.configHome + "/spectrumos/shell.json"
         watchChanges: true
-        onFileChanged: { reload(); if (!layoutProcess.running) layoutProcess.running = true; }
+        onFileChanged: { reload(); layoutProcess.refresh(); }
     }
 
     Process {
         id: layoutProcess
         command: [shell.backend("spectrum-shell-layout"), "--json"]
         running: true
+        property bool refreshPending: false
+        function refresh(): void {
+            if (running)
+                refreshPending = true;
+            else
+                running = true;
+        }
+        onExited: {
+            if (refreshPending) {
+                refreshPending = false;
+                Qt.callLater(refresh);
+            }
+        }
         stdout: StdioCollector { onStreamFinished: {
             try {
                 const state = JSON.parse(text);
+                shell.gamingOptions = state.gaming_options || {};
                 shell.gamingRequested = state.gaming_enabled === true;
                 shell.barStyle = state.bar_style || "full";
                 shell.barPosition = ["top", "bottom", "left", "right"].includes(state.bar_position) ? state.bar_position : "left";
@@ -842,7 +921,7 @@ ShellRoot {
         function onRawEvent(event) {
             if (["activewindow", "activewindowv2", "windowtitle", "windowtitlev2", "openwindow", "closewindow",
                  "movewindow", "movewindowv2", "workspace", "workspacev2", "focusedmon", "focusedmonv2",
-                 "moveworkspace", "moveworkspacev2", "activespecial", "activespecialv2", "pin",
+                 "moveworkspace", "moveworkspacev2", "activespecial", "activespecialv2", "pin", "fullscreen",
                  "monitoradded", "monitoraddedv2", "monitorremoved", "monitorremovedv2", "configreloaded"].includes(event.name))
                 activeWindowRefresh.restart();
             if (["activespecial", "activespecialv2"].includes(event.name))
@@ -906,10 +985,7 @@ ShellRoot {
 
     Process {
         id: layoutActionProcess
-        onExited: {
-            if (!layoutProcess.running)
-                layoutProcess.running = true;
-        }
+        onExited: layoutProcess.refresh()
     }
 
     Process {
@@ -1183,10 +1259,30 @@ ShellRoot {
     }
 
     Timer {
-        interval: 5000
+        interval: 30000
         running: shell.controlsVisible
         repeat: true
         onTriggered: { if (!overviewProcess.running) overviewProcess.running = true; }
+    }
+
+    FileView {
+        path: shell.configHome + "/spectrumos/hyprland-controls.state"
+        preload: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: {
+            reload();
+            hyprlandControlsRefresh.restart();
+        }
+    }
+
+    Timer {
+        id: hyprlandControlsRefresh
+        interval: 100
+        onTriggered: {
+            if (overviewProcess.running) restart();
+            else overviewProcess.running = true;
+        }
     }
 
     Process {
@@ -1199,8 +1295,8 @@ ShellRoot {
     }
 
     Timer {
-        interval: 15000
-        running: shell.statisticsVisible && !shell.controlsVisible
+        interval: shell.controlsVisible ? 5000 : 15000
+        running: shell.statisticsVisible
         repeat: true
         triggeredOnStart: true
         onTriggered: { if (!telemetryProcess.running) telemetryProcess.running = true; }
@@ -1256,7 +1352,9 @@ ShellRoot {
         function toggleIgorWardrobe(): void { shell.openIgorWardrobe(); }
         function igorStatus(): string {
             return JSON.stringify({runtimeReady: igorRoutine.runtimeReady, runtimeVersion: igorRoutine.runtimeVersion, meeting: meetingState.active, playing: igorRoutine.playing,
-                mediaKind: igorRoutine.mediaKind, headphones: igorRoutine.musicPlaying, glasses: igorRoutine.watching});
+                mediaKind: igorRoutine.mediaKind, headphones: igorRoutine.musicPlaying, glasses: igorRoutine.watching,
+                gaming: igorRoutine.gamingActive, visiting: igorRoutine.visiting, monitor: igorRoutine.selectedMonitor,
+                targetMonitor: igorRoutine.gamingActive ? igorRoutine.monitorNames[0] || "" : ""});
         }
         function previewIgor(edge: string): bool {
             return igorRoutine.appear(edge);
@@ -1321,8 +1419,10 @@ ShellRoot {
         function toggleDashboard(): void { shell.openOnFocused("toggleDashboard"); }
         function calendarState(): string { return JSON.stringify(bars.instances.map(bar => bar.calendarState())); }
         function toggleScreenshot(): void { shell.openOnFocused("toggleScreenshot"); }
+        function screenshotAnnotations(): bool { return shell.focusedBar()?.screenshotAnnotations ?? false; }
         function toggleAudioRecorder(): void { shell.openOnFocused("toggleAudioRecorder"); }
         function toggleRecorder(): void { shell.openOnFocused("toggleRecorder"); }
+        function toggleScreenRecording(): void { shell.openOnFocused("toggleScreenRecording"); }
         function toggleFileSearch(): void { shell.openOnFocused("toggleLauncher"); }
         function toggleCalculator(): void { shell.openOnFocused("toggleCalculator"); }
         function togglePassword(): void { shell.openOnFocused("togglePassword"); }
@@ -1350,9 +1450,18 @@ ShellRoot {
             return JSON.stringify({phase: shell.focusState.phase, remaining: shell.focusState.remaining,
                 monitors: bars.instances.map(bar => bar.focusTimerState())});
         }
+        function timerState(): string {
+            return JSON.stringify({countdownRunning: simpleTimer.countdownRunning,
+                countdownMs: simpleTimer.countdownMs, stopwatchRunning: simpleTimer.stopwatchRunning,
+                stopwatchMs: simpleTimer.stopwatchMs, monitors: bars.instances.map(bar => bar.timerStatusState())});
+        }
         function toggleEmoji(): void { shell.openOnFocused("toggleEmoji"); }
         function toggleQuestline(): void { shell.openOnFocused("toggleQuestline"); }
         function openQuestlineNewTask(): void { shell.openOnFocused("openQuestlineNewTask"); }
+        function openTaskFromFile(path: string): void {
+            const target=shell.focusedBar();
+            if (target) target.openTaskFromFile(path);
+        }
         function openQuestlineNewScroll(): void { shell.openOnFocused("openQuestlineNewScroll"); }
         function toggleColorPicker(): void { shell.openOnFocused("toggleColorPicker"); }
         function toggleColorHistory(): void { shell.openOnFocused("toggleColorHistory"); }
@@ -1392,11 +1501,15 @@ ShellRoot {
         function stableUpdateState(): string { return JSON.stringify({checking: shell.checkingStableUpdates, status: shell.stableUpdates}); }
         function checkStableUpdates(): void { shell.checkStableUpdates(); }
         function updatesState(): string { return JSON.stringify(bars.instances.map(bar => ({monitor: bar.modelData.name, expanded: bar.updatesOpen}))); }
+        function gamingTrayState(): string {
+            return JSON.stringify(bars.instances.map(bar => bar.gamingTrayState()));
+        }
         function gamingState(): string {
             return JSON.stringify({
                 enabled: shell.gamingActive,
                 backend: shell.gamingStatus,
                 animationsEnabled: shell.animationsEnabled,
+                options: shell.gamingOptions,
                 monitors: bars.instances.map(bar => ({ name: bar.modelData.name, profile: bar.barProfile,
                     barVisible: bar.barVisible, leftInset: bar.panelLeftInset, topInset: bar.panelTopInset }))
             });
@@ -1457,11 +1570,11 @@ ShellRoot {
 
             property bool keyboardActive: false
             focusable: keyboardActive
-            readonly property string barProfile: shell.gamingActive ? "gaming" : shell.barProfiles[bar.modelData.name] || shell.barProfile
-            readonly property bool barVisible: !shell.gamingActive && barProfile !== "minimal" && barProfile !== "gaming"
+            readonly property string barProfile: shell.gamingDesktopHidden ? "gaming" : shell.barProfiles[bar.modelData.name] || shell.barProfile
+            readonly property bool barVisible: !shell.gamingDesktopHidden && barProfile !== "minimal" && barProfile !== "gaming"
             readonly property int barLeftInset: barVisible && shell.barPosition === "left" ? 52 : 0
-            readonly property int panelLeftInset: shell.gamingActive ? 0 : barVisible ? barLeftInset : 8
-            readonly property int panelTopInset: shell.gamingActive ? 0 : barVisible && shell.barPosition === "top" ? bar.implicitHeight : 8
+            readonly property int panelLeftInset: shell.gamingDesktopHidden ? 0 : barVisible ? barLeftInset : 8
+            readonly property int panelTopInset: shell.gamingDesktopHidden ? 0 : barVisible && shell.barPosition === "top" ? bar.implicitHeight : 8
             readonly property var monitor: Hyprland.monitors.values.find(item => item.name === bar.modelData.name) || null
             readonly property var titleWindow: shell.windowForMonitor(monitor)
             readonly property string activeWindowTitle: titleWindow ? titleWindow.title || "" : ""
@@ -1473,11 +1586,15 @@ ShellRoot {
             readonly property bool dashboardOpen: dashboard.expanded
             readonly property bool favoritesOpen: favoritesPanel.expanded
             readonly property bool appStoreOpen: appStorePanel.expanded
+            readonly property bool screenshotAnnotations: screenshotPanel.annotate
             readonly property bool controlCenterOpen: controlCenter.expanded
             function notificationState(): var {
                 return {name:modelData.name,monitorAvailable:!!monitor,monitorFocused:monitor ? monitor.focused : null,
                     popupVisible:notificationToast.visible,widgetOpen:barWidget.expanded,
-                    width:notificationToast.width,height:notificationToast.height,stackHeight:toastStack.height};
+                    width:notificationToast.toastWidth,height:toastViewport.height,stackHeight:toastStack.height,
+                    surfaceWidth:notificationToast.width,surfaceHeight:notificationToast.height,
+                    placement:notificationToast.placement,obstacles:notificationToast.obstacles,
+                    position:{top:notificationToast.toastTop,right:notificationToast.toastRight,bottom:notificationToast.toastBottom}};
             }
             ShellFrame {
                 id: shellFrame
@@ -1492,21 +1609,25 @@ ShellRoot {
                 id: focusCorner
                 screen: bar.modelData
                 anchors { top: true; left: shell.barPosition === "right"; right: shell.barPosition !== "right" }
-                implicitWidth: shellFrame.curveRadius + cornerContents.implicitWidth + shellFrame.thickness
-                implicitHeight: shellFrame.thickness + 34 + shellFrame.curveRadius
+                implicitWidth: shellFrame.curveRadius + cornerContents.implicitWidth + edgeInset
+                implicitHeight: edgeInset + 34 + shellFrame.curveRadius
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Overlay
                 WlrLayershell.namespace: "spectrum-focus-countdown"
                 color: "transparent"
                 focusable: false
-                visible: !shell.gamingActive && bar.barProfile !== "gaming"
+                readonly property int edgeInset: shell.gamingDesktopHidden ? 0 : shellFrame.thickness
+                readonly property bool hydrationVisible: gamingHydration.compact && !gamingHydration.paused
+                    && shell.focusedBar() === bar
+                readonly property bool auxiliaryStatusAllowed: !shell.gamingDesktopHidden && bar.barProfile !== "gaming"
+                visible: hydrationVisible || (cornerTimers.active && cornerTimers.cornerPlacement) || (auxiliaryStatusAllowed
                     && (["minimal", "multimedia"].includes(bar.barProfile) || ["left", "right"].includes(shell.barPosition))
                     && (cornerFocus.active || shell.recording.active || shell.audioRecording.active
-                        || (["minimal", "multimedia"].includes(bar.barProfile) && ukvmControl.active))
+                        || (["minimal", "multimedia"].includes(bar.barProfile) && ukvmControl.active)))
                 mask: Region { item: cornerContents }
                 ShellSurface {
-                    x: shell.barPosition === "right" ? shellFrame.thickness : shellFrame.curveRadius
-                    y: shellFrame.thickness
+                    x: shell.barPosition === "right" ? focusCorner.edgeInset : shellFrame.curveRadius
+                    y: focusCorner.edgeInset
                     width: cornerContents.implicitWidth
                     height: 34
                     radius: shellFrame.curveRadius
@@ -1521,8 +1642,20 @@ ShellRoot {
                         anchors.centerIn: parent
                         height: 34
                         spacing: 8
+                        TimerStatus {
+                            id: cornerTimers
+                            theme: shell
+                            controller: simpleTimer
+                            profile: bar.barProfile
+                            barPosition: shell.barPosition
+                            gaming: shell.gamingDesktopHidden
+                            widgetOpen: utilityPanel.expanded && utilityPanel.page === "timer"
+                            corner: true
+                            onOpenRequested: stopwatch => bar.showTimerMode(stopwatch)
+                        }
                         FocusCountdown {
                             id: cornerFocus
+                            visible: active && focusCorner.auxiliaryStatusAllowed
                             objectName: "corner-focus"
                             implicitHeight: 34
                             theme: shell
@@ -1531,6 +1664,8 @@ ShellRoot {
                         }
                         RecordingStatus {
                             id: cornerRecordingStatus
+                            visible: (screenRecording || audioRecording)
+                                && (focusCorner.auxiliaryStatusAllowed || focusCorner.hydrationVisible)
                             objectName: "corner-recording"
                             width: implicitWidth + 12
                             fontFamily: shell.fontFamily
@@ -1541,11 +1676,18 @@ ShellRoot {
                             onScreenRequested: bar.toggleRecorder()
                             onAudioRequested: bar.toggleAudioRecorder()
                         }
+                        HydrationStatus {
+                            id: cornerHydration
+                            objectName: "corner-hydration"
+                            visible: focusCorner.hydrationVisible
+                            busy: gamingHydration.busy
+                            onDrinkRequested: shell.invokeNotificationAction(gamingHydration.reminderId, "questline-drink")
+                        }
                         RemoteControlIndicator {
                             id: cornerRemoteControl
                             objectName: "corner-remote-control"
                             theme: shell
-                            active: ["minimal", "multimedia"].includes(bar.barProfile) && ukvmControl.active
+                            active: focusCorner.auxiliaryStatusAllowed && ["minimal", "multimedia"].includes(bar.barProfile) && ukvmControl.active
                             peerName: ukvmControl.peerName
                             animationsEnabled: shell.animationsEnabled && focusCorner.visible
                             onActivated: Quickshell.execDetached(["spectrum-ukvm"])
@@ -1555,12 +1697,27 @@ ShellRoot {
             }
 
             property bool calculatorKeyboardActive: true
+            GamingTray {
+                id: gamingTray
+                targetScreen: bar.modelData
+                theme: shell
+                trayItems: SystemTray.items
+                gaming: (shell.gamingDesktopHidden || bar.barProfile === "gaming") && !breakReminders.inputBlocked && !screensaver.active
+                topInset: focusCorner.visible && shell.barPosition !== "right" ? shellFrame.thickness + 34 : 0
+                hotspotRightInset: focusCorner.hydrationVisible && shell.barPosition !== "right" ? focusCorner.width : 0
+            }
+            function gamingTrayState(): var {
+                return {monitor: modelData.name, active: gamingTray.active, expanded: gamingTray.expanded,
+                    menuOpen: gamingTray.menuOpen, hovered: gamingTray.hovered, iconHovered: gamingTray.iconHovered,
+                    items: gamingTray.itemCount, topInset: gamingTray.topInset,
+                    width: gamingTray.shelfWidth, height: gamingTray.shelfHeight};
+            }
             readonly property bool updatesOpen: updatePanel.expanded
-            readonly property bool igorSuppressed: shell.gamingActive || shell.recording.active || shell.audioRecording.active || audioRecorderPanel.expanded || barWidget.expanded || controlCenter.expanded || favoritesPanel.expanded || appStorePanel.expanded || appLauncher.expanded || dashboard.expanded || screenshotPanel.expanded || recorderPanel.expanded || updatePanel.expanded || utilityPanel.expanded || calculatorPanel.expanded || notificationCenter.expanded || sessionRail.expanded || wallpaperBrowser.expanded || pickerPanel.visible || notificationToast.visible
+            readonly property bool igorSuppressed: shell.recording.active || shell.audioRecording.active || audioRecorderPanel.expanded || barWidget.expanded || controlCenter.expanded || favoritesPanel.expanded || appStorePanel.expanded || appLauncher.expanded || dashboard.expanded || screenshotPanel.expanded || recorderPanel.expanded || updatePanel.expanded || utilityPanel.expanded || calculatorPanel.expanded || notificationCenter.expanded || sessionRail.expanded || wallpaperBrowser.expanded || pickerPanel.visible || notificationToast.visible
 
             DesktopBranding {
                 targetScreen: bar.modelData
-                visible: shell.desktopLogoEnabled && !shell.gamingActive
+                visible: shell.desktopLogoEnabled && !shell.gamingDesktopHidden
                 corner: shell.desktopLogoCorner
                 leftInset: bar.barLeftInset
                 topInset: bar.barVisible && shell.barPosition === "top" ? bar.implicitHeight : 0
@@ -1639,10 +1796,12 @@ ShellRoot {
             }
 
             function showMediaChooser(): void {
-                if (barWidget.expanded && barWidget.page === "audio") return;
-                appLauncher.expanded = false;
-                closeSidePanels();
-                barWidget.open("audio");
+                if (!barWidget.expanded || barWidget.page !== "audio") {
+                    appLauncher.expanded = false;
+                    closeSidePanels();
+                    barWidget.open("audio");
+                }
+                barWidget.highlightMediaChoices();
             }
 
             function toggleBarWidget(page): void {
@@ -1764,6 +1923,15 @@ ShellRoot {
                         focus: cornerFocus.active, screenRecording: cornerRecordingStatus.screenRecording,
                         audioRecording: cornerRecordingStatus.audioRecording, remoteControl: cornerRemoteControl.visible}};
             }
+            function showTimerMode(stopwatch): void {
+                if (!utilityPanel.expanded || utilityPanel.page !== "timer") openUtility("timer");
+                utilityPanel.showTimerMode(stopwatch);
+            }
+            function timerStatusState(): var {
+                return {monitor: modelData.name, profile: barProfile, position: shell.barPosition,
+                    widgetOpen: utilityPanel.expanded && utilityPanel.page === "timer", stopwatchMode: utilityPanel.stopwatchMode,
+                    top: bar.visible && topTimers.visible, corner: focusCorner.visible && cornerTimers.visible};
+            }
 
             function openFocusTimer(): void {
                 if (!utilityPanel.expanded || utilityPanel.page !== "focus") openUtility("focus");
@@ -1783,6 +1951,10 @@ ShellRoot {
                 appLauncher.expanded = false;
                 wallpaperBrowser.expanded = false;
                 utilityPanel.openQuestlineNewTask();
+            }
+            function openTaskFromFile(path): void {
+                closeSidePanels(); appLauncher.expanded=false; wallpaperBrowser.expanded=false;
+                utilityPanel.openTaskFromFile(path);
             }
             function toggleColorPicker(): void {
                 closeSidePanels();
@@ -1838,6 +2010,10 @@ ShellRoot {
                 recorderPanel.expanded = opening;
                 if (opening && !recorderProcess.running)
                     recorderProcess.running = true;
+            }
+
+            function toggleScreenRecording(): void {
+                recorderPanel.beginCapture("--toggle");
             }
 
             function toggleAppStore(): void {
@@ -1968,7 +2144,12 @@ ShellRoot {
                 theme: shell
                 topInset: bar.panelTopInset
                 leftInset: bar.panelLeftInset
-                onCaptureRequested: mode => Quickshell.execDetached([shell.backend("panel"), "--screenshot-" + mode])
+                onCaptureRequested: mode => {
+                    const command = [shell.backend("panel"), "--screenshot-" + mode];
+                    if (["area", "monitor", "window", "full", "delay"].includes(mode))
+                        command.push("true");
+                    Quickshell.execDetached(command);
+                }
             }
 
             UpdatePanel {
@@ -2041,6 +2222,7 @@ ShellRoot {
                 panelLeftInset: bar.panelLeftInset
                 id: utilityPanel
                 questlineWorkspace: sharedQuestlineWorkspace
+                passwordPreferences: passwordGeneratorSettings
                 screen: bar.modelData
                 theme: shell
                 backendDir: shell.backendDir
@@ -2093,7 +2275,16 @@ ShellRoot {
                 theme: shell
                 barPosition: shell.barPosition
                 themeState: shell.themeState
+                igorAvailable: igorRoutine.runtimeReady && !!shell.igorWardrobe
+                onProfilePictureRequested: bar.openUtility("profile-picture")
+                onWallpapersRequested: bar.toggleWallpapers()
+                onIgorVisitsToggleRequested: shell.toggleIgor()
+                onIgorWardrobeRequested: bar.toggleBarWidget("igor")
                 onWidgetBounceSelected: enabled => shell.setWidgetBounce(enabled)
+                onGamingOptionSelected: (key, enabled) => {
+                    if (!layoutActionProcess.running)
+                        layoutActionProcess.exec([shell.backend("spectrum-shell-layout"), "set-gaming-option", key, enabled ? "on" : "off"]);
+                }
                 onBarPositionSelected: position => {
                     shell.setBarPosition(position);
                     controlCenter.expanded = false;
@@ -2170,36 +2361,83 @@ ShellRoot {
             PanelWindow {
                 id: notificationToast
                 screen: bar.modelData
-                anchors { top: true; bottom: true; right: true }
+                anchors { top: true; bottom: true; left: true; right: true }
+                readonly property int baseBottomInset: shell.barPosition === "bottom" && bar.barVisible ? bar.implicitHeight : 8
+                readonly property real toastWidth: Math.min(Math.max(300, shell.fontSize * 22) + 8 + rightBarInset, bar.modelData.width - 20)
+                readonly property var obstacles: {
+                    const windows = [barWidget, levelIndicator, controlCenter, favoritesPanel,
+                        appStorePanel, appLauncher, dashboard, screenshotPanel, recorderPanel,
+                        audioRecorderPanel, updatePanel, utilityPanel, calculatorPanel,
+                        notificationCenter, sessionRail, wallpaperBrowser, pickerPanel];
+                    const blocked = windows.filter(window => window.visible && window.screen === bar.modelData)
+                        .map(window => window.panelGeometry);
+                    if (shell.gamingActive && gamingHydration.reminderId >= 0 && gamingTray.expanded)
+                        blocked.push(Qt.rect(bar.modelData.width - gamingTray.shelfWidth, gamingTray.topInset,
+                            gamingTray.shelfWidth, gamingTray.shelfHeight));
+                    return blocked;
+                }
+                readonly property var placement: NotificationPlacement.place(bar.modelData.width,
+                    bar.modelData.height, toastWidth, bar.panelTopInset, baseBottomInset,
+                    obstacles, 2 * shellFrame.curveRadius + 8, 140 + 4 * shellFrame.curveRadius)
+                property real toastTop: placement.top
+                property real toastRight: placement.right
+                readonly property real toastBottom: Math.max(baseBottomInset, bar.modelData.height - placement.top - placement.height)
+                Behavior on toastTop {
+                    enabled: notificationToast.visible && shell.animationsEnabled !== false
+                    NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                }
+                Behavior on toastRight {
+                    enabled: notificationToast.visible && shell.animationsEnabled !== false
+                    NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                }
                 margins.top: bar.panelTopInset
-                margins.bottom: shell.barPosition === "bottom" && bar.barVisible ? bar.implicitHeight : 8
+                margins.bottom: baseBottomInset
                 readonly property int rightBarInset: shell.barPosition === "right" && bar.barVisible ? 52 : 0
                 margins.right: 0
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: shell.gamingActive && !breakReminders.inputBlocked ? WlrLayer.Overlay : WlrLayer.Top
                 WlrLayershell.namespace: "spectrum-widget-toasts"
                 focusable: false
-                implicitWidth: Math.min(Math.max(300, shell.fontSize * 22) + 8 + rightBarInset, bar.modelData.width - 20)
-                mask: Region { item: toastStack }
-                visible: shell.toastNotifications.count > 0 && shell.focusedBar() === bar && !shell.doNotDisturb
+                mask: Region { item: toastViewport }
+                visible: gamingHydration.toastCount > 0 && shell.focusedBar() === bar && !shell.doNotDisturb && placement.height > 0
                 color: "transparent"
+                Flickable {
+                    id: toastViewport
+                    x: notificationToast.width - width - notificationToast.toastRight
+                    y: notificationToast.toastTop - bar.panelTopInset
+                    width: notificationToast.toastWidth
+                    height: Math.max(0, Math.min(notificationToast.placement.height, contentHeight, notificationToast.height - y))
+                    clip: true
+                    contentWidth: width
+                    contentHeight: toastStack.height + 4 * shellFrame.curveRadius
+                    boundsBehavior: Flickable.StopAtBounds
+                    flickableDirection: Flickable.VerticalFlick
                 Column {
                     id: toastStack
-                    anchors { left: parent.left; leftMargin: 8; right: parent.right; rightMargin: notificationToast.rightBarInset; top: parent.top; topMargin: 2 * shellFrame.curveRadius; bottomMargin: 2 * shellFrame.curveRadius }
+                    x: 8
+                    y: 2 * shellFrame.curveRadius
+                    width: toastViewport.width - 8 - notificationToast.rightBarInset
                     spacing: 2 * shellFrame.curveRadius + 8
                     Repeater {
                         model: shell.toastNotifications
                         NotificationToast {
                             id: toastCard
+                            visible: !gamingHydration.compact || model.notificationId !== gamingHydration.compactId
+                            attachRight: notificationToast.placement.right === 0
                             required property var model
                             rightBarInset: notificationToast.rightBarInset
                             theme: shell
                             notification: model
                             presented: notificationToast.visible
                             revealed: !model.closing
-                            maximumHeight: Math.max(140, Math.min(520, (notificationToast.height - 4 * shellFrame.curveRadius - Math.max(0, shell.toastNotifications.count - 1) * (2 * shellFrame.curveRadius + 8)) / Math.max(1, shell.toastNotifications.count)))
+                            maximumHeight: Math.max(140, Math.min(520, (notificationToast.placement.height - 4 * shellFrame.curveRadius - Math.max(0, gamingHydration.toastCount - 1) * (2 * shellFrame.curveRadius + 8)) / Math.max(1, gamingHydration.toastCount)))
                             width: toastStack.width
                             onActivated: bar.toggleNotifications()
+                            onDismissRequested: {
+                                const notification = Array.from(notificationServer.trackedNotifications.values).find(item => item.id === model.notificationId);
+                                shell.removeNotificationToasts(model.notificationId);
+                                if (notification) notification.dismiss();
+                            }
                             onDismissed: shell.removeToast(model.toastId)
                             onActionInvoked:identifier=>shell.invokeNotificationAction(model.notificationId,identifier)
                             Timer {
@@ -2209,6 +2447,7 @@ ShellRoot {
                             }
                         }
                     }
+                }
                 }
             }
 
@@ -2319,7 +2558,7 @@ ShellRoot {
                                     anchors.centerIn: parent
                                     text: shell.workspaceGlyph(parent.modelData, parent.active ? qsTranslate("Spectrum", "active") : parent.occupied ? qsTranslate("Spectrum", "occupied") : qsTranslate("Spectrum", "empty"))
                                     color: parent.active ? shell.colors.background : parent.occupied ? shell.colors.foreground : shell.colors.muted
-                                    font { family: shell.fontFamily; pixelSize: shell.fontSize; bold: parent.active }
+                                    font { family: shell.fontFamily; pixelSize: shell.fontSize; bold: parent.active || parent.occupied }
                                 }
                                 KeyboardAction {
                                     anchors.fill: parent
@@ -2341,7 +2580,8 @@ ShellRoot {
                         windowIdentity: bar.activeWindowIdentity
                         fontFamily: shell.fontFamily
                         fontPixelSize: shell.fontSize
-                        textColor: shell.colors.muted
+                        bold: true
+                        textColor: shell.colors.foreground
                     }
 
                     Item { Layout.fillWidth: true }
@@ -2358,7 +2598,7 @@ ShellRoot {
                         Layout.minimumWidth: Layout.preferredWidth
                         Layout.maximumWidth: Layout.preferredWidth
                         text: detailedStats.text
-                        color: shell.colors.foreground
+                        color: shell.colors.accent
                         font: detailedStats.font
                     }
 
@@ -2368,6 +2608,16 @@ ShellRoot {
                         id: minimalStatusGroup
                         spacing: 8
                         HoverHandler { id: minimalStatusHover }
+                        TimerStatus {
+                            id: topTimers
+                            theme: shell
+                            controller: simpleTimer
+                            profile: bar.barProfile
+                            barPosition: shell.barPosition
+                            gaming: shell.gamingDesktopHidden
+                            widgetOpen: utilityPanel.expanded && utilityPanel.page === "timer"
+                            onOpenRequested: stopwatch => bar.showTimerMode(stopwatch)
+                        }
                         FocusCountdown {
                             id: topFocusCountdown
                             theme: shell
@@ -2395,7 +2645,7 @@ ShellRoot {
                             Text {
                                 text: shell.performance.available ? (shell.performance.mode === "performance" ? "󰓅" : shell.performance.mode === "power-saver" ? "󰌪" : "") : ""
                                 visible: bar.barProfile !== "standard" && shell.performance.available && (bar.barProfile !== "minimal" || minimalStatusHover.hovered)
-                                color: shell.performance.mode === "performance" ? shell.colors.accent : shell.colors.foreground
+                                color: ShellPalette.accent(shell.colors, shell.performance.mode === "performance" ? "warning" : "battery")
                                 font { family: shell.fontFamily; pixelSize: shell.fontSize + 1 }
                                 KeyboardAction { anchors.fill: parent; onActivated: bar.toggleBarWidget("battery") }
                             }
@@ -2403,7 +2653,7 @@ ShellRoot {
                             Text {
                                 text: shell.idle.active ? "󰅶" : "󰾪"
                                 visible: bar.barProfile !== "minimal" || minimalStatusHover.hovered
-                                color: shell.idle.active ? shell.colors.accent : shell.colors.foreground
+                                color: shell.idle.active ? ShellPalette.accent(shell.colors, "keep-awake") : shell.colors.muted
                                 font { family: shell.fontFamily; pixelSize: shell.fontSize + 1 }
                                 KeyboardAction { anchors.fill: parent; onActivated: shell.toggleKeepAwake() }
                             }
@@ -2411,23 +2661,23 @@ ShellRoot {
                             Text {
                                 visible: bar.barProfile !== "standard" && (bar.barProfile !== "minimal" || minimalStatusHover.hovered)
                                 text: bar.barProfile === "detailed" ? shell.currentDateTime.slice(-5) : "󰥔"
-                                color: shell.colors.foreground
-                                font { family: shell.fontFamily; pixelSize: shell.fontSize + 1 }
+                                color: ShellPalette.accent(shell.colors, "time")
+                                font { family: shell.fontFamily; pixelSize: shell.fontSize + 1; bold: true }
                                 KeyboardAction { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onActivated: bar.toggleBarWidget("time") }
                             }
 
                             Text {
                                 visible: bar.barProfile !== "minimal" || minimalStatusHover.hovered
                                 text: (shell.weather.icon || "󰖕") + ((bar.barProfile === "standard" || bar.barProfile === "detailed") && shell.weather.temperature !== "—" ? " " + shell.weather.temperature : "")
-                                color: shell.colors.foreground
-                                font { family: shell.fontFamily; pixelSize: shell.fontSize + 1 }
+                                color: ShellPalette.accent(shell.colors, "weather")
+                                font { family: shell.fontFamily; pixelSize: shell.fontSize + 1; bold: true }
                                 KeyboardAction { anchors.fill: parent; onActivated: bar.toggleBarWidget("weather") }
                             }
 
                             Text {
                                 visible: bar.barProfile !== "detailed" && (bar.barProfile !== "minimal" || minimalStatusHover.hovered)
                                 text: shell.network.connection_type === "ethernet" ? "󰈀" : shell.network.connection_type === "wifi" ? "󰖩" : "󰖪"
-                                color: shell.colors.foreground
+                                color: ShellPalette.accent(shell.colors, "wifi")
                                 font { family: shell.fontFamily; pixelSize: shell.fontSize + 1 }
                                 KeyboardAction { anchors.fill: parent; onActivated: bar.toggleBarWidget("wifi") }
                             }
@@ -2435,7 +2685,7 @@ ShellRoot {
                             Text {
                                 visible: bar.barProfile !== "detailed" && (bar.barProfile !== "minimal" || minimalStatusHover.hovered)
                                 text: "󰂯"
-                                color: shell.colors.foreground
+                                color: ShellPalette.accent(shell.colors, "bluetooth")
                                 font { family: shell.fontFamily; pixelSize: shell.fontSize + 1 }
                                 KeyboardAction { anchors.fill: parent; onActivated: bar.toggleBarWidget("bluetooth") }
                             }
@@ -2443,7 +2693,7 @@ ShellRoot {
                             Text {
                                 visible: !["standard", "detailed"].includes(bar.barProfile) && (bar.barProfile !== "minimal" || minimalStatusHover.hovered)
                                 text: "󰍹"
-                                color: shell.colors.foreground
+                                color: ShellPalette.accent(shell.colors, "displays")
                                 font { family: shell.fontFamily; pixelSize: shell.fontSize + 1 }
                                 KeyboardAction { anchors.fill: parent; onActivated: bar.toggleBarWidget("displays") }
                             }
@@ -2451,7 +2701,7 @@ ShellRoot {
                             Text {
                                 visible: !["standard", "detailed"].includes(bar.barProfile) && (bar.barProfile !== "minimal" || minimalStatusHover.hovered)
                                 text: "󰍽"
-                                color: barWidget.expanded && barWidget.page === "mouse" ? shell.colors.accent : shell.colors.foreground
+                                color: ShellPalette.accent(shell.colors, "mouse")
                                 font { family: shell.fontFamily; pixelSize: shell.fontSize + 1 }
                                 KeyboardAction { anchors.fill: parent; onActivated: bar.toggleBarWidget("mouse") }
                             }
@@ -2459,7 +2709,7 @@ ShellRoot {
                             Text {
                                 visible: !["standard", "detailed"].includes(bar.barProfile) && (bar.barProfile !== "minimal" || minimalStatusHover.hovered)
                                 text: qsTranslate("Spectrum", "Aa")
-                                color: barWidget.expanded && barWidget.page === "typography" ? shell.colors.accent : shell.colors.foreground
+                                color: ShellPalette.accent(shell.colors, "typography")
                                 font { family: shell.fontFamily; pixelSize: shell.fontSize; bold: true }
                                 KeyboardAction { anchors.fill: parent; onActivated: bar.toggleBarWidget("typography") }
                             }
@@ -2476,15 +2726,15 @@ ShellRoot {
                             Text {
                                 visible: !["standard", "detailed"].includes(bar.barProfile) && UPower.displayDevice.ready && UPower.displayDevice.isLaptopBattery && (bar.barProfile !== "minimal" || minimalStatusHover.hovered)
                                 text: "󰁹 " + Math.round(UPower.displayDevice.percentage * 100) + "%"
-                                color: shell.colors.foreground
-                                font { family: shell.fontFamily; pixelSize: shell.fontSize - 1 }
+                                color: ShellPalette.accent(shell.colors, "battery")
+                                font { family: shell.fontFamily; pixelSize: shell.fontSize - 1; bold: true }
                                 KeyboardAction { anchors.fill: parent; onActivated: bar.toggleBarWidget("battery") }
                             }
 
                             Text {
                                 visible: bar.barProfile !== "detailed" && (bar.barProfile !== "minimal" || minimalStatusHover.hovered)
                                 text: "󰂚"
-                                color: shell.colors.foreground
+                                color: ShellPalette.accent(shell.colors, "notifications")
                                 font { family: shell.fontFamily; pixelSize: shell.fontSize + 2 }
                                 KeyboardAction { anchors.fill: parent; onActivated: bar.toggleNotifications() }
                             }
@@ -2492,7 +2742,7 @@ ShellRoot {
                                 Text {
                                     visible: ["standard", "detailed", "multimedia"].includes(bar.barProfile)
                                     text: "󰇘"
-                                    color: shell.colors.foreground
+                                    color: ShellPalette.accent(shell.colors, "extras")
                                     font { family: shell.fontFamily; pixelSize: shell.fontSize + 3 }
                                     Accessible.name: qsTranslate("Spectrum", "More bar controls")
                                     KeyboardAction { anchors.fill: parent; onActivated: bar.toggleBarWidget("extras") }
@@ -2500,7 +2750,7 @@ ShellRoot {
                                 Text {
                                     visible: !["standard", "detailed", "minimal"].includes(bar.barProfile)
                                     text: "󰒡"
-                                    color: shell.colors.foreground
+                                    color: ShellPalette.accent(shell.colors, "spectrumdrop")
                                     font { family: shell.fontFamily; pixelSize: shell.fontSize + 1 }
                                     Accessible.name: "SpectrumDrop"
                                     KeyboardAction { anchors.fill: parent; onActivated: bar.toggleSpectrumDrop() }
@@ -2573,7 +2823,7 @@ ShellRoot {
                     horizontalAlignment: Text.AlignHCenter
                     visible: bar.barProfile !== "multimedia" && bar.barProfile !== "detailed"
                     text: shell.currentDateTime
-                    color: shell.colors.foreground
+                    color: shell.colors.accent
                     font { family: shell.fontFamily; pixelSize: shell.fontSize - 1; bold: true }
                     KeyboardAction { anchors.fill: parent; onActivated: bar.toggleDashboard() }
                 }
@@ -2589,7 +2839,7 @@ ShellRoot {
                     elide: Text.ElideRight
                     visible: false
                     text: qsTranslate("Spectrum", "CPU ") + shell.overview.load + qsTranslate("Spectrum", "   RAM ") + shell.overview.memory + (shell.overview.gpu ? qsTranslate("Spectrum", "   GPU ") + shell.overview.gpu : "") + (shell.overview.temperature ? "   " + shell.overview.temperature : "") + (shell.overview.fan ? "   " + shell.overview.fan : "") + (shell.overview.disk_usage ? "   " + shell.overview.disk_usage : "")
-                    color: shell.colors.foreground
+                    color: shell.colors.accent
                     font { family: shell.fontFamily; pixelSize: shell.fontSize - 1; bold: true }
                 }
 
@@ -2645,7 +2895,7 @@ ShellRoot {
                         bold: true
                         fontFamily: shell.fontFamily
                         fontPixelSize: shell.fontSize
-                        textColor: shell.colors.foreground
+                        textColor: ShellPalette.accent(shell.colors, "media")
                         KeyboardAction { anchors.fill: parent; onActivated: bar.toggleDashboard() }
                     }
                     ShellButton {

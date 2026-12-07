@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Hyprland
+import "ShellPalette.js" as ShellPalette
 
 Item {
     id: multimedia
@@ -12,8 +13,10 @@ Item {
     property real trailingStatusInset: 0
     readonly property real extent: vertical ? height : width
     readonly property real gap: 64
-    readonly property real mediaExtent: vertical ? Math.min(290, extent * 0.28) : Math.min(480, Math.max(190, extent - 2 * (Math.max(workspaces.width, icons.width) + 160)))
-    readonly property real edgeExtent: Math.max(80, Math.min(360,
+    readonly property real mediaExtent: vertical
+        ? Math.max(140, Math.min(326, extent * 0.31) - 2 * Math.max(0, clockText.implicitHeight - 26))
+        : Math.min(480, Math.max(190, extent - 2 * (Math.max(workspaces.width, icons.width) + 160)))
+    readonly property real edgeExtent: Math.max(vertical ? 64 : 80, Math.min(360,
         (vertical ? workspaceIsland.y : workspaceIsland.x) - 64,
         extent - (vertical ? iconIsland.y + iconIsland.height : iconIsland.x + iconIsland.width) - 64))
     readonly property var segments: islands.segments
@@ -55,6 +58,9 @@ Item {
     }
     MediaWaveform {
         id: visualStart
+        objectName: "multimedia-start-waveform"
+        edgeColor: ShellPalette.accent(multimedia.theme.colors, "displays")
+        centerColor: ShellPalette.accent(multimedia.theme.colors, "network")
         x: 0
         y: 0
         width: multimedia.vertical ? parent.width : multimedia.edgeExtent
@@ -66,6 +72,8 @@ Item {
     MediaWaveform {
         id: visualEnd
         objectName: "multimedia-end-waveform"
+        edgeColor: ShellPalette.accent(multimedia.theme.colors, "rose")
+        centerColor: ShellPalette.accent(multimedia.theme.colors, "weather")
         width: multimedia.vertical ? visualStart.width : Math.max(0, visualStart.width - multimedia.trailingStatusInset)
         height: visualStart.height
         x: multimedia.vertical ? 0 : parent.width - multimedia.edgeExtent
@@ -98,7 +106,7 @@ Item {
                         anchors.centerIn: parent
                         text: multimedia.theme.workspaceGlyph(parent.modelData, parent.selected ? "active" : multimedia.theme.workspaceOccupied(parent.modelData) ? "occupied" : "empty")
                         color: parent.selected ? multimedia.theme.colors.background : multimedia.theme.colors.foreground
-                        font { family: multimedia.theme.fontFamily; pixelSize: multimedia.theme.fontSize }
+                        font { family: multimedia.theme.fontFamily; pixelSize: multimedia.theme.fontSize; bold: true }
                     }
                     KeyboardAction { anchors.fill: parent; onActivated: Hyprland.dispatch("hl.dsp.focus({ workspace = " + parent.modelData + " })") }
                 }
@@ -124,7 +132,7 @@ Item {
                 spinning: multimedia.theme.media.playing && !!multimedia.theme.mediaPlayer && /(^|[. _-])stash($|[. _-])/i.test([multimedia.theme.mediaPlayer.identity, multimedia.theme.mediaPlayer.desktopEntry, multimedia.theme.mediaPlayer.dbusName].join(" "))
                 animationActive: multimedia.active && multimedia.theme.animationsEnabled
                 backgroundColor: multimedia.theme.colors.surface_alt
-                foregroundColor: multimedia.theme.colors.accent
+                foregroundColor: ShellPalette.accent(multimedia.theme.colors, "media")
                 KeyboardAction { anchors.fill: parent; onActivated: multimedia.chosen("dashboard") }
             }
             Item {
@@ -144,7 +152,7 @@ Item {
                     animationsEnabled: multimedia.active && multimedia.theme.animationsEnabled
                     fontFamily: multimedia.theme.fontFamily
                     fontPixelSize: multimedia.theme.fontSize
-                    textColor: multimedia.theme.colors.foreground
+                    textColor: ShellPalette.accent(multimedia.theme.colors, "media")
                 }
                 KeyboardAction { anchors.fill: parent; onActivated: multimedia.chosen("dashboard") }
             }
@@ -158,7 +166,7 @@ Item {
                     fontFamily: multimedia.theme.fontFamily
                     fontSize: multimedia.theme.fontSize - 1
                     backgroundColor: multimedia.theme.colors.surface_alt
-                    foregroundColor: multimedia.theme.colors.foreground
+                    foregroundColor: ShellPalette.accent(multimedia.theme.colors, modelData.action === "toggle" ? "media" : "displays")
                     onClicked: multimedia.mediaRequested(modelData.action)
                 }
             }
@@ -178,14 +186,15 @@ Item {
             Item {
                 objectName: "multimedia-clock"
                 width: clockText.implicitWidth
-                height: 26
+                height: multimedia.vertical ? clockText.implicitHeight : 26
                 Accessible.name: qsTranslate("Spectrum", "Time & region")
                 Text {
                     id: clockText
                     anchors.centerIn: parent
-                    text: multimedia.currentTime
-                    color: multimedia.theme.colors.foreground
-                    font { family: multimedia.theme.fontFamily; pixelSize: multimedia.vertical ? Math.max(9, multimedia.theme.fontSize - 3) : multimedia.theme.fontSize; bold: true }
+                    text: multimedia.vertical ? multimedia.currentTime.replace(":", "\n") : multimedia.currentTime
+                    horizontalAlignment: Text.AlignHCenter
+                    color: multimedia.theme.colors.accent
+                    font { family: multimedia.theme.fontFamily; pixelSize: multimedia.vertical ? multimedia.theme.fontSize + 6 : multimedia.theme.fontSize; bold: true }
                 }
                 KeyboardAction { anchors.fill: parent; onActivated: multimedia.chosen("time") }
             }
@@ -198,7 +207,8 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: ({"keep-awake":multimedia.theme.idle.active ? "󰅶" : "󰾪", weather:multimedia.theme.weather.icon || "󰖕", network:multimedia.theme.network.connection_type === "ethernet" ? "󰈀" : multimedia.theme.network.connection_type === "wifi" ? "󰖩" : "󰖪", audio:multimedia.theme.volumeMuted ? "󰖁" : "󰕾", extras:"󰇘"})[parent.modelData]
-                        color: parent.modelData === "keep-awake" && multimedia.theme.idle.active ? multimedia.theme.colors.accent : multimedia.theme.colors.foreground
+                        color: parent.modelData === "keep-awake" && !multimedia.theme.idle.active
+                            ? multimedia.theme.colors.muted : ShellPalette.accent(multimedia.theme.colors, parent.modelData)
                         font { family: multimedia.theme.fontFamily; pixelSize: multimedia.theme.fontSize + 2 }
                     }
                     KeyboardAction { anchors.fill: parent; onActivated: multimedia.chosen(parent.modelData) }

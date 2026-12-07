@@ -20,10 +20,15 @@ Item {
         for (let node = item.parent; node && node !== target; node = node.parent) {
             if (node.contentItem === undefined || node.contentY === undefined) continue;
             const point = item.mapToItem(node.contentItem, 0, 0);
-            if (point.y < node.contentY)
-                node.contentY = Math.max(0, point.y - 4);
-            else if (point.y + item.height > node.contentY + node.height)
-                node.contentY = Math.min(Math.max(0, node.contentHeight - node.height), point.y + item.height - node.height + 4);
+            const viewportBottom = node.contentY + node.height;
+            const itemBottom = point.y + item.height;
+            const visibleOversizedItem = item.height > node.height && point.y < viewportBottom && itemBottom > node.contentY;
+            if (!visibleOversizedItem) {
+                if (point.y < node.contentY)
+                    node.contentY = Math.max(0, point.y - 4);
+                else if (itemBottom > viewportBottom)
+                    node.contentY = Math.min(Math.max(0, node.contentHeight - node.height), itemBottom - node.height + 4);
+            }
             if (node.contentX !== undefined) {
                 if (point.x < node.contentX) node.contentX = Math.max(0, point.x - 4);
                 else if (point.x + item.width > node.contentX + node.width)

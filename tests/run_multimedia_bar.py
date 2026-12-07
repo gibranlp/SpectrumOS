@@ -10,7 +10,7 @@ root = Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory(prefix="sp-media-") as temporary:
     directory = Path(temporary)
     shutil.copytree(root / "configs/spectrum-shell", directory / "shell")
-    (directory / "Test.qml").write_text((root / "tests/qml/MultimediaBarTests.qml").read_text().replace('"../../configs/spectrum-shell"', '"shell"'))
+    (directory / "Test.qml").write_text((root / "tests/qml/MultimediaBarTests.qml").read_text().replace('"../../configs/spectrum-shell', '"shell'))
     runtime = directory / "runtime"
     runtime.mkdir(mode=0o700)
     result = subprocess.run(["qs", "--path", str(directory / "Test.qml"), "--no-color"],

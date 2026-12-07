@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
 import Quickshell.Services.SystemTray
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: extras
@@ -130,11 +131,7 @@ ColumnLayout {
         Keys.onReturnPressed: extras.openSelected()
         Keys.onEnterPressed: extras.openSelected()
         Keys.onEscapePressed: extras.handleEscape()
-        Controls.ScrollBar.vertical: Controls.ScrollBar {
-            policy: Controls.ScrollBar.AsNeeded
-            background: Rectangle { color: "transparent" }
-            contentItem: Rectangle { implicitWidth: 4; radius: 2; color: extras.theme.colors.muted; opacity: 0.6 }
-        }
+        Controls.ScrollBar.vertical: ThinScrollBar { thumbColor: extras.theme.colors.muted }
         delegate: Rectangle {
             id: actionRow
             required property var modelData
@@ -151,7 +148,7 @@ ColumnLayout {
                 spacing: 12
                 Text {
                     text: actionRow.modelData.icon
-                    color: extras.theme.colors.accent
+                    color: ShellPalette.accent(extras.theme.colors, actionRow.modelData.action)
                     font { family: extras.theme.fontFamily; pixelSize: extras.theme.fontSize + 4 }
                 }
                 Text {

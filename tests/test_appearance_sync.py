@@ -589,6 +589,48 @@ class AppearanceSyncTests(unittest.TestCase):
                 content = (module.CONFIG_HOME / tool / f"{tool}.conf").read_text(encoding="utf-8")
                 self.assertIn('general="Sans Serif,16,-1,5,50,0,0,0,0,0"', content)
 
+    def test_selected_family_reaches_gtk_qt_and_generic_defaults_on_every_change(self):
+        module = load_module()
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(module, "setting") as setting:
+            module.CONFIG_HOME = Path(directory) / "config"
+            module.CURRENT = Path(directory) / "current"
+            module.CURRENT.mkdir()
+            qt = module.CONFIG_HOME / "qt6ct/qt6ct.conf"
+            qt.parent.mkdir(parents=True)
+            qt.write_text('[Appearance]\nstyle=kvantum\n[Fonts]\ngeneral="Old Font,12,-1,5,75,1,0,0,0,0"\n')
+            for family in ("Courier Prime", "FiraCode Nerd Font"):
+                (module.CURRENT / "generation.json").write_text(json.dumps({"font_family": family}))
+                selected = module.font_family()
+                with mock.patch.object(module.Path, "home", return_value=Path(directory)):
+                    module.sync_gtk_font_size(16, selected)
+                module.sync_qt_font_size(16, selected)
+                module.sync_font_defaults(selected)
+                for version in ("3", "4"):
+                    module.ensure_gtk_settings(version, "Spectrum-test", "dark", selected, 16)
+                    parser = configparser.ConfigParser()
+                    parser.read(module.CONFIG_HOME / f"gtk-{version}.0/settings.ini")
+                    self.assertEqual(parser["Settings"]["gtk-font-name"], f"{family} 16")
+                setting.assert_any_call("org.gnome.desktop.interface", "font-name", f"{family} 16")
+                setting.assert_any_call("org.gnome.desktop.interface", "monospace-font-name", f"{family} 16")
+                setting.assert_any_call("org.gnome.desktop.wm.preferences", "titlebar-font", f"{family} Bold 16")
+                self.assertIn(f'general="{family},16,-1,5,75,1,0,0,0,0"', qt.read_text())
+                self.assertIn('style=kvantum', qt.read_text())
+                for tool in ("qt5ct", "qt6ct"):
+                    self.assertIn(f'fixed="{family},16,', (module.CONFIG_HOME / tool / f"{tool}.conf").read_text())
+                self.assertIn(f'font={family},16,', (module.CONFIG_HOME / "kdeglobals").read_text())
+                aliases = module.ET.parse(module.CONFIG_HOME / "fontconfig/conf.d/99-spectrumos-typography.conf")
+                for alias in aliases.findall("alias"):
+                    self.assertEqual(alias.findtext("prefer/family"), family)
+                gtk2 = (Path(directory) / ".gtkrc-2.0").read_text()
+                self.assertIn(f'gtk-font-name = "{family} 16"', gtk2)
+                self.assertEqual(gtk2.count("# SpectrumOS typography begin"), 1)
+
+    def test_missing_generation_does_not_replace_toolkit_families(self):
+        module = load_module()
+        with tempfile.TemporaryDirectory() as directory:
+            module.CURRENT = Path(directory)
+            self.assertIsNone(module.font_family())
+
 
 if __name__ == "__main__":
     unittest.main()

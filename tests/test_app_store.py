@@ -29,6 +29,69 @@ class AppStoreTests(unittest.TestCase):
     def setUp(self):
         self.backend = load('app-store-adapter')
         self.privileged = load('app-store-privileged')
+        cache = tempfile.TemporaryDirectory()
+        self.addCleanup(cache.cleanup)
+        environment = patch.dict(os.environ, XDG_CACHE_HOME=cache.name)
+        environment.start()
+        self.addCleanup(environment.stop)
+
+    def test_catalog_cache_skips_backends_until_revision_refresh_or_expiry(self):
+        result=dict(ok=True,results=[{'name':'fixture'}],warnings=[],backends={})
+        with patch.object(self.backend,'search_catalog',return_value=result) as search, \
+             patch.object(self.backend,'catalog_revision',return_value='a') as revision, \
+             patch.object(self.backend.time,'time',return_value=1000) as clock:
+            self.backend.search({'query':'fixture'})
+            self.assertTrue(self.backend.search({'query':'fixture'})['cached'])
+            self.assertEqual(search.call_count,1)
+            revision.return_value='b'
+            self.backend.search({'query':'fixture'})
+            self.assertEqual(search.call_count,2)
+            self.backend.search({'query':'fixture','refresh':True})
+            self.assertEqual(search.call_count,3)
+            clock.return_value=1601
+            self.backend.search({'query':'fixture'})
+            self.assertEqual(search.call_count,4)
+
+    def test_cache_write_failure_does_not_break_catalog_search(self):
+        result=dict(ok=True,results=[],warnings=[],backends={})
+        with patch.object(self.backend,'search_catalog',return_value=result), \
+             patch.object(self.backend,'atomic',side_effect=OSError('Read only cache')):
+            self.assertEqual(self.backend.search({}),result)
+
+    def test_removal_rejects_core_packages_and_uninstalled_targets(self):
+        for name in ('spectrum-desktop','hyprland','pacman','--root=bad','../bad'):
+            with self.assertRaises(ValueError):
+                self.backend.validate_target(dict(source='pacman',repository='installed',name=name,operation='remove'))
+            with self.assertRaises(ValueError):
+                self.privileged.execute(['terminal-remove',name])
+        with patch.object(self.backend,'installed_packages',return_value={}):
+            with self.assertRaisesRegex(ValueError,'no longer installed'):
+                self.backend.start(dict(source='pacman',repository='installed',name='fixture',operation='remove'))
+
+    def test_native_removal_creates_restore_point_and_keeps_dependency_checks(self):
+        with tempfile.TemporaryFile() as stream:
+            descriptor=os.dup(stream.fileno())
+            with patch.object(self.privileged.os,'geteuid',return_value=0), \
+                 patch.object(self.privileged.os,'open',return_value=descriptor), \
+                 patch.object(self.privileged.os,'fstat',return_value=Mock(st_uid=0)), \
+                 patch.object(self.privileged.subprocess,'run',return_value=subprocess.CompletedProcess([],0)) as run:
+                self.assertEqual(self.privileged.execute(['terminal-remove','fixture']),0)
+        commands=[call.args[0] for call in run.call_args_list]
+        self.assertEqual(commands[0],['/usr/lib/spectrumos/pre-upgrade-snapshot'])
+        self.assertEqual(commands[1],['/usr/bin/pacman','-R','--confirm','--color','never','--','fixture'])
+
+    def test_removal_verifies_result_and_never_reports_declined_removal_as_success(self):
+        for remains in (False,True):
+            with tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ,XDG_STATE_HOME=temporary+'/state',XDG_RUNTIME_DIR=temporary+'/runtime'):
+                target=dict(source='pacman',repository='installed',name='fixture',operation='remove')
+                path=self.backend.job_path('b'*32)
+                self.backend.atomic(path/'request.json',target)
+                job=self.backend.TerminalJob('b'*32)
+                with patch.object(job,'command',return_value=0) as run, \
+                     patch.object(self.backend,'installed_packages',return_value={'fixture':'1'} if remains else {}):
+                    job.execute()
+                self.assertEqual(job.state['phase'],'failed' if remains else 'complete')
+                self.assertEqual(run.call_args.args[0],['sudo','/usr/lib/spectrumos/app-store-privileged','terminal-remove','fixture'])
 
     def test_package_and_flatpak_identities_reject_options_and_paths(self):
         for name in ('--root=/tmp', '../fixture', 'pkg;touch /tmp/bad', 'a\nb', ''):

@@ -9,6 +9,9 @@ name=Path(sys.argv[0]).name
 root=Path(os.environ['SPECTRUM_QUESTLINE_TEST_DIR'])
 if name=='questline-adapter':
     print((root/'catalog.json').read_text())
+elif name=='questline-sync-control':
+    json.loads(sys.stdin.readline())
+    print(json.dumps({'ok':True,'status':{'available':False}}))
 elif name=='questline-action':
     payload=json.loads(sys.argv[1])
     time.sleep(0.12)

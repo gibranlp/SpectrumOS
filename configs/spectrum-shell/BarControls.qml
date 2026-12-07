@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "ShellPalette.js" as ShellPalette
 
 GridLayout {
     id: controls
@@ -59,15 +60,16 @@ GridLayout {
                 y: controls.vertical && entry.modelData === "weather" ? 0 : (parent.height - height) / 2
                 visible: !["audio", "battery-level"].includes(entry.modelData)
                 text: controls.icon(entry.modelData)
-                color: entry.modelData === "keep-awake" && controls.theme.idle.active ? controls.theme.colors.accent : controls.theme.colors.foreground
-                font { family: controls.theme.fontFamily; pixelSize: controls.theme.fontSize + (controls.vertical ? 3 : 1); bold: entry.modelData === "typography" }
+                color: entry.modelData === "keep-awake" && !controls.theme.idle.active
+                    ? controls.theme.colors.muted : ShellPalette.accent(controls.theme.colors, entry.modelData)
+                font { family: controls.theme.fontFamily; pixelSize: controls.theme.fontSize + (controls.vertical ? 3 : 1); bold: ["weather", "typography", "install"].includes(entry.modelData) }
             }
             Text {
                 anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
                 visible: controls.vertical && entry.modelData === "weather"
                 text: controls.theme.weather.temperature
-                color: controls.theme.colors.muted
-                font { family: controls.theme.fontFamily; pixelSize: Math.max(9, controls.theme.fontSize - 3) }
+                color: ShellPalette.accent(controls.theme.colors, "weather")
+                font { family: controls.theme.fontFamily; pixelSize: Math.max(9, controls.theme.fontSize - 3); bold: true }
             }
             VolumeIndicator {
                 id: volume
@@ -107,9 +109,10 @@ GridLayout {
         objectName: "bar-profile-clock"
         visible: controls.clockVisible
         Layout.alignment: controls.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
-        text: controls.currentTime
-        color: controls.theme.colors.foreground
-        font { family: controls.theme.fontFamily; pixelSize: controls.vertical ? Math.max(9, controls.theme.fontSize - 3) : controls.theme.fontSize; bold: true }
+        text: controls.vertical ? controls.currentTime.replace(":", "\n") : controls.currentTime
+        horizontalAlignment: Text.AlignHCenter
+        color: controls.theme.colors.accent
+        font { family: controls.theme.fontFamily; pixelSize: controls.vertical ? controls.theme.fontSize + 6 : controls.theme.fontSize; bold: true }
         Accessible.name: qsTranslate("Spectrum", "Time & region")
         KeyboardAction {
             anchors.fill: parent

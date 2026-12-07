@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls as Controls
 import Quickshell
 import Quickshell.Wayland
 
@@ -105,7 +104,8 @@ PanelWindow {
                     onClicked: panel.expanded = false
                 }
             }
-            Controls.ScrollView {
+            ThinScrollView {
+                thumbColor: panel.theme.colors.muted
                 id: scroll
                 Layout.fillWidth: true
                 Layout.fillHeight: true

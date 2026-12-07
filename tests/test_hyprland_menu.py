@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import os
 import subprocess
 import tempfile
@@ -199,6 +200,42 @@ class HyprlandMenuTests(unittest.TestCase):
         content = MENU.read_text(encoding="utf-8")
         self.assertIn('"border":"%s"', content)
         self.assertIn("animations:off|animations:smooth|animations:balanced|animations:heavy", content)
+
+    def test_shortcut_restores_previous_presets_and_leaves_other_settings(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            for name in ("hyprctl", "notify-send"):
+                command = folder / name
+                output = "printf '%s\\n' \"$*\"\n" if name == "notify-send" else ""
+                command.write_text("#!/bin/sh\n" + output + "exit 0\n", encoding="utf-8")
+                command.chmod(0o755)
+            environment = dict(os.environ, XDG_CONFIG_HOME=temporary, PATH=temporary + os.pathsep + os.environ["PATH"])
+
+            def run(*args):
+                return subprocess.check_output((str(MENU), *args), env=environment, text=True)
+
+            generated = folder / "spectrumos" / "hyprland-controls.lua"
+            for gaps, border in (("spacious", "thin"), ("none", "thick"), ("compact", "none")):
+                with self.subTest(gaps=gaps, border=border):
+                    self.assertIn("Hyprland updated", run("--set", "gaps", gaps))
+                    run("--set", "border", border)
+                    self.assertEqual(run("--toggle-gaps-borders"), "")
+                    state = json.loads(run("--json"))
+                    self.assertEqual((state["gaps"], state["border"]), ("none", "none"))
+                    lua = generated.read_text(encoding="utf-8")
+                    for setting in ("gaps_in", "gaps_out", "border_size"):
+                        self.assertIn(f"{setting} = 0,", lua)
+                    run("--set", "rounding", "square")
+                    self.assertEqual(run("--toggle-gaps-borders"), "")
+                    state = json.loads(run("--json"))
+                    self.assertEqual((state["gaps"], state["border"], state["rounding"]), (gaps, border, "square"))
+
+            run("--toggle-gaps-borders")
+            run("--set", "border", "thin")
+            run("--toggle-gaps-borders")
+            run("--toggle-gaps-borders")
+            state = json.loads(run("--json"))
+            self.assertEqual((state["gaps"], state["border"]), ("none", "thin"))
 
 
 if __name__ == "__main__":

@@ -56,6 +56,30 @@ class UserAvatarTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual(list(Path(directory).iterdir()), [])
 
+    def test_crop_updates_home_and_shared_avatar(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory) / 'home'
+            appearance = Path(directory) / 'appearance'
+            home.mkdir()
+            appearance.mkdir()
+            filename = pwd.getpwuid(os.getuid()).pw_name + '.png'
+            (appearance / filename).write_bytes(b'old shared photo')
+            photo = home / 'test photo.png'
+            subprocess.run(['magick', '-size', '800x400', 'xc:blue', str(photo)], check=True)
+            env = dict(os.environ, HOME=str(home), SPECTRUM_APPEARANCE_DIR=str(appearance))
+            result = subprocess.run([str(SCRIPT), '--crop', str(photo), '450', '100', '200'],
+                                    env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            picture = (home / filename).read_bytes()
+            self.assertTrue(picture.startswith(b'\x89PNG\r\n\x1a\n'))
+            self.assertEqual((appearance / filename).read_bytes(), picture)
+            self.assertEqual((appearance / filename).stat().st_mode & 0o777, 0o644)
+            failed = subprocess.run([str(SCRIPT), '--crop', str(home / 'missing.png'), '0', '0', '200'],
+                                    env=env, capture_output=True, text=True)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertEqual((home / filename).read_bytes(), picture)
+            self.assertEqual((appearance / filename).read_bytes(), picture)
+
     def test_full_and_lean_user_setup_generate_avatar_before_theme(self):
         for extra in ([], ['--lean']):
             result = subprocess.run(['bash', str(ROOT / 'install.sh'), '--phase', 'user,theme', '--target-user', pwd.getpwuid(os.getuid()).pw_name, *extra],

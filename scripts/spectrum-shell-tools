@@ -315,19 +315,25 @@ def add_color(value: str) -> int:
     if len(value) != 7 or not value.startswith("#") or any(character not in string.hexdigits for character in value[1:]):
         return 2
     value = value.upper()
-    colors = [value] + [color for color in color_history() if color != value]
+    return update_color_history(value)
+
+
+def update_color_history(value: str = "") -> int:
     path = color_history_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary_name = ""
-    try:
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, prefix=".colors-", delete=False) as temporary:
-            json.dump(colors[:COLOR_HISTORY_LIMIT], temporary)
-            temporary_name = temporary.name
-        os.replace(temporary_name, path)
-    finally:
-        if temporary_name and os.path.exists(temporary_name):
-            os.unlink(temporary_name)
-    print(json.dumps(colors[:5]))
+    with path.with_suffix(".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        colors = ([value] + [color for color in color_history() if color != value])[:COLOR_HISTORY_LIMIT] if value else []
+        temporary_name = ""
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, prefix=".colors-", delete=False) as temporary:
+                temporary_name = temporary.name
+                json.dump(colors, temporary)
+            os.replace(temporary_name, path)
+        finally:
+            if temporary_name and os.path.exists(temporary_name):
+                os.unlink(temporary_name)
+    print(json.dumps(colors))
     return 0
 
 
@@ -341,6 +347,8 @@ def main() -> int:
         return 0
     if len(sys.argv) == 3 and sys.argv[1] == "color-add":
         return add_color(sys.argv[2])
+    if len(sys.argv) == 2 and sys.argv[1] == "color-clear":
+        return update_color_history()
     if len(sys.argv) == 3 and sys.argv[1] == "emoji":
         return emoji_search(sys.argv[2])
     if len(sys.argv) == 3 and sys.argv[1] == "calculate-json":

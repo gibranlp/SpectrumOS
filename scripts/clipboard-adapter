@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
+import base64
 import contextlib
 import fcntl
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -12,8 +14,10 @@ import sys
 import time
 
 MAX_ITEM = 2 * 1024 * 1024
-MAX_TOTAL = 25 * 1024 * 1024
+MAX_IMAGE = 16 * 1024 * 1024
+MAX_TOTAL = 64 * 1024 * 1024
 MAX_ITEMS = 100
+IMAGE_TYPES = {"PNG": "image/png", "JPEG": "image/jpeg", "WEBP": "image/webp", "GIF": "image/gif", "BMP": "image/bmp"}
 
 
 def runtime():
@@ -48,6 +52,11 @@ def database(persistent=None):
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA secure_delete=ON")
     connection.execute("CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, mime TEXT, data BLOB, created REAL, pinned INTEGER DEFAULT 0)")
+    columns = {column["name"] for column in connection.execute("PRAGMA table_info(items)")}
+    with connection:
+        for name, definition in (("screenshot", "INTEGER NOT NULL DEFAULT 0"), ("thumbnail", "BLOB")):
+            if name not in columns:
+                connection.execute(f"ALTER TABLE items ADD COLUMN {name} {definition}")
     return connection
 
 
@@ -62,50 +71,86 @@ def trim(connection):
         connection.execute("DELETE FROM items WHERE id=?", (row[0],))
 
 
-def ingest(mime, data):
-    if not settings()["enabled"] or os.environ.get("CLIPBOARD_STATE", "data") != "data":
+def image_preview(data):
+    from PIL import Image
+
+    try:
+        with Image.open(io.BytesIO(data), formats=list(IMAGE_TYPES)) as image:
+            if image.width * image.height > 50_000_000:
+                return None, b""
+            mime = IMAGE_TYPES[image.format]
+            image.thumbnail((224, 144))
+            thumbnail = io.BytesIO()
+            image.convert("RGBA").quantize(colors=128).save(thumbnail, format="PNG")
+            return mime, thumbnail.getvalue()
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return None, b""
+
+
+def ingest(mime, data, screenshot=False):
+    if not settings()["enabled"] or (not screenshot and os.environ.get("CLIPBOARD_STATE", "data") != "data"):
         return
-    if not data or len(data) > MAX_ITEM:
+    if not data or len(data) > (MAX_IMAGE if mime != "text/plain" else MAX_ITEM):
         return
+    thumbnail = None
     if mime == "text/plain":
         try:
             data.decode("utf-8")
         except UnicodeError:
             return
-    elif mime != "image/png" or not data.startswith(b"\x89PNG\r\n\x1a\n"):
-        return
+    else:
+        mime, thumbnail = image_preview(data)
+        if not mime:
+            return
     digest = hashlib.sha256(mime.encode() + b"\0" + data).hexdigest()
     # La selección recuperada no cambia su fecha ni desplaza el historial.
     marker = runtime() / "recalled"
     try:
-        if marker.read_text() == digest and time.time() - marker.stat().st_mtime < 3:
+        if not screenshot and marker.read_text() == digest and time.time() - marker.stat().st_mtime < 3:
             return
     except FileNotFoundError:
         pass
     with contextlib.closing(database()) as connection, connection:
-        connection.execute("INSERT INTO items(id,mime,data,created) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET created=excluded.created", (digest, mime, data, time.time()))
+        connection.execute(
+            """INSERT INTO items(id,mime,data,created,screenshot,thumbnail) VALUES(?,?,?,?,?,?)
+               ON CONFLICT(id) DO UPDATE SET created=excluded.created,
+               screenshot=max(items.screenshot,excluded.screenshot), thumbnail=excluded.thumbnail""",
+            (digest, mime, data, time.time(), screenshot, thumbnail),
+        )
         trim(connection)
 
 
 def listing(query=""):
     result = []
-    with contextlib.closing(database()) as connection:
-        for row in connection.execute("SELECT * FROM items ORDER BY pinned DESC,created DESC"):
-            preview = row["data"].decode("utf-8", errors="replace")[:1000] if row["mime"] == "text/plain" else "PNG image"
-            if query.casefold() not in preview.casefold():
+    with contextlib.closing(database()) as connection, connection:
+        for row in connection.execute("""
+            SELECT id,mime,screenshot,thumbnail,pinned,length(data) AS bytes,
+                   CASE WHEN mime='text/plain' THEN substr(data,1,4000) END AS text
+            FROM items ORDER BY pinned DESC,created DESC
+        """).fetchall():
+            thumbnail = row["thumbnail"]
+            if row["text"] is not None:
+                preview = row["text"].decode("utf-8", errors="replace")[:1000]
+                searchable = preview
+            else:
+                preview = "Screenshot" if row["screenshot"] else "Image"
+                searchable = f'{preview} image {row["mime"].split("/")[-1]}'
+            if query.casefold() not in searchable.casefold():
                 continue
+            if row["text"] is None and thumbnail is None:
+                data = connection.execute("SELECT data FROM items WHERE id=?", (row["id"],)).fetchone()[0]
+                _, thumbnail = image_preview(data)
+                connection.execute("UPDATE items SET thumbnail=? WHERE id=?", (thumbnail, row["id"]))
             result.append(dict(id=row["id"], mime=row["mime"], preview=preview,
-                               bytes=len(row["data"]), pinned=bool(row["pinned"])))
+                               screenshot=bool(row["screenshot"]), thumbnail=base64.b64encode(thumbnail or b"").decode("ascii"),
+                               bytes=row["bytes"], pinned=bool(row["pinned"])))
     running = subprocess.run(["systemctl", "--user", "is-active", "--quiet", "spectrum-clipboard.service"], timeout=5).returncode == 0
     return dict(ok=True, settings=settings(), items=result, running=running)
 
 
 def watch():
-    if not settings()["persistent"]:
-        with contextlib.closing(database(False)) as connection, connection:
-            connection.execute("DELETE FROM items")
     children = [subprocess.Popen(["wl-paste", "--no-newline", "--type", mime, "--watch", str(Path(__file__).resolve()), "ingest", stored],
-                                stdout=subprocess.DEVNULL) for mime, stored in (("text", "text/plain"), ("image/png", "image/png"))]
+                                stdout=subprocess.DEVNULL) for mime, stored in (("text", "text/plain"), ("image", "image"))]
     def stop(*_):
         for child in children:
             child.terminate()
@@ -125,12 +170,6 @@ def watch():
 def operate():
     os.umask(0o077)
     action = sys.argv[1] if len(sys.argv) > 1 else "list"
-    if action == "watch":
-        watch()
-        return
-    if action == "ingest":
-        ingest(sys.argv[2], sys.stdin.buffer.read(MAX_ITEM + 1))
-        return
     request = json.loads(sys.argv[2]) if len(sys.argv) > 2 else {}
     if action == "settings":
         if not isinstance(request, dict) or set(request) - {"enabled", "persistent"} or any(type(v) is not bool for v in request.values()):
@@ -173,8 +212,21 @@ def operate():
 
 def main():
     os.umask(0o077)
-    if len(sys.argv) > 1 and sys.argv[1] == "watch":
+    action = sys.argv[1] if len(sys.argv) > 1 else "list"
+    if action == "watch":
         return watch()
+    capture = action == "capture-screenshot"
+    if capture or action == "ingest":
+        if not capture and os.environ.get("CLIPBOARD_STATE", "data") != "data":
+            return
+        mime = "image/png" if capture else sys.argv[2]
+        limit = MAX_ITEM if mime == "text/plain" else MAX_IMAGE
+        # Lee la selección antes de bloquear el historial: el dueño puede tardar en entregarla.
+        data = sys.stdin.buffer.read(limit + 1)
+        with (runtime() / "lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            ingest(mime, data, screenshot=capture)
+        return
     with (runtime() / "lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         operate()
@@ -184,7 +236,7 @@ if __name__ == "__main__":
     try:
         main()
     except (OSError, ValueError, sqlite3.Error, subprocess.SubprocessError) as error:
-        if len(sys.argv) > 1 and sys.argv[1] in ("ingest", "watch"):
+        if len(sys.argv) > 1 and sys.argv[1] in ("ingest", "watch", "capture-screenshot"):
             print("Clipboard history could not capture data.", file=sys.stderr)
         else:
             print(json.dumps(dict(ok=False, error=str(error))))

@@ -1,12 +1,13 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import Quickshell.Bluetooth
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: content
     signal settingsRequested()
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(content.theme.colors, "bluetooth")
     property bool active: false
     property var adapter: Bluetooth.defaultAdapter
     property var forgetTarget: null
@@ -37,7 +38,7 @@ ColumnLayout {
             enabled: content.adapter !== null && !content.changingPower && content.adapter.state !== BluetoothAdapterState.Blocked
             fontFamily: content.theme.fontFamily
             fontSize: content.theme.fontSize - 1
-            backgroundColor: content.powered ? content.theme.colors.accent : content.theme.colors.surface_alt
+            backgroundColor: content.powered ? content.featureAccent : content.theme.colors.surface_alt
             foregroundColor: content.powered ? content.theme.colors.background : content.theme.colors.foreground
             onClicked: {
                 if (content.adapter.discovering) content.adapter.discovering = false;
@@ -58,7 +59,7 @@ ColumnLayout {
     }
     Text {
         Layout.fillWidth: true
-        visible: content.powered
+        visible: content.powered && !!content.adapter && content.adapter.discovering
         text: content.adapter && content.adapter.discovering ? qsTranslate("Spectrum", "Searching for nearby devices… Put your device in pairing mode.") : qsTranslate("Spectrum", "Choose Find devices to search for a new device.")
         wrapMode: Text.WordWrap
         color: content.theme.colors.muted
@@ -100,7 +101,7 @@ ColumnLayout {
                     enabled: content.powered && (!deviceRow.busy || deviceRow.modelData.pairing)
                     fontFamily: content.theme.fontFamily
                     fontSize: content.theme.fontSize - 2
-                    backgroundColor: deviceRow.modelData.connected ? content.theme.colors.accent : content.theme.colors.surface_alt
+                    backgroundColor: deviceRow.modelData.connected ? content.featureAccent : content.theme.colors.surface_alt
                     foregroundColor: deviceRow.modelData.connected ? content.theme.colors.background : content.theme.colors.foreground
                     onClicked: {
                         if (deviceRow.modelData.pairing) deviceRow.modelData.cancelPair();
@@ -151,7 +152,7 @@ ColumnLayout {
                 enabled: content.powered && content.forgetTarget !== null
                 fontFamily: content.theme.fontFamily
                 fontSize: content.theme.fontSize - 1
-                backgroundColor: content.theme.colors.accent
+                backgroundColor: content.featureAccent
                 foregroundColor: content.theme.colors.background
                 onClicked: {
                     const device = content.forgetTarget;

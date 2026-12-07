@@ -26,9 +26,7 @@ print(json.dumps({'timezone':'America/Cancun'} if sys.argv[1:] == ['detect-timez
 ''')
     backend.chmod(0o755)
     ui = folder / 'ui'
-    ui.mkdir()
-    for name in ('TimeRegionWidgetContent', 'ShellButton', 'KeyboardAction'):
-        shutil.copy2(root / f'configs/spectrum-shell/{name}.qml', ui / (name + '.qml'))
+    shutil.copytree(root / 'configs/spectrum-shell', ui)
     qml = folder / 'shell.qml'
     qml.write_text((root / 'tests/qml/TimeRegionLanguageTests.qml').read_text().replace('../../configs/spectrum-shell', 'ui'))
     environment = {**os.environ, 'QT_QPA_PLATFORM': 'offscreen', 'QT_QUICK_BACKEND': 'software',

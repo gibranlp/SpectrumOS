@@ -1,10 +1,12 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: control
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(control.theme.colors, "audio")
     required property var device
     property bool output: true
     property var audioNode: (theme.audioNodes || []).find(node => node.name === device.name && !node.isStream && node.isSink === output && node.audio) || null
@@ -20,7 +22,7 @@ ColumnLayout {
         fontFamily: control.theme.fontFamily
         fontSize: control.theme.fontSize - 1
         enabled: !control.theme.actionBusy
-        backgroundColor: control.device["default"] ? control.theme.colors.accent : control.theme.colors.surface_alt
+        backgroundColor: control.device["default"] ? control.featureAccent : control.theme.colors.surface_alt
         foregroundColor: control.device["default"] ? control.theme.colors.background : control.theme.colors.foreground
         onClicked: control.theme.runAction([control.theme.backend("control-adapter"), "audio", control.output ? "output" : "input", String(control.device.id)])
     }
@@ -53,20 +55,20 @@ ColumnLayout {
                 x: slider.leftPadding; y: slider.topPadding + slider.availableHeight / 2 - 3
                 width: slider.availableWidth; height: 6; radius: 3
                 color: control.theme.colors.surface_alt
-                Rectangle { width: parent.width * slider.visualPosition; height: parent.height; radius: 3; color: control.theme.colors.accent }
+                Rectangle { width: parent.width * slider.visualPosition; height: parent.height; radius: 3; color: control.featureAccent }
             }
             handle: Rectangle {
                 x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
                 y: slider.topPadding + slider.availableHeight / 2 - height / 2
                 width: 14; height: 14; radius: 7
-                color: slider.activeFocus ? control.theme.colors.foreground : control.theme.colors.accent
+                color: slider.activeFocus ? control.theme.colors.foreground : control.featureAccent
             }
         }
         Text {
             objectName: "device-volume-label"
             text: typeof control.device.volume_percent === "number" ? Math.round(slider.value) + "%" : "—"
-            color: control.theme.colors.muted
-            font { family: control.theme.fontFamily; pixelSize: control.theme.fontSize - 1 }
+            color: control.featureAccent
+            font { family: control.theme.fontFamily; pixelSize: control.theme.fontSize + 8; bold: true }
         }
     }
     RowLayout {
@@ -99,7 +101,7 @@ ColumnLayout {
                 Rectangle {
                     x: Math.min(parent.width / 2, parent.width * balanceSlider.visualPosition)
                     width: Math.abs(parent.width * (balanceSlider.visualPosition - 0.5)); height: parent.height; radius: 3
-                    color: control.theme.colors.accent
+                    color: control.featureAccent
                 }
                 Rectangle { anchors.centerIn: parent; width: 2; height: 10; color: control.theme.colors.muted }
             }
@@ -107,7 +109,7 @@ ColumnLayout {
                 x: balanceSlider.leftPadding + balanceSlider.visualPosition * (balanceSlider.availableWidth - width)
                 y: balanceSlider.topPadding + balanceSlider.availableHeight / 2 - height / 2
                 width: 14; height: 14; radius: 7
-                color: balanceSlider.activeFocus ? control.theme.colors.foreground : control.theme.colors.accent
+                color: balanceSlider.activeFocus ? control.theme.colors.foreground : control.featureAccent
             }
         }
         Text { text: "R"; color: control.theme.colors.muted; font.pixelSize: control.theme.fontSize - 2 }

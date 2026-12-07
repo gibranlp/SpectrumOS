@@ -266,9 +266,10 @@ def lockscreen_weather() -> str:
         if len(location) > 24:
             location = location[:23] + "…"
         text = f'{result["icon"]}  {location}\n{result["temperature"]} · {result["condition"]}'
+        markup = f"<b>{escape(text)}</b>"
         if result["stale"]:
-            text += f'\nUpdated {result["updated"]}'
-        return escape(text)
+            markup += "\n" + escape(f'Updated {result["updated"]}')
+        return markup
     except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, StopIteration):
         return ""
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 import ctypes
 import fcntl
 import json
+import math
 import os
 from pathlib import Path
 import signal
@@ -16,6 +17,8 @@ CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "s
 RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/spectrumos-{os.getuid()}") / "spectrumos"
 BACKEND = Path(__file__).resolve().parent
 PROC = Path("/proc")
+CGROUP = Path("/sys/fs/cgroup")
+GAMING_EFFECTS = {"blur": False, "active_opacity": 1.0, "inactive_opacity": 1.0, "fullscreen_opacity": 1.0}
 
 
 def run(*args):
@@ -25,6 +28,12 @@ def run(*args):
         return subprocess.CompletedProcess(args, 1, "", str(error))
 
 
+def gaming_options():
+    try:
+        values = json.loads(CONFIG.read_text()).get("gaming_options", {})
+        return values if isinstance(values, dict) else {}
+    except (OSError, ValueError, AttributeError):
+        return {}
 def enabled():
     try:
         return json.loads(CONFIG.read_text()).get("gaming_enabled") is True
@@ -49,42 +58,139 @@ def set_animations(value):
         raise RuntimeError("Could not change Hyprland animations.")
 
 
-def power_state():
-    result = run(str(BACKEND / "performance-mode"), "--json")
+def effect_state():
+    options = {"decoration:blur:enabled": ("blur", "bool")}
+    options.update({"decoration:" + key: (key, "float") for key in GAMING_EFFECTS if key != "blur"})
+    result = run("hyprctl", "-j", "--batch", "; ".join("getoption " + name for name in options))
+    if result.returncode:
+        raise RuntimeError("Could not read Hyprland blur and transparency settings.")
+    state = {}
+    decoder = json.JSONDecoder()
+    remaining = result.stdout.strip()
     try:
-        value = json.loads(result.stdout)
-        return value if isinstance(value, dict) else {}
-    except (ValueError, TypeError):
-        return {}
+        # Hyprctl devuelve objetos JSON consecutivos para las consultas por lote.
+        while remaining:
+            item, end = decoder.raw_decode(remaining)
+            key, field = options[item["option"]]
+            value = item[field]
+            if key in state:
+                raise ValueError("Duplicate option")
+            if field == "bool":
+                if type(value) is not bool:
+                    raise ValueError("Invalid blur setting")
+            elif type(value) not in (float, int) or not math.isfinite(value) or not 0 <= value <= 1:
+                raise ValueError("Invalid opacity")
+            state[key] = value
+            remaining = remaining[end:].lstrip()
+        if state.keys() != GAMING_EFFECTS.keys():
+            raise ValueError("Missing effects")
+    except (ValueError, TypeError, KeyError) as error:
+        raise RuntimeError("Could not read valid Hyprland blur and transparency settings.") from error
+    return state
 
 
-class GamingSession:
+def set_effects(state):
+    fields = [key + " = " + str(value) for key, value in state.items() if key != "blur"]
+    if "blur" in state:
+        fields.append("blur = { enabled = " + str(state["blur"]).lower() + " }")
+    config = "hl.config({ decoration = { " + ", ".join(fields) + " } })"
+    result = run("hyprctl", "eval", config)
+    if result.returncode or "error" in result.stdout.lower():
+        raise RuntimeError("Could not change Hyprland blur and transparency settings.")
+
+
+class CompositorEffects:
+    def __init__(self):
+        self.previous = {}
+        self.options = {}
+
+    def start(self):
+        self.maintain()
+
+    def maintain(self):
+        desired = {key: value for key, value in GAMING_EFFECTS.items()
+                   if self.options.get("blur" if key == "blur" else "transparency") is not False}
+        if not desired and not self.previous:
+            return
+        current = effect_state()
+        previous = {key: self.previous.get(key, current[key]) for key in desired}
+        restore = {key: value for key, value in self.previous.items() if key not in desired}
+        changes = {key: value for key, value in (desired | restore).items() if current[key] != value}
+        if changes:
+            set_effects(changes)
+        self.previous = previous
+
+    def stop(self):
+        if self.previous:
+            set_effects(self.previous)
+            self.previous = {}
+
+
+class AutomaticGamingSession:
     def __init__(self):
         self.previous_animations = None
+        self.options = {}
+        self.effects = CompositorEffects()
+
+    def start(self):
+        try:
+            self.maintain_desktop()
+        except Exception:
+            self.stop()
+            raise
+
+    def maintain_desktop(self):
+        if self.options.get("animations") is not False:
+            current = animation_state()
+            if self.previous_animations is None:
+                self.previous_animations = current
+                set_animations(False)
+            elif current:
+                set_animations(False)
+        elif self.previous_animations is not None:
+            set_animations(self.previous_animations)
+            self.previous_animations = None
+        self.effects.options = self.options
+        self.effects.maintain()
+
+    def maintain(self):
+        self.maintain_desktop()
+
+    def stop(self):
+        errors = []
+        if self.previous_animations is not None:
+            try:
+                set_animations(self.previous_animations)
+                self.previous_animations = None
+            except RuntimeError as error:
+                errors.append(str(error))
+        try:
+            self.effects.stop()
+        except RuntimeError as error:
+            errors.append(str(error))
+        return " ".join(errors)
+
+
+class GamingSession(AutomaticGamingSession):
+    def __init__(self):
+        super().__init__()
         self.performance_owned = False
         self.registered = False
         self.library = None
-        self.previous_power = {}
 
     def start(self):
-        self.previous_animations = animation_state()
         try:
-            set_animations(False)
+            self.maintain_desktop()
             # El cliente permanece registrado mientras el perfil está activo, aunque no haya un juego abierto.
             self.library = ctypes.CDLL("libgamemode.so.0")
             for name in ("request_start", "request_end", "query_status"):
                 function = getattr(self.library, "real_gamemode_" + name)
                 function.argtypes = []
                 function.restype = ctypes.c_int
-            self.previous_power = power_state()
             result = run(str(BACKEND / "performance-mode"), "--game-start", "session")
             if result.returncode:
                 raise RuntimeError("Could not activate the performance profile.")
             self.performance_owned = True
-            if self.previous_power.get("available") and "performance" in self.previous_power.get("modes", []):
-                if power_state().get("mode") != "performance":
-                    if run(str(BACKEND / "performance-mode"), "--set", "performance").returncode:
-                        raise RuntimeError("Could not activate the performance profile.")
             if self.library.real_gamemode_request_start() < 0:
                 raise RuntimeError("GameMode rejected the Gaming profile. Check the GameMode service.")
             self.registered = True
@@ -95,8 +201,7 @@ class GamingSession:
             raise
 
     def maintain(self):
-        if animation_state():
-            set_animations(False)
+        self.maintain_desktop()
         if self.library.real_gamemode_query_status() != 2:
             self.registered = False
             if self.library.real_gamemode_request_start() < 0:
@@ -113,21 +218,18 @@ class GamingSession:
             if run(str(BACKEND / "performance-mode"), "--game-end", "session").returncode:
                 errors.append("Could not restore the performance profile.")
             self.performance_owned = False
-        if self.previous_animations is not None:
-            try:
-                set_animations(self.previous_animations)
-                self.previous_animations = None
-            except RuntimeError as error:
-                errors.append(str(error))
+        desktop_error = super().stop()
+        if desktop_error:
+            errors.append(desktop_error)
         return " ".join(errors)
 
 
-
 _gamemode_library = None
+_external_clients = ()
 
 
 def game_active():
-    global _gamemode_library
+    global _gamemode_library, _external_clients
     if _gamemode_library is None:
         _gamemode_library = ctypes.CDLL("libgamemode.so.0")
     library = _gamemode_library
@@ -138,14 +240,36 @@ def game_active():
     if value < 0:
         raise RuntimeError("Could not query GameMode.")
     if value == 0:
+        _external_clients = ()
         return False
     result = run("busctl", "--user", "--json=short", "call", "com.feralinteractive.GameMode",
                  "/com/feralinteractive/GameMode", "com.feralinteractive.GameMode", "ListGames")
     if result.returncode:
         raise RuntimeError("Could not query external GameMode clients.")
     # Los clientes externos conservan su solicitud aunque sean lanzadores o contenedores.
-    return any(pid != os.getpid()
-               for pid, path in json.loads(result.stdout)["data"][0])
+    _external_clients = tuple(pid for pid, _ in json.loads(result.stdout)["data"][0] if pid != os.getpid())
+    return bool(_external_clients)
+
+
+def game_window_pids(clients):
+    pids = set(clients)
+    scopes = set()
+    for pid in clients:
+        try:
+            for line in (PROC / str(pid) / "cgroup").read_text().splitlines():
+                if line.startswith("0::/user.slice/") and line.endswith(".scope"):
+                    name = line.removeprefix("0::/")
+                    if Path(name).name.startswith("app-"):
+                        scopes.add(name)
+        except OSError:
+            continue
+    # El lanzador y el ejecutable del juego pueden compartir un ámbito aunque solo se registre el lanzador.
+    for scope in scopes:
+        try:
+            pids.update(int(pid) for pid in (CGROUP / scope / "cgroup.procs").read_text().split())
+        except (OSError, ValueError):
+            continue
+    return sorted(pids)
 
 
 _steam_candidate = None
@@ -183,38 +307,17 @@ def power_request_state_matches(requests):
         return False
 
 
+def power_profile_owned():
+    root = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "spectrumos/performance-mode"
+    return (root / "pre-game-mode").is_file()
+
+
 def publish_status(status):
     temporary = RUNTIME / "gaming-status.tmp"
     temporary.write_text(json.dumps(status) + "\n")
     temporary.chmod(0o600)
     temporary.replace(RUNTIME / "gaming-status.json")
     print(json.dumps(status), flush=True)
-
-
-class AutomaticGamingSession:
-    def __init__(self):
-        self.previous_animations = None
-
-    def start(self):
-        self.previous_animations = animation_state()
-        try:
-            set_animations(False)
-        except Exception:
-            self.stop()
-            raise
-
-    def maintain(self):
-        if animation_state():
-            set_animations(False)
-
-    def stop(self):
-        if self.previous_animations is not None:
-            try:
-                set_animations(self.previous_animations)
-                self.previous_animations = None
-            except RuntimeError as error:
-                return str(error)
-        return ""
 
 
 class GamingController:
@@ -224,11 +327,14 @@ class GamingController:
         self.retry_at = 0
         self.steam_owned = False
         self.power_requests = None
+        self.power_enabled = None
         self.reconcile_at = 0
+        self.window_pids = []
 
     def update(self, wanted):
         status = {"active": False, "automatic": False, "detected": False, "error": ""}
         try:
+            options = gaming_options()
             if wanted and self.automatic is not None:
                 error = self.automatic.stop()
                 if error:
@@ -241,8 +347,13 @@ class GamingController:
                 if error:
                     raise RuntimeError(error)
             steam_detected = steam_game_active()
-            detected = game_active() if self.manual is None else True
-            detected = detected or steam_detected
+            try:
+                external = game_active()
+            except (OSError, RuntimeError, ValueError, AttributeError):
+                if self.manual is None:
+                    raise
+                external = False
+            detected = external or self.manual is not None or steam_detected
             status["detected"] = detected
             if not detected:
                 (RUNTIME / "gaming-auto-suppressed").unlink(missing_ok=True)
@@ -255,31 +366,47 @@ class GamingController:
                 self.retry_at = 0
             if wanted and self.manual is None and time.monotonic() >= self.retry_at:
                 candidate = GamingSession()
+                candidate.options = options
                 candidate.start()
                 self.manual = candidate
             elif automatic_wanted and self.automatic is None and time.monotonic() >= self.retry_at:
                 candidate = GamingSession() if steam_detected else AutomaticGamingSession()
+                candidate.options = options
                 candidate.start()
                 self.automatic = candidate
                 self.steam_owned = steam_detected
             current = self.manual or self.automatic
             if current is not None:
+                current.options = options
                 current.maintain()
                 status["active"] = True
                 status["automatic"] = self.automatic is not None
+                status["desktopOverrides"] = {key: options.get(key) is not False
+                                              for key in ("animations", "blur", "transparency")}
+                candidates = list(_external_clients) if external else []
+                if steam_detected and _steam_candidate is not None:
+                    candidates.append(int(_steam_candidate.name))
+                self.window_pids = game_window_pids(candidates)
+            else:
+                self.window_pids = []
             requests = 2 if self.manual is not None or self.automatic is not None and self.steam_owned else int(detected)
-            if requests != self.power_requests or time.monotonic() >= self.reconcile_at:
-                if requests != self.power_requests or not power_request_state_matches(requests):
+            power_enabled = options.get("power") is not False
+            power_changed = power_enabled != self.power_enabled
+            if requests != self.power_requests or power_changed or time.monotonic() >= self.reconcile_at:
+                if requests != self.power_requests or power_changed or not power_request_state_matches(requests):
                     if run(str(BACKEND / "performance-mode"), "--game-reconcile", str(requests)).returncode:
                         raise RuntimeError("Could not synchronize the gaming power profile.")
                 self.power_requests = requests
+                self.power_enabled = power_enabled
                 self.reconcile_at = time.monotonic() + 5
+            status["powerApplied"] = power_enabled and bool(requests) and power_profile_owned()
         except (OSError, RuntimeError, ValueError, AttributeError) as error:
             status["error"] = str(error)
             self.retry_at = time.monotonic() + 10
             # Una falla temporal del bus no debe alternar los perfiles de los monitores.
             status["active"] = self.manual is not None or self.automatic is not None
             status["automatic"] = self.automatic is not None
+        status["windowPids"] = self.window_pids if status["active"] else []
         return status
 
     def stop(self):

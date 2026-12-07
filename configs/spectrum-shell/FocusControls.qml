@@ -2,10 +2,12 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
 import Quickshell.Io
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: focus
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(focus.theme.colors, "focus")
     required property var focusState
     required property string backendDir
     signal focusAction(string action)
@@ -59,7 +61,7 @@ ColumnLayout {
         Layout.fillWidth: true
         horizontalAlignment: Text.AlignHCenter
         text: String(Math.floor((focus.active ? focus.focusState.remaining : focus.duration * 60) / 60)).padStart(2, "0") + ":" + String(focus.active ? focus.focusState.remaining % 60 : 0).padStart(2, "0")
-        color: focus.theme.colors.accent
+        color: focus.featureAccent
         font { family: focus.theme.fontFamily; pixelSize: Math.max(64, focus.theme.fontSize * 4); bold: true }
     }
     Text {
@@ -104,7 +106,7 @@ ColumnLayout {
                 onValueModified: focus.duration = value
                 background: Rectangle {
                     radius: 8
-                    color: parent.activeFocus ? Qt.tint(focus.theme.colors.surface_alt, Qt.rgba(focus.theme.colors.accent.r, focus.theme.colors.accent.g, focus.theme.colors.accent.b, 0.3)) : focus.theme.colors.surface_alt
+                    color: parent.activeFocus ? Qt.tint(focus.theme.colors.surface_alt, Qt.rgba(focus.featureAccent.r, focus.featureAccent.g, focus.featureAccent.b, 0.3)) : focus.theme.colors.surface_alt
                 }
                 font { family: focus.theme.fontFamily; pixelSize: focus.theme.fontSize }
                 palette { base: focus.theme.colors.surface_alt; text: focus.theme.colors.foreground; button: focus.theme.colors.surface_alt; buttonText: focus.theme.colors.foreground }
@@ -129,7 +131,7 @@ ColumnLayout {
             enabled: focus.questline.available && focus.focusState.phase !== "starting"
             fontFamily: focus.theme.fontFamily
             fontSize: focus.theme.fontSize
-            backgroundColor: focus.theme.colors.accent
+            backgroundColor: focus.featureAccent
             foregroundColor: focus.theme.colors.background
             onClicked: {
                 if (focus.active) focus.focusAction("toggle");
@@ -160,7 +162,7 @@ ColumnLayout {
         visible: !focus.questline.available || !!focus.focusState.message
         text: qsTranslate("Spectrum", focus.focusState.message) || (!focus.questline.available ? qsTranslate("Spectrum", "Complete Questline setup to start.") : "")
         wrapMode: Text.Wrap
-        color: focus.focusState.phase === "error" ? focus.theme.colors.error || "#ff8c9a" : focus.theme.colors.accent
+        color: focus.focusState.phase === "error" ? focus.theme.colors.error || "#ff8c9a" : focus.featureAccent
         font { family: focus.theme.fontFamily; pixelSize: focus.theme.fontSize - 1 }
     }
 }

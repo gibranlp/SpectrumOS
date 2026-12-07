@@ -21,6 +21,39 @@ def load():
 
 
 class AudioRecorderTests(unittest.TestCase):
+    def test_saved_options_and_shortcut_toggle(self):
+        with tempfile.TemporaryDirectory() as directory:
+            module = load()
+            module.STATE = Path(directory)
+            options = dict(mode="both", input="mic", output="speaker", format="flac",
+                           bitrate=256, sample_rate=44100, channels=1)
+            module.main(["--configure", json.dumps(options)])
+            reloaded = load()
+            reloaded.STATE = Path(directory)
+            with mock.patch.object(reloaded, "active", side_effect=[False, True]), \
+                 mock.patch.object(reloaded, "devices", return_value=AUDIO), \
+                 mock.patch.object(reloaded, "start") as start, mock.patch.object(reloaded, "stop") as stop, \
+                 mock.patch("builtins.print"):
+                reloaded.main(["--toggle"])
+                start.assert_called_once_with(options)
+                stop.assert_not_called()
+                reloaded.main(["--toggle"])
+                stop.assert_called_once_with()
+            self.assertEqual(reloaded.preferences(AUDIO), options)
+
+    def test_preferences_follow_last_recording_or_default_device_until_configured(self):
+        with tempfile.TemporaryDirectory() as directory:
+            module = load()
+            module.STATE = Path(directory)
+            audio = {**AUDIO, "sources": [
+                {"name": "other", "recordable": True},
+                {"name": "mic", "recordable": True, "default": True},
+            ]}
+            self.assertEqual(module.preferences(audio)["input"], "mic")
+            module.write("status.json", {"options": {"input": "other", "format": "wav"}})
+            self.assertEqual(module.preferences(audio)["input"], "other")
+            self.assertEqual(module.preferences(audio)["format"], "wav")
+
     def test_routes_input_output_and_mixed_recordings(self):
         module = load()
         for mode, names in (("input", ["mic"]), ("output", ["speaker.capture"]),

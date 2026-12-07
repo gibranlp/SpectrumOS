@@ -124,7 +124,9 @@ Scope {
             indicator.barPosition="left";theme.barPosition="left";playing();theme.volumeMuted=true;
             indicator.show("volume",45,"");wait(30);
             verify(indicator.trackVisible);verify(indicator.levelVisible);verify(indicator.muted);
-            compare(indicator.state().x + indicator.state().width, indicator.width);compare(indicator.state().position,"left");
+            compare(indicator.state().x, 52);
+            compare(indicator.state().y + indicator.state().height, indicator.height - 8);
+            compare(indicator.state().position, "left");
             verify(indicator.state().y>=0);
         }
         function test_brightness_keeps_standalone_behavior_and_pending_track() {

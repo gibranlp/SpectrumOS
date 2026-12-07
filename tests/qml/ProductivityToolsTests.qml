@@ -8,8 +8,8 @@ Scope {
         id: tests
         name: "ProductivityTools"
         visible: true
-        width: 640
-        height: 650
+        width: 396
+        height: 344
         when: true
         property var theme: ({fontFamily:"sans-serif",fontSize:14,colors:{background:"#111111",surface:"#222222",surface_alt:"#333333",foreground:"#eeeeee",muted:"#aaaaaa",accent:"#66ccee",error:"#ff6666"}})
         onCompletedChanged: if (completed) { console.log("Productivity UI:",qtest_results.passCount,"passed",qtest_results.failCount,"failed"); Qt.quit(); }
@@ -25,6 +25,24 @@ Scope {
             visible: false
             backendDir: Quickshell.env("SPECTRUM_PRODUCTIVITY_FIXTURE")
             theme: tests.theme
+        }
+        function test_00_compact_night_controls_fit_and_times_remain_editable() {
+            night.active=true;
+            tryVerify(()=>night.loaded && !night.busy,5000);
+            const enabled=findChild(night,"night-color-enabled");
+            const scheduled=findChild(night,"night-color-scheduled");
+            compare(enabled.mapToItem(night,0,0).y,scheduled.mapToItem(night,0,0).y);
+            const start=findChild(night,"night-color-start");
+            const end=findChild(night,"night-color-end");
+            verify(start.enabled && end.enabled);
+            verify(start.font.pixelSize>=32 && end.font.pixelSize>=32);
+            const apply=findChild(night,"night-color-apply");
+            verify(apply.mapToItem(night,0,apply.height).y<=night.height+1);
+            scheduled.clicked();
+            verify(!start.enabled && !end.enabled);
+            scheduled.clicked();
+            verify(start.enabled && end.enabled);
+            night.active=false;
         }
         function test_01_night_load_edit_apply_and_error() {
             night.active=true;
@@ -77,6 +95,21 @@ Scope {
             tryCompare(clipboard,"busy",false,5000);
             verify(clipboard.width===430);
             clipboard.active=false;
+        }
+        function test_04_screenshot_thumbnail_renders() {
+            clipboard.items = [{
+                id: "capture",
+                mime: "image/png",
+                preview: "Screenshot",
+                pinned: false,
+                screenshot: true,
+                thumbnail: "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAFElEQVR4nGNkYPjPAANMDEgAhQMAJHgBBSuUekUAAAAASUVORK5CYII="
+            }];
+            const results = findChild(clipboard, "clipboard-results");
+            tryVerify(() => results.itemAtIndex(0) !== null);
+            const thumbnail = results.itemAtIndex(0).children[0].children.find(item => item.objectName === "clipboard-thumbnail");
+            verify(thumbnail !== undefined);
+            tryCompare(thumbnail, "status", Image.Ready);
         }
     }
 }

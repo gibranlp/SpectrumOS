@@ -201,26 +201,43 @@ def request_state_current(requests: set[str]) -> bool:
         return False
 
 
+def gaming_power_enabled() -> bool:
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "spectrumos/shell.json"
+    try:
+        return json.loads(config.read_text()).get("gaming_options", {}).get("power") is not False
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
 def update_game_requests(requests: set[str]) -> int:
     previous_requests = game_requests()
-    if requests == previous_requests and request_state_current(requests):
+    owns_profile = bool(previous_requests) and PRE_GAME_FILE.exists()
+    wants_profile = bool(requests) and gaming_power_enabled()
+    if requests == previous_requests and request_state_current(requests) and owns_profile == wants_profile:
         return 0
-    active_backend = backend()
     STATE_DIR.mkdir(parents=True, exist_ok=True)
-    if active_backend != "none":
-        current = current_mode(active_backend)
-        if requests:
-            if not previous_requests:
+    if owns_profile != wants_profile:
+        active_backend = backend()
+        if active_backend != "none":
+            current = current_mode(active_backend)
+            modes = available_modes(active_backend)
+            if wants_profile and "performance" in modes:
                 PRE_GAME_FILE.write_text(current, encoding="utf-8")
-            target = "performance" if "performance" in available_modes(active_backend) else current
-        else:
-            target = "balanced"
-        transition = bool(requests) != bool(previous_requests)
-        stale_count = _read_count() != len(previous_requests)
-        if (transition or stale_count) and current != target:
-            if not set_mode(target, active_backend):
-                return 1
-            notify(target)
+                if current != "performance":
+                    if not set_mode("performance", active_backend):
+                        PRE_GAME_FILE.unlink(missing_ok=True)
+                        return 1
+                    notify("performance")
+            elif owns_profile:
+                saved = PRE_GAME_FILE.read_text(encoding="utf-8").strip()
+                target = saved if saved in modes else "balanced" if "balanced" in modes else current
+                if current != target and not set_mode(target, active_backend):
+                    return 1
+                PRE_GAME_FILE.unlink(missing_ok=True)
+                if current != target:
+                    notify(target)
+        elif owns_profile:
+            return 1
     temporary = STATE_DIR / ".game-requests.tmp"
     temporary.write_text(json.dumps(sorted(requests)))
     temporary.replace(STATE_DIR / "game-requests.json")

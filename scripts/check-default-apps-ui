@@ -16,9 +16,7 @@ if request.get('catalogue'):result.update(groups=[{'id':'video','name':'Videos'}
 if sys.argv[1]=='set':result['message']='Saved explicitly'
 print(json.dumps(result))
 ''');backend.chmod(0o755)
- ui=folder/'ui';ui.mkdir()
- for name in ['DefaultApps','FocusChoice','ShellButton','KeyboardAction']:
-  shutil.copy2(root/f'configs/spectrum-shell/{name}.qml',ui/(name+'.qml'))
+ ui=folder/'ui';shutil.copytree(root/'configs/spectrum-shell',ui)
  test=folder/'shell.qml';test.write_text((root/'tests/qml/DefaultAppsTests.qml').read_text().replace('../../configs/spectrum-shell','ui'))
  env={**os.environ,'QT_QPA_PLATFORM':'offscreen','QT_QUICK_BACKEND':'software','XDG_RUNTIME_DIR':str(runtime),'SPECTRUM_DEFAULT_APPS_FIXTURE':str(folder)}
  env.pop('WAYLAND_DISPLAY',None);env.pop('DISPLAY',None)

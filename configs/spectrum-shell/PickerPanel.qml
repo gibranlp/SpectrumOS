@@ -21,7 +21,12 @@ PanelWindow {
     property string anchorContext: ""
     readonly property bool besideWeather: anchorContext === "weather" && !!sourceBar && sourceBar.widgetOpen && sourceBar.widgetPage === "weather"
     readonly property var weatherAnchor: besideWeather ? sourceBar.weatherPickerAnchor : Qt.rect(0, 0, 0, 0)
-    readonly property bool besideWeatherFits: besideWeather && weatherAnchor.x >= 264
+    readonly property bool weatherAtTop: theme.barPosition === "top"
+    readonly property bool weatherAtLeft: theme.barPosition === "left"
+    readonly property real weatherAnchorRight: weatherAnchor.x + weatherAnchor.width
+    readonly property real weatherAnchorBottom: weatherAnchor.y + weatherAnchor.height
+    readonly property real weatherSideSpace: weatherAtLeft ? width - weatherAnchorRight : weatherAnchor.x
+    readonly property bool besideWeatherFits: besideWeather && weatherSideSpace >= 264
     readonly property var filteredRows: rows.filter(row => row.toLowerCase().includes(query.text.toLowerCase()))
 
     screen: targetScreen
@@ -88,17 +93,21 @@ PanelWindow {
             expanded: picker.expanded
             animationsEnabled: picker.theme.animationsEnabled !== false
             bounceEnabled: picker.theme.widgetBounceEnabled !== false
-            edge: picker.besideWeather ? "top" : "bottom"
+            edge: picker.besideWeather && picker.weatherAtTop ? "top" : "bottom"
             viewportWidth: picker.width
             viewportHeight: picker.height
         }
         Keys.onEscapePressed: picker.respond("")
-        width: Math.min(520, picker.besideWeatherFits
-            ? picker.weatherAnchor.x - 24
-            : picker.width - 32)
-        height: Math.min(480, picker.height - (picker.besideWeather ? Math.max(16, picker.weatherAnchor.y) + 16 : 32))
-        x: picker.besideWeatherFits ? picker.weatherAnchor.x - width - 12 : (picker.width - width) / 2
-        y: picker.besideWeather ? Math.max(8, Math.min(picker.weatherAnchor.y, picker.height - height - 12)) : picker.height - height - (picker.theme.gamingActive ? 0 : 12)
+        width: Math.min(520, picker.besideWeatherFits ? picker.weatherSideSpace - 24 : picker.width - 32)
+        height: Math.min(480, Math.max(0, picker.besideWeather
+            ? picker.weatherAtTop ? picker.height - Math.max(16, picker.weatherAnchor.y) - 16
+                : Math.min(picker.height - 12, picker.weatherAnchorBottom) - 16
+            : picker.height - 32))
+        x: picker.besideWeatherFits ? (picker.weatherAtLeft ? picker.weatherAnchorRight + 12 : picker.weatherAnchor.x - width - 12)
+            : (picker.width - width) / 2
+        y: !picker.besideWeather ? picker.height - height - ((picker.theme.gamingDesktopHidden ?? picker.theme.gamingActive) ? 0 : 12)
+            : picker.weatherAtTop ? Math.max(8, Math.min(picker.weatherAnchor.y, picker.height - height - 12))
+            : Math.max(8, Math.min(picker.weatherAnchorBottom, picker.height - 12) - height)
         radius: 17
         color: picker.theme.colors.surface
         border { color: picker.theme.colors.accent; width: 1 }

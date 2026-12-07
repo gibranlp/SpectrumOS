@@ -15,8 +15,56 @@ TestCase {
         property var colors: ({surface:"#222222",surface_alt:"#333333",foreground:"#ffffff",muted:"#aaaaaa",accent:"#aa88ff",background:"#111111"})
     }
     Shell.TimerControls { id: controls; theme: theme; controller: clock; width: 640 }
+    Shell.TimerStatus { id: barStatus; theme: theme; controller: clock; y: 500 }
+    Shell.TimerStatus { id: cornerStatus; theme: theme; controller: clock; corner: true; y: 540 }
+    SignalSpy { id: opened; target: barStatus; signalName: "openRequested" }
     SignalSpy { id: finished; target: clock; signalName: "finished" }
-    function init() { clock.resetStopwatch(); clock.setDuration(2); controls.stopwatch = false; finished.clear(); }
+    function init() {
+        clock.resetStopwatch(); clock.setDuration(2); controls.stopwatch = false; finished.clear(); opened.clear();
+        for (const status of [barStatus, cornerStatus]) {
+            status.profile = "standard"; status.barPosition = "top"; status.gaming = false; status.widgetOpen = false;
+        }
+    }
+    function test_bar_placement_data() {
+        const rows=[];
+        for (const profile of ["standard","detailed","minimal","multimedia","gaming"])
+            for (const position of ["top","bottom","left","right"])
+                for (const gaming of [false,true])
+                    rows.push({tag:profile+"-"+position+"-"+gaming,profile:profile,position:position,gaming:gaming});
+        return rows;
+    }
+    function test_bar_placement(data) {
+        clock.startCountdown();
+        for (const status of [barStatus,cornerStatus]) {
+            status.profile=data.profile; status.barPosition=data.position; status.gaming=data.gaming;
+        }
+        const corner=data.gaming || ["minimal","multimedia","gaming"].includes(data.profile) || ["left","right"].includes(data.position);
+        compare(barStatus.visible,!corner);
+        compare(cornerStatus.visible,corner);
+        barStatus.widgetOpen=true;cornerStatus.widgetOpen=true;
+        verify(!barStatus.visible && !cornerStatus.visible);
+        barStatus.widgetOpen=false;cornerStatus.widgetOpen=false;
+        verify(barStatus.visible || cornerStatus.visible);
+    }
+    function test_bar_both_clocks_click_pause_reset_and_completion() {
+        verify(!barStatus.active);
+        clock.startCountdown();clock.startStopwatch();
+        verify(barStatus.visible);
+        const countdown=findChild(barStatus,"timer-countdown-status");
+        const stopwatch=findChild(barStatus,"timer-stopwatch-status");
+        verify(countdown.visible && stopwatch.visible);
+        barStatus.forceLayout();wait(20);
+        mouseClick(countdown);tryCompare(opened,"count",1);compare(opened.signalArguments[0][0],false);
+        mouseClick(stopwatch);tryCompare(opened,"count",2);compare(opened.signalArguments[1][0],true);
+        wait(80);clock.pauseCountdown();clock.pauseStopwatch();
+        verify(barStatus.countdownActive && barStatus.stopwatchActive);
+        clock.resetCountdown();verify(!barStatus.countdownActive && barStatus.stopwatchActive);
+        clock.resetStopwatch();verify(!barStatus.active);
+        clock.startCountdown();clock.deadline=Date.now()-1;clock.tick();
+        verify(!barStatus.active);
+        compare(barStatus.timeText(3661000),"01:01:01");
+        compare(barStatus.timeText(61000),"01:01");
+    }
     function test_countdown_pause_resume_and_reset() {
         clock.startCountdown();
         wait(100);

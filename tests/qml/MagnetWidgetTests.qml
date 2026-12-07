@@ -30,7 +30,7 @@ ShellRoot {
         theme: QtObject {
             property string fontFamily: "Sans"
             property int fontSize: 14
-            property var colors: ({background:"#111111",surface_alt:"#222222",foreground:"#eeeeee",accent:"#aabbff",muted:"#aaaaaa"})
+            property var colors: ({background:"#111111",surface_alt:"#222222",foreground:"#eeeeee",accent:"#aabbff",success:"#78dba9",muted:"#aaaaaa"})
         }
     }
     Timer {
@@ -43,6 +43,10 @@ ShellRoot {
             const query = root.find(widget, "magnet-query");
             if (root.step === 0 && query && !widget.busy) {
                 root.check(widget.tab === "search", "search is the default tab");
+                root.check(String(widget.featureAccent) === widget.theme.colors.accent, "Magnet controls use the shell accent");
+                root.check(String(widget.downloadStatusColor("Done")) === widget.theme.colors.success, "finished downloads use the success tint");
+                root.check(String(widget.downloadStatusColor("Paused")) === "#f2c66d", "paused downloads use the warning tint");
+                root.check(String(widget.downloadStatusColor("Error")) === "#ff8c9a", "failed downloads use the error tint");
                 root.find(widget, "magnet-top100").activate();
 
                 root.step = 1;

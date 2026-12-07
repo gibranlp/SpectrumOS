@@ -37,6 +37,7 @@ Scope {
         topInset: theme.barPosition === "top" ? 34 : 8
         leftInset: theme.barPosition === "left" ? 52 : 0
     }
+    SignalSpy { id: captureSpy; target: panel; signalName: "captureRequested" }
     TestCase {
         name: "CaptureNotifications"
         when: true
@@ -78,7 +79,7 @@ Scope {
             compare(shell.dismissedIds.join(","), "1,2,3");
             compare(shell.notificationHistory.length, 0);
         }
-        function test_capture_stays_top_right_for_every_bar_edge_and_style() {
+        function test_capture_follows_each_bar_corner_and_style() {
             const card = findChild(panel.contentItem, "captureCard");
             verify(card);
             for (const position of ["top", "bottom", "left", "right"]) {
@@ -86,15 +87,43 @@ Scope {
                     theme.barPosition = position;
                     theme.barStyle = style;
                     wait(30);
-                    compare(card.attachTop, true);
-                    compare(card.attachRight, true);
-                    compare(card.attachLeft, false);
-                    compare(card.attachBottom, false);
-                    compare(card.x + card.width + card.rightAttachmentWidth, panel.width - (position === "right" ? (style === "full" ? 52 : 8) : 0));
-                    compare(card.y - card.topAttachmentHeight, position === "top" && style === "full" ? 34 : 8);
+                    const atTop = position === "top";
+                    const atLeft = position === "left";
+                    const full = style === "full";
+                    compare(card.attachTop, atTop);
+                    compare(card.attachBottom, !atTop);
+                    compare(card.attachLeft, atLeft);
+                    compare(card.attachRight, !atLeft);
+                    if (atLeft)
+                        compare(card.x - card.leftAttachmentWidth, full ? 52 : 8);
+                    else
+                        compare(card.x + card.width + card.rightAttachmentWidth, panel.width - (position === "right" ? (full ? 52 : 8) : 0));
+                    if (atTop)
+                        compare(card.y - card.topAttachmentHeight, full ? 34 : 8);
+                    else
+                        compare(card.y + card.height + card.bottomAttachmentHeight, panel.height - (position === "bottom" && full ? 34 : 8));
                     verify(card.height >= 240);
                 }
             }
+        }
+        function test_decoding_captures_ignore_annotation_preference_data() {
+            return [
+                { tag: "text without annotations", mode: "area-text", annotate: false },
+                { tag: "text with annotations", mode: "area-text", annotate: true },
+                { tag: "QR without annotations", mode: "area-qr", annotate: false },
+                { tag: "QR with annotations", mode: "area-qr", annotate: true }
+            ];
+        }
+        function test_decoding_captures_ignore_annotation_preference(data) {
+            captureSpy.clear();
+            panel.annotate = data.annotate;
+            panel.expanded = true;
+            const button = findChild(panel.contentItem, "screenshot-" + data.mode);
+            verify(button);
+            button.clicked();
+            compare(panel.expanded, false);
+            tryCompare(captureSpy, "count", 1);
+            compare(captureSpy.signalArguments[0][0], data.mode);
         }
     }
 }

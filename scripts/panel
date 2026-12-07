@@ -17,7 +17,7 @@ choose_right() {
 }
 
 notice() {
-    notify-send --app-name="SpectrumOS" --expire-time=3500 "$1" "${2:-}"
+    notify-send --app-name="SpectrumOS" --expire-time=3500 -- "$1" "${2:-}"
 }
 
 unavailable() {
@@ -72,28 +72,102 @@ audio_menu() {
 }
 
 screenshot_path() {
-    local pictures=${XDG_PICTURES_DIR:-$HOME/Pictures}
-    mkdir -p -- "$pictures/Screenshots"
+    local pictures=${XDG_PICTURES_DIR:-}
+    [[ -n $pictures ]] || pictures=$(xdg-user-dir PICTURES 2>/dev/null || true)
+    pictures=${pictures:-$HOME/Pictures}
+    mkdir -p -- "$pictures/Screenshots" || return
     printf '%s/Screenshots/Spectrum-%(%Y%m%d-%H%M%S)T.png\n' "$pictures" -1
 }
 
+copy_screenshot() {
+    timeout 3s /usr/lib/spectrumos/clipboard-adapter capture-screenshot < "$1" || true
+    wl-copy --type image/png < "$1"
+}
+
+copy_capture_text() {
+    local text=$1 title=$2 preview
+    if ! printf '%s' "$text" | wl-copy --type text/plain; then
+        notice "Could not copy captured text"
+        return 1
+    fi
+    preview=$(head -n 5 <<< "${text:0:240}")
+    [[ $preview == "${text%$'\n'}" ]] || preview+="…"
+    notice "$title" "$preview" || true
+    printf '%s' "$text" | CLIPBOARD_STATE=data /usr/lib/spectrumos/clipboard-adapter ingest text/plain || true
+}
+
+copy_screenshot_text() {
+    local text language=eng
+    case ${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} in
+        es|es[_.@]*) language=spa+eng ;;
+        pt|pt[_.@]*) language=por+eng ;;
+    esac
+    if ! text=$(timeout 30s tesseract "$1" stdout -l "$language" 2>/dev/null); then
+        notice "Text recognition failed" "Try selecting a smaller or clearer area."
+        return 1
+    fi
+    if [[ $text != *[![:space:]]* ]]; then
+        notice "No text found" "Select an area with readable text."
+        return 0
+    fi
+    copy_capture_text "$text" "Text copied"
+}
+
+copy_screenshot_qr() (
+    local decoded text result=0
+    decoded=$(mktemp)
+    trap 'rm -f -- "$decoded"' EXIT
+    timeout 15s zbarimg --nodbus --quiet --raw --oneshot -Sdisable -Sqrcode.enable "$1" > "$decoded" 2>/dev/null || result=$?
+    case $result in
+        0) ;;
+        4) notice "No QR code found" "Select an area containing the entire QR code."; return 0 ;;
+        *) notice "QR scan failed" "Try selecting the QR code again."; return 1 ;;
+    esac
+    if IFS= read -r -d '' text < "$decoded" || ! iconv -f UTF-8 -t UTF-8 "$decoded" >/dev/null 2>&1; then
+        notice "QR code contains non-text data"
+        return 0
+    fi
+    if [[ -z $text ]]; then
+        notice "QR code contains no text"
+        return 0
+    fi
+    copy_capture_text "$text" "QR code copied"
+)
+
+screenshot_annotations() {
+    local response
+    if response=$(qs --path /usr/share/spectrumos/spectrum-shell ipc call spectrum-shell screenshotAnnotations 2>/dev/null) && [[ $response == true ]]; then
+        printf true
+    else
+        printf false
+    fi
+}
+
 take_screenshot() (
-    local mode=$1 annotate=${2:-true} destination geometry output temporary
-    destination=$(screenshot_path)
-    destination=${destination%.png}-$(date +%N).png
+    local mode=$1 annotate=${2:-false} destination geometry output temporary annotated error
+    local -a capture=(grim)
+    if [[ $mode == Text ]] && ! command -v tesseract >/dev/null; then
+        unavailable "Text recognition" "Install Tesseract to copy text from an area."
+        return 1
+    fi
+    if [[ $mode == QR ]] && ! command -v zbarimg >/dev/null; then
+        unavailable "QR scanning" "Install ZBar to scan a QR code from an area."
+        return 1
+    fi
     temporary=$(mktemp --suffix=.png)
-    trap 'rm -f -- "$temporary"' EXIT
+    annotated=${temporary%.png}-annotated.png
+    trap 'rm -f -- "$temporary" "$annotated"' EXIT
     case $mode in
-        Full) grim "$temporary" ;;
+        Full) ;;
         Monitor)
             output=$(slurp -o -r -f '%l' </dev/null || true)
             [[ -n $output ]] || return 0
-            grim -o "$output" "$temporary"
+            capture+=(-o "$output")
             ;;
-        Area)
-            geometry=$(slurp || true)
+        Area|Text|QR)
+            geometry=$(slurp </dev/null || true)
             [[ -n $geometry ]] || return 0
-            grim -g "$geometry" "$temporary"
+            capture+=(-g "$geometry")
             ;;
         Window)
             geometry=$(python - <<'PY' | slurp -r || true
@@ -110,25 +184,54 @@ for client in clients:
 PY
             )
             [[ -n $geometry ]] || return 0
-            grim -g "$geometry" "$temporary"
+            capture+=(-g "$geometry")
             ;;
         Delayed)
             sleep 5
-            grim "$temporary"
             ;;
         *) return 2 ;;
     esac
-    [[ -s $temporary ]] || return 1
-    if [[ $annotate == true ]]; then
-        satty --filename "$temporary" --output-filename "$destination" \
-            --actions-on-enter save-to-file --actions-on-escape exit \
-            --early-exit save --disable-notifications
-        [[ -s $destination ]] || return 0
-    else
-        cp -- "$temporary" "$destination"
+    if ! error=$("${capture[@]}" "$temporary" 2>&1) || [[ ! -s $temporary ]]; then
+        notice "Screenshot failed" "${error:-No image was captured.}" || true
+        return 1
     fi
-    wl-copy --type image/png < "$destination"
-    notice "Screenshot saved" "$destination · copied to clipboard"
+    case $mode in
+        Text) copy_screenshot_text "$temporary"; return ;;
+        QR) copy_screenshot_qr "$temporary"; return ;;
+    esac
+    if ! destination=$(screenshot_path); then
+        notice "Screenshot could not be saved" "Check that your Screenshots folder is writable." || true
+        return 1
+    fi
+    destination=${destination%.png}-$(date +%N).png
+    if ! cp -- "$temporary" "$destination"; then
+        notice "Screenshot could not be saved" "$destination" || true
+        return 1
+    fi
+    if [[ $annotate == true ]]; then
+        copy_screenshot "$destination" || true
+        if satty --filename "$temporary" --output-filename "$annotated" \
+            --actions-on-enter save-to-file --actions-on-escape exit \
+            --early-exit save --disable-notifications; then
+            if [[ -s $annotated ]]; then
+                mv -f -- "$annotated" "$destination" || {
+                    notice "Original screenshot saved" "Could not save annotations to $destination" || true
+                    return 1
+                }
+            else
+                notice "Screenshot saved" "$destination" || true
+                return 0
+            fi
+        else
+            notice "Original screenshot saved" "The annotation editor could not finish. $destination" || true
+            return 0
+        fi
+    fi
+    if copy_screenshot "$destination"; then
+        notice "Screenshot saved" "$destination · copied to clipboard"
+    else
+        notice "Screenshot saved" "$destination"
+    fi
 )
 
 capture_menu() {
@@ -306,15 +409,17 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
         --waybar-settings) exec /usr/lib/spectrumos/waybar-menu ;;
         --audio) audio_menu ;;
         --capture) capture_menu ;;
-        --screenshot-area) take_screenshot Area ;;
+        --screenshot-area) take_screenshot Area "${2:-$(screenshot_annotations)}" ;;
         --screenshot-quick-area) take_screenshot Area false ;;
-        --screenshot-window) take_screenshot Window ;;
+        --screenshot-area-text) take_screenshot Text ;;
+        --screenshot-area-qr) take_screenshot QR ;;
+        --screenshot-window) take_screenshot Window "${2:-$(screenshot_annotations)}" ;;
         --screenshot-quick-window) take_screenshot Window false ;;
-        --screenshot-monitor) take_screenshot Monitor ;;
+        --screenshot-monitor) take_screenshot Monitor "${2:-$(screenshot_annotations)}" ;;
         --screenshot-quick-monitor) take_screenshot Monitor false ;;
-        --screenshot-full) take_screenshot Full ;;
+        --screenshot-full) take_screenshot Full "${2:-$(screenshot_annotations)}" ;;
         --screenshot-quick-full) take_screenshot Full false ;;
-        --screenshot-delay) take_screenshot Delayed ;;
+        --screenshot-delay) take_screenshot Delayed "${2:-$(screenshot_annotations)}" ;;
         --screenshot-quick-delay) take_screenshot Delayed false ;;
         --recording) exec /usr/lib/spectrumos/recorder-menu ;;
         --utilities) utilities_menu ;;

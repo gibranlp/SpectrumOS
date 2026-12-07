@@ -38,9 +38,17 @@ Scope {
     function openOnFocused(method){updatesRequests=updatesRequests.concat([method]);}
     ListModel {id:toastModel}
     property bool gamingActive:false
+    readonly property bool gamingSoundsMuted: gamingActive
     property bool doNotDisturb:false
     QtObject { id: bar; property bool expanded:false }
     QtObject { id: breakReminders; property bool inputBlocked:false }
+    Shell.GamingHydration {
+        id: gamingHydration
+        toastModel: shell.toastNotifications
+        gaming: shell.gamingActive
+        paused: shell.doNotDisturb || breakReminders.inputBlocked
+        collapseDelay: 100
+    }
     function focusedBar() { return bar; }
     property bool nativeMode:false
     property var notificationServer:nativeMode ? liveNotificationServer : fakeNotificationServer
@@ -98,11 +106,13 @@ Scope {
                 model:toastModel
                 Shell.NotificationToast {
                     id:card
+                    visible: !gamingHydration.compact || model.notificationId !== gamingHydration.compactId
                     required property var model
                     theme:testTheme
                     notification:model
                     presented:true
                     width:stack.width
+                    // TOAST_DISMISS_HANDLER
                     onDismissed:shell.removeToast(model.toastId)
                     onActionInvoked:identifier=>shell.invokeNotificationAction(model.notificationId,identifier)
                     Timer {
@@ -112,6 +122,15 @@ Scope {
                     }
                 }
             }
+        }
+        Shell.HydrationStatus {
+            id: waterIcon
+            anchors { top: parent.top; right: parent.right }
+            width: implicitWidth
+            height: implicitHeight
+            visible: gamingHydration.compact && !gamingHydration.paused
+            busy: gamingHydration.busy
+            onDrinkRequested: shell.invokeNotificationAction(gamingHydration.reminderId, "questline-drink")
         }
     }
     Shell.NotificationCenter {
@@ -326,6 +345,16 @@ Scope {
         function test_native_dbus_ctrl_space_dismisses_without_drinking(){
             nativeNotification("hydration","native-dismiss","3/12 today");tryCompare(toastModel,"count",1,3000);dismissLatestNotification();settle();compare(toastModel.count,0);compare(Array.from(liveNotificationServer.trackedNotifications.values).length,0);
         }
+        function test_native_mouse_close_dismisses_persistent_notification(){
+            Quickshell.execDetached(["notify-send","--app-name=Mouse close test","--expire-time=0","Persistent notification","Close using the mouse."]);
+            tryCompare(toastModel,"count",1,3000);
+            compare(toastModel.get(0).expiresAt,0);
+            const button=findChild(cards.itemAt(0),"notification-dismiss");
+            verify(button);
+            mouseClick(button);
+            tryCompare(toastModel,"count",0,3000);
+            compare(Array.from(liveNotificationServer.trackedNotifications.values).length,0);
+        }
         function test_native_dbus_refresh_replaces_the_existing_card(){
             nativeNotification("hydration","native-refresh","3/12 today");tryCompare(toastModel,"count",1,3000);
             nativeNotification("hydration","native-refresh","4/12 today");tryVerify(()=>toastModel.count===1 && toastModel.get(0).body==="4/12 today",3000);compare(Array.from(liveNotificationServer.trackedNotifications.values).length,1);
@@ -346,6 +375,38 @@ Scope {
             shell.doNotDisturb = false;
             breakReminders.inputBlocked = true;
             compare(toastPolicy.layer, WlrLayer.Top);
+        }
+        function test_gaming_water_icon_records_one_drink() {
+            shell.gamingActive = true;
+            makeNotification(950, { hints: {"x-questline-kind":"hydration", "x-questline-reminder-token":"compact-drink"} });
+            compare(cards.count, 1);
+            verify(!waterIcon.visible);
+            tryCompare(waterIcon, "visible", true);
+            verify(!cards.itemAt(0).visible);
+            verify(!toastPolicy.shown);
+            compare(toastModel.count, 1);
+            mouseClick(waterIcon);
+            settle();
+            tryCompare(waterIcon, "visible", false);
+            compare(toastModel.count, 0);
+        }
+        function test_only_hydration_reminders_compact_and_leave_game_restores_toast() {
+            makeNotification(951);
+            makeNotification(952, { appName: "Other", hints: {}, expireTimeout: 0 });
+            wait(150);
+            compare(cards.count, 2);
+            verify(!waterIcon.visible);
+            shell.gamingActive = true;
+            tryCompare(cards.itemAt(0), "visible", false);
+            verify(cards.itemAt(1).visible);
+            verify(waterIcon.visible);
+            shell.doNotDisturb = true;
+            verify(!waterIcon.visible);
+            shell.doNotDisturb = false;
+            verify(waterIcon.visible);
+            shell.gamingActive = false;
+            tryCompare(cards.itemAt(0), "visible", true);
+            verify(!waterIcon.visible);
         }
         function test_native_thunar_replacement_updates_and_expires() {
             Quickshell.execDetached(["notify-send", "--app-name=Thunar", "--expire-time=0", "Writing data to device", "Please wait before removing the drive."]);

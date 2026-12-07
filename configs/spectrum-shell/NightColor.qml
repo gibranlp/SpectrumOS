@@ -2,10 +2,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
+import "ShellPalette.js" as ShellPalette
 
 ColumnLayout {
     id: widget
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(widget.theme.colors, "night-color")
     required property string backendDir
     property bool active: false
     property var state: ({})
@@ -41,59 +43,90 @@ ColumnLayout {
         font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize }
         textFormat: Text.PlainText
     }
-    ShellCheckBox {
-        id: enabledChoice
-        objectName: "night-color-enabled"
-        theme: widget.theme
-        label: qsTranslate("Spectrum", "Enable Night Color")
-        enabled: widget.loaded && !backend.busy
-        onChangeRequested: newValue => value = newValue
-    }
-    ShellCheckBox {
-        id: scheduleChoice
-        objectName: "night-color-scheduled"
-        theme: widget.theme
-        label: qsTranslate("Spectrum", "Use a daily schedule")
-        enabled: widget.loaded && !backend.busy
-        onChangeRequested: newValue => value = newValue
-    }
-    Label { text: qsTranslate("Spectrum", "Local time · 24-hour format. Turn off scheduling for warmth all day."); color: widget.theme.colors.muted }
     RowLayout {
         Layout.fillWidth: true
-        Label { text: qsTranslate("Spectrum", "Start") }
-        Controls.TextField {
-            id: startTime
-            objectName: "night-color-start"
-            Layout.preferredWidth: 100
-            placeholderText: "20:00"
-            maximumLength: 5
-            enabled: scheduleChoice.checked && !backend.busy
-            Accessible.name: qsTranslate("Spectrum", "Night Color start time")
-            color: widget.theme.colors.foreground
-            selectionColor: widget.theme.colors.accent
-            selectedTextColor: widget.theme.colors.background
-            placeholderTextColor: widget.theme.colors.muted
-            font { family:widget.theme.fontFamily; pixelSize:widget.theme.fontSize }
-            background: Rectangle { radius: 8; color: widget.theme.colors.background }
+        ShellCheckBox {
+            id: enabledChoice
+            objectName: "night-color-enabled"
+            Layout.fillWidth: true
+            theme: widget.theme
+            label: qsTranslate("Spectrum", "Night Color")
+            enabled: widget.loaded && !backend.busy
+            onChangeRequested: newValue => value = newValue
         }
-        Label { text: qsTranslate("Spectrum", "End") }
-        Controls.TextField {
-            id: endTime
-            objectName: "night-color-end"
-            Layout.preferredWidth: 100
-            placeholderText: "07:00"
-            maximumLength: 5
-            enabled: scheduleChoice.checked && !backend.busy
-            Accessible.name: qsTranslate("Spectrum", "Night Color end time")
-            color: widget.theme.colors.foreground
-            selectionColor: widget.theme.colors.accent
-            selectedTextColor: widget.theme.colors.background
-            placeholderTextColor: widget.theme.colors.muted
-            font { family:widget.theme.fontFamily; pixelSize:widget.theme.fontSize }
-            background: Rectangle { radius: 8; color: widget.theme.colors.background }
+        ShellCheckBox {
+            id: scheduleChoice
+            objectName: "night-color-scheduled"
+            Layout.fillWidth: true
+            theme: widget.theme
+            label: qsTranslate("Spectrum", "Schedule")
+            enabled: widget.loaded && !backend.busy
+            onChangeRequested: newValue => value = newValue
         }
     }
-    Label { text: qsTranslate("Spectrum", "Color temperature") + " · " + Math.round(warmth.value) + " K" }
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 12
+        ColumnLayout {
+            Layout.fillWidth: true
+            Label { text: qsTranslate("Spectrum", "Start"); color: widget.theme.colors.muted }
+            Controls.TextField {
+                id: startTime
+                objectName: "night-color-start"
+                placeholderText: "20:00"
+                Accessible.name: qsTranslate("Spectrum", "Night Color start time")
+
+                Layout.fillWidth: true
+                Layout.preferredHeight: 68
+                maximumLength: 5
+                enabled: scheduleChoice.value && !backend.busy
+                horizontalAlignment: TextInput.AlignHCenter
+                color: widget.featureAccent
+                selectionColor: widget.featureAccent
+                selectedTextColor: widget.theme.colors.background
+                font { family: widget.theme.fontFamily; pixelSize: 38; weight: Font.DemiBold }
+                background: Rectangle {
+                    radius: 12
+                    color: widget.theme.colors.surface_alt
+                    border.width: parent.activeFocus ? 1 : 0
+                    border.color: widget.featureAccent
+                }
+            }
+        }
+        Label { Layout.fillWidth: false; text: "→"; color: widget.theme.colors.muted; font.pixelSize: 24 }
+        ColumnLayout {
+            Layout.fillWidth: true
+            Label { text: qsTranslate("Spectrum", "End"); color: widget.theme.colors.muted }
+            Controls.TextField {
+                id: endTime
+                objectName: "night-color-end"
+                placeholderText: "07:00"
+                Accessible.name: qsTranslate("Spectrum", "Night Color end time")
+
+                Layout.fillWidth: true
+                Layout.preferredHeight: 68
+                maximumLength: 5
+                enabled: scheduleChoice.value && !backend.busy
+                horizontalAlignment: TextInput.AlignHCenter
+                color: widget.featureAccent
+                selectionColor: widget.featureAccent
+                selectedTextColor: widget.theme.colors.background
+                font { family: widget.theme.fontFamily; pixelSize: 38; weight: Font.DemiBold }
+                background: Rectangle {
+                    radius: 12
+                    color: widget.theme.colors.surface_alt
+                    border.width: parent.activeFocus ? 1 : 0
+                    border.color: widget.featureAccent
+                }
+            }
+        }
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        Label { Layout.fillWidth: false; text: "󰖔"; color: widget.featureAccent; font.pixelSize: 38 }
+        Label { text: Math.round(warmth.value) + " K"; color: widget.featureAccent; font.pixelSize: 32; font.weight: Font.DemiBold }
+        Label { Layout.fillWidth: false; text: qsTranslate("Spectrum", "Color temperature"); color: widget.theme.colors.muted }
+    }
     Controls.Slider {
         id: warmth
         objectName: "night-color-temperature"
@@ -116,7 +149,7 @@ ColumnLayout {
                 width: warmth.visualPosition * parent.width
                 height: parent.height
                 radius: parent.radius
-                color: widget.theme.colors.accent
+                color: widget.featureAccent
             }
         }
         handle: Rectangle {
@@ -125,29 +158,30 @@ ColumnLayout {
             implicitWidth: 18
             implicitHeight: 18
             radius: 9
-            color: widget.theme.colors.accent
+            color: widget.featureAccent
             border.width: warmth.activeFocus ? 2 : 0
             border.color: widget.theme.colors.foreground
         }
     }
-    Label { text: qsTranslate("Spectrum", "Lower values are warmer. Changes apply to all displays after Apply."); color: widget.theme.colors.muted }
+
     Label {
         objectName: "night-color-status"
         text: !widget.loaded ? qsTranslate("Spectrum", "Loading…") : !widget.state.available ? qsTranslate("Spectrum", "hyprsunset is not installed.")
-            : widget.state.settings.enabled && !widget.state.running ? qsTranslate("Spectrum", "Night Color is enabled but its service is not running.")
-            : !widget.state.running ? qsTranslate("Spectrum", "Night Color is off.")
-            : widget.state.scheduled_active ? qsTranslate("Spectrum", "Warm colors are scheduled now.") : qsTranslate("Spectrum", "Normal colors until the next scheduled start.")
+        : widget.state.settings.enabled && !widget.state.running ? qsTranslate("Spectrum", "Night Color is enabled but its service is not running.")
+            : !widget.state.settings.enabled ? qsTranslate("Spectrum", "Off")
+            : widget.state.scheduled_active ? qsTranslate("Spectrum", "Active") : qsTranslate("Spectrum", "Normal colors until the next scheduled start.")
     }
     Label { visible: backend.error.length > 0; text: backend.error; color: widget.theme.colors.error || widget.theme.colors.foreground }
     ShellButton {
+        Layout.fillWidth: true
         objectName: "night-color-apply"
         label: backend.busy ? qsTranslate("Spectrum", "Applying…") : qsTranslate("Spectrum", "Apply")
         enabled: widget.loaded && !backend.busy
         fontFamily: widget.theme.fontFamily
         fontSize: widget.theme.fontSize
-        backgroundColor: widget.theme.colors.accent
+        backgroundColor: widget.featureAccent
         foregroundColor: widget.theme.colors.background
         onClicked: widget.save()
     }
-    Item { Layout.fillHeight: true }
+
 }

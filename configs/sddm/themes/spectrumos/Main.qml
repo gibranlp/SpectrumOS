@@ -1,7 +1,6 @@
 import QtQuick 2.11
 import QtQuick.Window 2.11
 import QtQuick.Controls 2.4
-import QtQuick.Layouts 1.11
 import QtGraphicalEffects 1.11
 import "Components"
 
@@ -13,7 +12,10 @@ Pane {
     focus: true
 
     font.family: config.Font
-    font.pointSize: config.FontSize !== "" ? config.FontSize : Math.max(10, Math.min(16, Math.round(height / 80)))
+    font.pointSize: Number(config.FontSize) || 10.5
+    readonly property int baseFontSize: Math.round(font.pointSize * 4 / 3)
+    readonly property real usernameCenter: Math.min(height * 0.695,
+        height - loginForm.implicitHeight + loginForm.usernameHeight / 2 - 12)
     palette.button: "transparent"
     palette.highlight: colors.accent
     palette.text: colors.foreground
@@ -53,6 +55,11 @@ Pane {
         property string color7: "#ffffff"
     }
 
+    Rectangle {
+        anchors.fill: parent
+        color: colors.background
+    }
+
     Image {
         id: backgroundImage
         anchors.fill: parent
@@ -63,90 +70,93 @@ Pane {
         mipmap: true
     }
 
+    FastBlur {
+        anchors.fill: parent
+        source: backgroundImage
+        radius: 20
+        visible: backgroundImage.status === Image.Ready
+    }
+
     Rectangle {
         anchors.fill: parent
-        color: "#52000000"
+        color: "#73000000"
     }
 
     Item {
-        id: card
-        width: Math.min(parent.width * 0.60, 840)
-        height: Math.min(parent.height * 0.94, 980 * Math.max(1, root.font.pointSize / 14))
-        anchors.centerIn: parent
+        id: timeAndDate
+        objectName: "login-clock"
+        x: root.width * 0.04
+        y: 64
+        property date now: new Date()
 
-        ShaderEffectSource {
-            id: cardBackground
-            anchors.fill: parent
-            sourceItem: backgroundImage
-            sourceRect: Qt.rect(card.x, card.y, card.width, card.height)
+        Text {
+            text: Qt.formatTime(timeAndDate.now, "HH:mm")
+            color: colors.accent
+            font { family: root.font.family; pixelSize: root.baseFontSize * 6; bold: true }
         }
 
-        FastBlur {
-            anchors.fill: parent
-            source: cardBackground
-            radius: 56
+        Text {
+            y: root.baseFontSize * 9 + 12
+            text: Qt.formatDate(timeAndDate.now, "dddd, MMMM d")
+            color: colors.foreground
+            font { family: root.font.family; pixelSize: Math.round(root.baseFontSize * 1.5) }
         }
 
-        Rectangle {
-            anchors.fill: parent
-            radius: config.RoundCorners
-            color: colors.background
-            opacity: 0.78
-            border.width: 1
-            border.color: colors.muted
+        Timer {
+            interval: 1000
+            running: true
+            repeat: true
+            onTriggered: timeAndDate.now = new Date()
         }
+    }
 
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: Math.max(28, parent.width * 0.065)
-            spacing: root.font.pointSize
+    Image {
+        id: branding
+        objectName: "login-branding"
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: height * 278 / 346
+        height: Math.max(0, Math.min(378 * 346 / 278, avatar.y - 18))
+        y: Math.min(root.height * 0.32 - height / 2, avatar.y - height - 10)
+        source: "file:///var/lib/spectrumos/appearance/lock-branding.png"
+        fillMode: Image.PreserveAspectFit
+        cache: false
+        mipmap: true
 
-            SpectrumLogo {
-                id: spectrumLogo
-                Layout.alignment: Qt.AlignHCenter
-                Layout.preferredWidth: Math.min(card.width * 0.62, card.height * 0.44, root.font.pointSize * 26) * 0.90
-                Layout.preferredHeight: Layout.preferredWidth * 250 / 278
-                Layout.maximumWidth: Layout.preferredWidth
-                Layout.maximumHeight: Layout.preferredHeight
-                color0: colors.background
-                color1: colors.accent
-                color2: colors.accentAlt
-                color3: colors.muted
-                color4: colors.accent
-                color5: colors.accentAlt
-                color6: colors.accentAlt
-                color7: "#ffffff"
-            }
-
-            Image {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.preferredWidth: spectrumLogo.width * 0.90
-                Layout.preferredHeight: Layout.preferredWidth * 117 / 350
-                Layout.maximumWidth: Layout.preferredWidth
-                Layout.maximumHeight: Layout.preferredHeight
-                source: "file:///var/lib/spectrumos/appearance/wordmark.svg"
-                transform: Translate { y: -root.font.pointSize * 0.75 }
-                fillMode: Image.PreserveAspectFit
-                cache: false
-                smooth: true
-                mipmap: true
-            }
-
-            UserAvatar {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.preferredWidth: Math.min(112, card.height * 0.13)
-                Layout.preferredHeight: Layout.preferredWidth
-                username: loginForm.username
-                accent: colors.accent
-                surface: colors.surface
-                foreground: colors.foreground
-            }
-
-            LoginForm {
-                id: loginForm
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-            }
+        SpectrumLogo {
+            anchors.centerIn: parent
+            width: parent.width
+            height: width * 250 / 278
+            visible: branding.status === Image.Error
+            color0: colors.background
+            color1: colors.accent
+            color2: colors.accentAlt
+            color3: colors.muted
+            color4: colors.accent
+            color5: colors.accentAlt
+            color6: colors.accentAlt
+            color7: "#ffffff"
         }
+    }
+
+    UserAvatar {
+        id: avatar
+        objectName: "login-avatar"
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.min(120, root.height * 0.18)
+        height: width
+        y: Math.min(root.height * 0.60 - height / 2, loginForm.y - height - 8)
+        username: loginForm.username
+        accent: colors.accent
+        surface: colors.surface
+        foreground: colors.foreground
+        border.width: 0
+    }
+
+    LoginForm {
+        id: loginForm
+        objectName: "login-form"
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.max(0, Math.min(360, root.width - 32))
+        y: root.usernameCenter - usernameHeight / 2
     }
 }

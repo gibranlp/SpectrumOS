@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
+import "ShellPalette.js" as ShellPalette
 
 PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
@@ -10,6 +11,7 @@ PanelWindow {
     id: panel
     required property var targetScreen
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(panel.theme.colors, "screenshot")
     readonly property rect panelGeometry: Qt.rect(card.x, card.y, card.width, card.height)
     property int topInset: 34
     property int leftInset: 0
@@ -28,7 +30,7 @@ PanelWindow {
     ShellFocus { id: panelFocus; window: panel; enabled: expanded }
 
     function select(mode): void {
-        pendingMode = (annotate ? "" : "quick-") + mode;
+        pendingMode = annotate || mode === "area-text" || mode === "area-qr" ? mode : "quick-" + mode;
         expanded = false;
         captureDelay.restart();
     }
@@ -64,7 +66,7 @@ PanelWindow {
             viewportWidth: panel.screen ? panel.screen.width : 0
             viewportHeight: panel.screen ? panel.screen.height : 0
         }
-        undockedWidth: 350
+        undockedWidth: 460
         undockedHeight: body.implicitHeight + 40
         radius: 28
         color: panel.theme.colors.surface
@@ -81,7 +83,7 @@ PanelWindow {
 
             Text {
                 text: qsTranslate("Spectrum", "SCREENSHOT")
-                color: panel.theme.colors.accent
+                color: panel.featureAccent
                 font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize + 2; bold: true }
             }
             ShellButton {
@@ -89,27 +91,40 @@ PanelWindow {
                 label: panel.annotate ? qsTranslate("Spectrum", "Annotations · On") : qsTranslate("Spectrum", "Annotations · Off")
                 fontFamily: panel.theme.fontFamily
                 fontSize: panel.theme.fontSize
-                backgroundColor: panel.annotate ? panel.theme.colors.accent : panel.theme.colors.surface_alt
+                backgroundColor: panel.annotate ? panel.featureAccent : panel.theme.colors.surface_alt
                 foregroundColor: panel.annotate ? panel.theme.colors.background : panel.theme.colors.foreground
                 onClicked: panel.annotate = !panel.annotate
             }
-            Repeater {
-                model: [
-                    { label: qsTranslate("Spectrum", "Capture area"), mode: "area" },
-                    { label: qsTranslate("Spectrum", "Capture window"), mode: "window" },
-                    { label: qsTranslate("Spectrum", "Capture monitor"), mode: "monitor" },
-                    { label: qsTranslate("Spectrum", "Capture full screen"), mode: "full" },
-                    { label: qsTranslate("Spectrum", "Capture after 5 seconds"), mode: "delay" }
-                ]
-                ShellButton {
-                    required property var modelData
-                    Layout.fillWidth: true
-                    label: modelData.label
-                    fontFamily: panel.theme.fontFamily
-                    fontSize: panel.theme.fontSize
-                    backgroundColor: panel.theme.colors.surface_alt
-                    foregroundColor: panel.theme.colors.foreground
-                    onClicked: panel.select(modelData.mode)
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 2
+                uniformCellWidths: true
+                rowSpacing: 8
+                columnSpacing: 8
+                Repeater {
+                    model: [
+                        { label: qsTranslate("Spectrum", "Capture area"), mode: "area" },
+                        { label: qsTranslate("Spectrum", "Capture window"), mode: "window" },
+                        { label: qsTranslate("Spectrum", "Capture monitor"), mode: "monitor" },
+                        { label: qsTranslate("Spectrum", "Capture full screen"), mode: "full" },
+                        { label: qsTranslate("Spectrum", "Capture after 5 seconds"), mode: "delay" },
+                        { label: qsTranslate("Spectrum", "Copy text from area"), mode: "area-text" },
+                        { label: qsTranslate("Spectrum", "Scan QR code"), mode: "area-qr" }
+                    ]
+                    ShellButton {
+                        required property var modelData
+                        objectName: "screenshot-" + modelData.mode
+                        Layout.fillWidth: true
+                        Layout.columnSpan: modelData.mode === "delay" ? 2 : 1
+                        Layout.preferredHeight: 56
+                        wrapLabel: true
+                        label: modelData.label
+                        fontFamily: panel.theme.fontFamily
+                        fontSize: panel.theme.fontSize
+                        backgroundColor: panel.theme.colors.surface_alt
+                        foregroundColor: panel.theme.colors.foreground
+                        onClicked: panel.select(modelData.mode)
+                    }
                 }
             }
         }

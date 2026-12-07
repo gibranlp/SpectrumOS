@@ -1,4 +1,5 @@
 import QtQuick
+import "ShellPalette.js" as ShellPalette
 
 Item {
     id: indicator
@@ -10,8 +11,8 @@ Item {
     readonly property int level: Math.round(Math.max(0, Math.min(100, percent)))
     readonly property string stateLabel: charging ? qsTranslate("Spectrum", "Charging")
         : pluggedIn ? (level >= 99 ? qsTranslate("Spectrum", "Fully charged") : "🔌") : qsTranslate("Spectrum", "On battery")
-    readonly property color levelColor: charging ? theme.colors.accent
-        : level <= 20 ? (theme.colors.error || "#ff8c9a") : theme.colors.foreground
+    readonly property color levelColor: !charging && level <= 20 ? (theme.colors.error || "#ff8c9a")
+        : ShellPalette.accent(theme.colors, "battery")
     implicitWidth: compact ? 44 : content.width
     implicitHeight: Math.max(24, content.height)
     Accessible.name: stateLabel + " · " + level + "%"
@@ -66,7 +67,7 @@ Item {
             width: indicator.compact ? 44 : Math.ceil(labelMetrics.advanceWidth)
             horizontalAlignment: Text.AlignHCenter
             color: indicator.levelColor
-            font { family: indicator.theme.fontFamily; pixelSize: indicator.theme.fontSize - 1 }
+            font { family: indicator.theme.fontFamily; pixelSize: indicator.theme.fontSize - 1; bold: true }
             fontSizeMode: Text.Fit
             minimumPixelSize: 8
         }

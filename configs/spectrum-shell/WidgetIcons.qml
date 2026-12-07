@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as Controls
+import "ShellPalette.js" as ShellPalette
 
 Flickable {
     id: strip
@@ -19,7 +20,7 @@ Flickable {
     flickableDirection: vertical ? Flickable.VerticalFlick : Flickable.HorizontalFlick
     boundsBehavior: Flickable.StopAtBounds
     clip: true
-    Controls.ScrollBar.vertical: Controls.ScrollBar { policy: Controls.ScrollBar.AsNeeded; visible:strip.vertical && strip.contentHeight > strip.height; width:3 }
+    Controls.ScrollBar.vertical: ThinScrollBar { thumbColor: strip.theme.colors.muted }
     onWidthChanged: contentX = Math.max(0, Math.min(contentX, contentWidth - width))
     onHeightChanged: contentY = Math.max(0, Math.min(contentY, contentHeight - height))
     Grid {
@@ -42,7 +43,8 @@ Flickable {
                 Text {
                     anchors.centerIn: parent
                     text: icon.modelData.icon
-                    color: icon.modelData.action === "keep-awake" && strip.theme.idle.active ? strip.theme.colors.accent : strip.theme.colors.foreground
+                    color: icon.modelData.action === "keep-awake" && !strip.theme.idle.active
+                        ? strip.theme.colors.muted : ShellPalette.accent(strip.theme.colors, icon.modelData.action)
                     font { family:strip.theme.fontFamily; pixelSize:Math.min(strip.theme.fontSize + 2, icon.width - 4) }
                 }
                 ShellToolTip {

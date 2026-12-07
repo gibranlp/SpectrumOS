@@ -97,4 +97,4 @@ if ! /usr/lib/spectrumos/waybar-menu --restart; then
         "Waybar restart failed" "It may still show the previous theme until restarted manually"
 fi
 /usr/lib/spectrumos/appearance-sync --apply
-notify-send --app-name="SpectrumOS" --expire-time=2500 "Typography updated" "Monospace font · ${labels[$selected]}"
+notify-send --app-name="SpectrumOS" --expire-time=2500 "Typography updated" "System font · ${labels[$selected]}"

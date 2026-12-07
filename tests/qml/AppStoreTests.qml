@@ -75,6 +75,19 @@ Scope {
         function test_installed_source_cannot_stay_on_aur_filter(){
             manager.source="aur";manager.page="installed";settled();compare(manager.source,"all");
         }
+        function test_remove_installed_app_hands_off_to_terminal(){
+            manager.page="installed";settled();manager.choose(manager.results[0]);settled();
+            verify(field("remove").visible);mouseClick(field("remove"));
+            tryCompare(panel,"expanded",false,4000);settled();manager.refreshJobs();
+            tryVerify(()=>manager.activeJob && manager.activeJob.target.operation==="remove",4000);
+            manager.action("test-complete",{});settled();
+        }
+        function test_cached_query_is_visible_immediately_and_icons_are_larger(){
+            const list=field("results");list.forceLayout();wait(50);
+            compare(findChild(list.itemAtIndex(0),"app-store-result-icon").width,52);
+            manager.query="other";settled();manager.query="fixture";
+            compare(manager.results[0].name,"fixture");settled();
+        }
         function test_large_font_keeps_search_and_list_usable(){
             for(const size of [13,20]){
                 theme.fontSize=size;wait(80);

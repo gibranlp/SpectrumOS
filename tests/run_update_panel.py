@@ -35,4 +35,6 @@ with tempfile.TemporaryDirectory(prefix='spectrum-update-panel-') as temporary:
     result=subprocess.run(['qs','--path',str(folder/'Test.qml'),'--no-color'],env=env,capture_output=True,text=True,timeout=20)
     output=result.stdout+result.stderr
     print(output,end='')
+    if any(message in output for message in ('recursive rearrange', 'Binding loop')):
+        raise SystemExit('Update panel emitted a layout warning')
     if result.returncode or not re.search(r'Update panel: \d+ passed 0 failed',output):raise SystemExit(1)

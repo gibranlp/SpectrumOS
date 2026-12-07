@@ -26,6 +26,23 @@ TestCase {
         notification: ({appName:"Example",summary:"Update",body:"Short message",actionsJson:"[]"})
     }
     SignalSpy { id: dismissed; target: toast; signalName: "dismissed" }
+    SignalSpy { id: dismissRequested; target: toast; signalName: "dismissRequested" }
+    SignalSpy { id: activated; target: toast; signalName: "activated" }
+    function test_mouse_close_does_not_activate_notification() {
+        toast.maximumHeight=520;
+        toast.notification={appName:"Persistent notification",summary:"Reminder",body:"Still waiting",actionsJson:"[]"};
+        dismissRequested.clear();
+        activated.clear();
+        const button=findChild(toast,"notification-dismiss");
+        verify(button!==null);
+        waitForRendering(toast);
+        mouseClick(button);
+        compare(dismissRequested.count,1);
+        compare(activated.count,0);
+        toast.revealed=false;
+        mouseClick(button);
+        compare(dismissRequested.count,1);
+    }
     function init() { theme.animationsEnabled=false; toast.revealed=true; toast.exitProgress=0; dismissed.clear(); }
     function test_gaming_corners_do_not_reserve_hidden_frame() {
         toast.rightBarInset = 0;

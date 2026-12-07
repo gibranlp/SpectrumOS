@@ -1,11 +1,13 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls as Controls
+import "ShellPalette.js" as ShellPalette
 
-Controls.ScrollView {
+ThinScrollView {
+    thumbColor: widget.theme.colors.muted
     id: widget
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(widget.theme.colors, "breaks")
     required property var manager
     contentWidth: availableWidth
     clip: true
@@ -15,7 +17,7 @@ Controls.ScrollView {
         Text {
             Layout.fillWidth: true
             text: widget.manager.status
-            color: widget.theme.colors.accent
+            color: widget.featureAccent
             wrapMode: Text.WordWrap
             font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize + 2; bold:true }
         }
@@ -25,7 +27,7 @@ Controls.ScrollView {
             enabled: widget.manager.ready && !widget.manager.busy
             fontFamily: widget.theme.fontFamily
             fontSize: widget.theme.fontSize
-            backgroundColor: widget.theme.colors.accent
+            backgroundColor: widget.featureAccent
             foregroundColor: widget.theme.colors.background
             onClicked: widget.manager.configure({enabled: !widget.manager.settings.enabled})
         }
@@ -39,10 +41,17 @@ Controls.ScrollView {
                 spacing: 8
                 Text {
                     Layout.fillWidth:true
-                    text: reminder.modelData.label + (widget.manager.settings.enabled ? " · " + widget.manager.minutesLeft(reminder.modelData.elapsed, widget.manager.settings[reminder.modelData.key]) + qsTranslate("Spectrum", " remaining") : "")
+                    text: reminder.modelData.label
                     color: widget.theme.colors.foreground
                     wrapMode: Text.WordWrap
                     font { family:widget.theme.fontFamily; pixelSize:widget.theme.fontSize; bold:true }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    visible: widget.manager.settings.enabled
+                    text: widget.manager.minutesLeft(reminder.modelData.elapsed, widget.manager.settings[reminder.modelData.key]) + qsTranslate("Spectrum", " remaining")
+                    color: widget.featureAccent
+                    font { family: widget.theme.fontFamily; pixelSize: widget.theme.fontSize + 14; bold: true }
                 }
                 Flow {
                     Layout.fillWidth:true
@@ -55,7 +64,7 @@ Controls.ScrollView {
                             enabled: widget.manager.ready && !widget.manager.busy
                             fontFamily:widget.theme.fontFamily
                             fontSize:widget.theme.fontSize
-                            backgroundColor: widget.manager.settings[reminder.modelData.key] === modelData ? widget.theme.colors.accent : widget.theme.colors.surface_alt
+                            backgroundColor: widget.manager.settings[reminder.modelData.key] === modelData ? widget.featureAccent : widget.theme.colors.surface_alt
                             foregroundColor: widget.manager.settings[reminder.modelData.key] === modelData ? widget.theme.colors.background : widget.theme.colors.foreground
                             onClicked: { const change = {}; change[reminder.modelData.key] = modelData; widget.manager.configure(change); }
                         }
@@ -69,7 +78,7 @@ Controls.ScrollView {
             enabled: widget.manager.ready && !widget.manager.busy && !widget.manager.breakActive
             fontFamily: widget.theme.fontFamily
             fontSize: widget.theme.fontSize
-            backgroundColor: widget.manager.settings.enforce_breaks ? widget.theme.colors.accent : widget.theme.colors.surface_alt
+            backgroundColor: widget.manager.settings.enforce_breaks ? widget.featureAccent : widget.theme.colors.surface_alt
             foregroundColor: widget.manager.settings.enforce_breaks ? widget.theme.colors.background : widget.theme.colors.foreground
             onClicked: widget.manager.configure({enforce_breaks: !widget.manager.settings.enforce_breaks})
         }

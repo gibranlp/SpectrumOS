@@ -8,7 +8,7 @@ ShellSurface {
     attachRight: true
     property int rightBarInset: 0
     rightAttachmentWidth: theme.barStyle === "islands" && rightBarInset > 0 ? Math.max(0, rightBarInset - 8) : 0
-    rightFrameThickness: theme.gamingActive === true || (rightBarInset > 0 && theme.barStyle !== "islands") ? 0 : 8
+    rightFrameThickness: (theme.gamingDesktopHidden ?? theme.gamingActive) === true || (rightBarInset > 0 && theme.barStyle !== "islands") ? 0 : 8
     required property var theme
     required property var notification
     readonly property var palette: NotificationStyle.palette(notification,theme.colors)
@@ -26,6 +26,7 @@ ShellSurface {
         }
     }
     signal activated()
+    signal dismissRequested()
     signal dismissed()
     transform: [Translate { x: card.width * card.exitProgress }, ShellMotion {
         id: motion
@@ -59,7 +60,7 @@ ShellSurface {
         boundsBehavior: Flickable.StopAtBounds
         flickableDirection: Flickable.VerticalFlick
         clip: true
-        Controls.ScrollBar.vertical: Controls.ScrollBar { policy: Controls.ScrollBar.AsNeeded }
+        Controls.ScrollBar.vertical: ThinScrollBar { thumbColor: card.theme.colors.muted }
     RowLayout {
         id: content
         z:1
@@ -93,12 +94,26 @@ ShellSurface {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 4
-            Text {
+            RowLayout {
                 Layout.fillWidth: true
-                text: card.notification.appName || "SpectrumOS"
-                elide: Text.ElideRight
-                color: card.palette.accent
-                font { family: card.theme.fontFamily; pixelSize: Math.max(8, card.theme.fontSize - 1); bold: true }
+                Text {
+                    Layout.fillWidth: true
+                    text: card.notification.appName || "SpectrumOS"
+                    elide: Text.ElideRight
+                    color: card.palette.accent
+                    font { family: card.theme.fontFamily; pixelSize: Math.max(8, card.theme.fontSize - 1); bold: true }
+                }
+                ShellButton {
+                    objectName: "notification-dismiss"
+                    label: "✕"
+                    Accessible.name: qsTranslate("Spectrum", "Close")
+                    fontFamily: card.theme.fontFamily
+                    fontSize: card.theme.fontSize
+                    backgroundColor: card.palette.alternate
+                    foregroundColor: card.palette.foreground
+                    enabled: card.revealed
+                    onClicked: card.dismissRequested()
+                }
             }
             Text {
                 Layout.fillWidth: true

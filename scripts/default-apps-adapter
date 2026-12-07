@@ -119,7 +119,12 @@ def atomic(path, data, mode=0o600):
 
 
 def query(mime):
-    result = subprocess.run(['xdg-mime', 'query', 'default', mime], capture_output=True, text=True, timeout=8)
+    # Consulta en otro proceso para evitar la caché de GIO después de guardar.
+    code = ('import sys,gi; gi.require_version("Gio", "2.0"); '
+            'from gi.repository import Gio; '
+            'app=Gio.AppInfo.get_default_for_type(sys.argv[1],False); '
+            'print(app.get_id() if app else "")')
+    result = subprocess.run([sys.executable, '-c', code, mime], capture_output=True, text=True, timeout=8)
     if result.returncode:
         raise ValueError('Could not read the system default for ' + mime + '.')
     return result.stdout.strip()

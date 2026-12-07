@@ -65,6 +65,11 @@ sddm
 samba
 slurp
 satty
+tesseract
+tesseract-data-eng
+tesseract-data-spa
+tesseract-data-por
+zbar
 swayimg
 system-config-printer
 wf-recorder

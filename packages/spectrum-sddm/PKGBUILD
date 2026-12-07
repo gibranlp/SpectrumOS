@@ -1,5 +1,5 @@
 pkgname=spectrum-sddm
-pkgver=1.0.2
+pkgver=1.0.3
 pkgrel=1
 pkgdesc="Adaptive SDDM login theme for SpectrumOS"
 arch=(any)
@@ -9,11 +9,11 @@ depends=(sddm qt5-quickcontrols2 qt5-graphicaleffects spectrum-base python pam)
 options=(!strip !debug)
 install=spectrum-sddm.install
 backup=('etc/sddm.conf')
-_source_revision=0db8129a2ce95c5f
+_source_revision=498a44b2621f1b45
 _source_version=1.0.0
 _source_root="spectrumos-source-$_source_version"
 source=("spectrumos-source-$_source_version-$_source_revision.tar.zst")
-sha256sums=('6fd80fbe6e5a48a578085ce5d52c1b33a8e879566a96670a2f93c19077a926e1')
+sha256sums=('4bf3360748e9eff991f3801b0bb0e14ec07c02bd5c4deccfbae0a7f6b53a169e')
 
 check() {
     local _project="$srcdir/$_source_root"

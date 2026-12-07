@@ -75,6 +75,42 @@ class MagnetAdapterTests(unittest.TestCase):
         self.assertTrue(result['running'])
         self.assertEqual(received, [{'cmd': 'rows'}])
 
+    def test_completed_download_survives_daemon_exit_and_removal_clears_it(self):
+        with patch.dict(os.environ, {'MAGNET_DATA_DIR': self.directory.name}), patch.object(adapter, 'ensure_daemon') as start:
+            journal = Path(self.directory.name) / 'session' / 'session.json'
+            journal.parent.mkdir()
+            journal.write_text(json.dumps({'torrents': {'7': {'info_hash': 'a' * 40}}}))
+            row = {'id': 7, 'info_hash': 'a' * 40, 'name': 'Test', 'state': 'Seeding',
+                   'done': 1024, 'total': 1024, 'down': 0, 'up': 50, 'peers': 1}
+            self.exchange(['status'], {'rows': [row]})
+            result = adapter.main(['status'])
+            self.assertFalse(result['running'])
+            self.assertEqual(result['rows'], [dict(row, state='Done', up=0, peers=0, eta=None)])
+            journal.write_text('{"torrents": {}}')
+            self.assertEqual(adapter.main(['status'])['rows'], [])
+            start.assert_not_called()
+
+    def test_previous_session_can_recover_display_rows_once(self):
+        row = {'id': 7, 'info_hash': 'a' * 40, 'name': 'Test', 'state': 'Done', 'done': 1024, 'total': 1024}
+        with patch.dict(os.environ, {'MAGNET_DATA_DIR': self.directory.name}), \
+                patch.object(adapter, 'saved_torrents', return_value={'7': {'info_hash': 'a' * 40}}), \
+                patch.object(adapter.shutil, 'which', return_value='/usr/bin/magnet'), \
+                patch.object(adapter, 'ensure_daemon') as start, \
+                patch.object(adapter, 'request', side_effect=[FileNotFoundError(), {'rows': [row]}, FileNotFoundError()]):
+            self.assertTrue(adapter.main(['status'])['running'])
+            self.assertEqual(adapter.main(['status'])['rows'][0]['state'], 'Done')
+            start.assert_called_once()
+
+    def test_resuming_offline_finished_download_does_not_pause_it(self):
+        row = {'id': 8, 'info_hash': 'a' * 40, 'state': 'Seeding'}
+        with patch.object(adapter, 'saved_torrents', return_value={'7': {'info_hash': 'a' * 40}}), \
+                patch.object(adapter, 'ensure_daemon') as start, \
+                patch.object(adapter, 'request', side_effect=[FileNotFoundError(), {'rows': [row]}]) as request:
+            self.assertTrue(adapter.main(['toggle', '7'])['ok'])
+            self.assertEqual(request.call_count, 2)
+            self.assertEqual(request.call_args.args[0], {'cmd': 'rows'})
+            start.assert_called_once()
+
     def test_remove_always_keeps_files(self):
         result, received = self.exchange(['remove', '7'], {})
         self.assertTrue(result['ok'])
@@ -185,15 +221,19 @@ class MagnetAdapterTests(unittest.TestCase):
                     adapter.main(['add', value])
             start.assert_not_called()
 
-    def test_daemon_started_detached_only_when_needed(self):
-        with patch.object(adapter, 'request', side_effect=[FileNotFoundError(), FileNotFoundError(), {}]), patch.object(adapter.shutil, 'which', return_value='/usr/bin/magnet'), patch.object(adapter.subprocess, 'Popen') as spawn, patch.dict(os.environ, {'MAGNET_DATA_DIR': self.directory.name + '/data'}):
+    def test_daemon_started_in_separate_user_service_only_when_needed(self):
+        with patch.object(adapter, 'request', side_effect=[FileNotFoundError(), FileNotFoundError(), {}]), patch.object(adapter.shutil, 'which', return_value='/usr/bin/magnet'), patch.object(adapter.subprocess, 'run') as spawn, patch.dict(os.environ, {'MAGNET_DATA_DIR': self.directory.name + '/data'}):
             adapter.ensure_daemon()
-            self.assertEqual(spawn.call_args.args[0], ['/usr/bin/magnet', 'daemon'])
-            self.assertTrue(spawn.call_args.kwargs['start_new_session'])
-            self.assertEqual(spawn.call_args.kwargs['stdin'], adapter.subprocess.DEVNULL)
+            command = spawn.call_args.args[0]
+            self.assertEqual(command[:4], ['systemd-run', '--user', '--quiet', '--collect'])
+            self.assertIn(f'--unit=spectrum-{adapter.socket_path().stem}.service', command)
+            self.assertIn(f'--setenv=MAGNET_DATA_DIR={adapter.data_dir()}', command)
+            self.assertIn(f'--property=StandardError=append:{adapter.data_dir() / "daemon.log"}', command)
+            self.assertEqual(command[-3:], ['--', '/usr/bin/magnet', 'daemon'])
+            self.assertTrue(spawn.call_args.kwargs['check'])
 
     def test_running_daemon_is_reused(self):
-        with patch.object(adapter, 'request', return_value={}) as request, patch.object(adapter.subprocess, 'Popen') as spawn:
+        with patch.object(adapter, 'request', return_value={}) as request, patch.object(adapter.subprocess, 'run') as spawn:
             adapter.ensure_daemon()
             request.assert_called_once_with({'cmd': 'hello'})
             spawn.assert_not_called()

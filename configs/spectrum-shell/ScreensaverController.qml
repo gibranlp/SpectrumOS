@@ -9,7 +9,7 @@ import Quickshell.Services.Mpris
 Item {
     id: saver
     required property var theme
-    property var settings: ({enabled: false, timeout: 180})
+    property var settings: ({enabled: false, timeout: 180, lock_minutes: 0, effect: "matrix"})
     property string error: ""
     readonly property var diagnostics: ({
         idle: idleMonitor.isIdle, monitorEnabled: idleMonitor.monitoring, armed: lifecycle.armed,
@@ -25,7 +25,10 @@ Item {
     readonly property bool blocked: theme.gamingActive || theme.recording.active || theme.audioRecording.active || mediaBlocked
     property bool pendingStart: false
     property bool pendingPreview: false
-    readonly property string effect: "matrix"
+    property bool lockRequested: false
+    property bool lockObserved: false
+    property string activeEffect: ""
+    readonly property string effect: activeEffect || settings.effect || "matrix"
 
     ScreensaverActivity {
         id: activity
@@ -36,6 +39,11 @@ Item {
         id: lifecycle
         enabled: saver.settings.enabled
         blocked: saver.blocked
+        onActiveChanged: if (!active) {
+            saver.lockRequested = false;
+            saver.lockObserved = false;
+            saver.activeEffect = "";
+        }
         idle: idleMonitor.isIdle
     }
     ScreensaverIdleMonitor {
@@ -44,11 +52,11 @@ Item {
         timeout: saver.settings.timeout
         onIsIdleChanged: {
             if (isIdle && saver.settings.enabled && !saver.blocked) saver.requestStart(false);
-            else if (!isIdle && !lifecycle.previewing) saver.pendingStart = false;
+            else if (!isIdle && !lifecycle.previewing && saver.pendingStart && !saver.pendingPreview) saver.dismiss();
         }
     }
     onBlockedChanged: {
-        if (blocked) { pendingStart = false; lifecycle.dismiss(); }
+        if (blocked) dismiss();
         else if (error === "Pause playback and leave fullscreen before previewing.") error = "";
     }
 
@@ -56,17 +64,20 @@ Item {
         if (settingsAction.running) return;
         settingsAction.exec([theme.backend("screensaver-adapter"), "set", key, String(value)]);
     }
-    function requestStart(preview): void {
-        if (blocked || pendingStart || lifecycle.active) return;
+    function requestStart(preview, effectName = ""): bool {
+        if (blocked || pendingStart || lifecycle.active) return false;
         pendingStart = true;
         pendingPreview = preview;
+        activeEffect = effectName || settings.effect || "matrix";
         error = "";
         if (!sessionProcess.running) sessionProcess.running = true;
+        return true;
     }
     function finishStart(): void {
         if (!pendingStart || !lifecycle.sessionAllowed) return;
         pendingStart = false;
-        if (lifecycle.start(pendingPreview) && pendingPreview) previewDeadline.restart();
+        if (!lifecycle.start(pendingPreview)) activeEffect = "";
+        else if (pendingPreview) previewDeadline.restart();
     }
     function preview(effectName): bool {
         if (blocked) {
@@ -74,19 +85,22 @@ Item {
                 : "Finish recording or disable Gaming before previewing.";
             return false;
         }
-        requestStart(true);
-        return true;
+        if (effectName && !["matrix", "terminal", "igor", "questline"].includes(effectName)) return false;
+        return requestStart(true, effectName);
     }
     function dismiss(): void {
         pendingStart = false;
         previewDeadline.stop();
         lifecycle.dismiss();
+        activeEffect = "";
     }
     function acceptSettings(text): void {
         try {
             const value = JSON.parse(text);
             if (value.error) { error = value.error; return; }
-            dismiss();
+            if (value.enabled !== settings.enabled || value.timeout !== settings.timeout
+                || value.lock_minutes !== settings.lock_minutes || value.effect !== settings.effect)
+                dismiss();
             settings = value;
             error = "";
         } catch (exception) { error = qsTranslate("Spectrum", "Could not read screensaver settings."); }
@@ -117,6 +131,11 @@ Item {
             onStreamFinished: {
                 try {
                     const value = JSON.parse(text);
+                    if (saver.lockRequested && value.eligible && value.locked && lifecycle.active) {
+                        saver.lockObserved = true;
+                        return;
+                    }
+                    if (saver.lockObserved) { saver.dismiss(); return; }
                     lifecycle.sessionAllowed = value.allowed === true;
                     if (!lifecycle.sessionAllowed) {
                         saver.dismiss();
@@ -132,7 +151,37 @@ Item {
         running: lifecycle.active
         onTriggered: if (!sessionProcess.running) sessionProcess.running = true
     }
-    Timer { id: previewDeadline; interval: 20000; onTriggered: saver.dismiss() }
+    Timer {
+        interval: Math.max(1, saver.settings.lock_minutes || 0) * 60000
+        running: lifecycle.active && !lifecycle.previewing && (saver.settings.lock_minutes || 0) > 0
+        onTriggered: {
+            saver.lockRequested = true;
+            lockConfirmation.restart();
+            lockProcess.running = true;
+        }
+    }
+    Timer {
+        id: lockConfirmation
+        interval: 8000
+        onTriggered: {
+            if (saver.lockRequested && !saver.lockObserved) {
+                saver.lockRequested = false;
+                saver.dismiss();
+                saver.error = qsTranslate("Spectrum", "The session lock could not be confirmed.");
+            }
+        }
+    }
+    Process {
+        id: lockProcess
+        command: ["loginctl", "lock-session"]
+        onExited: code => {
+            if (code !== 0) {
+                saver.lockRequested = false;
+                saver.error = qsTranslate("Spectrum", "Could not request the session lock.");
+            }
+        }
+    }
+    Timer { id: previewDeadline; interval: saver.effect === "terminal" ? 55000 : saver.effect === "matrix" ? 20000 : 30000; onTriggered: saver.dismiss() }
 
     Variants {
         model: Quickshell.screens.filter(screen => screen.name && screen.name !== "FALLBACK" && screen.width > 0 && screen.height > 0)
@@ -145,17 +194,31 @@ Item {
             exclusionMode: ExclusionMode.Ignore
             color: saver.theme.colors.background
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "spectrum-screensaver"
+            WlrLayershell.namespace: !lifecycle.previewing && (saver.settings.lock_minutes || 0) > 0
+                ? "spectrum-screensaver-lock-cover" : "spectrum-screensaver"
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             FocusScope {
                 id: input
                 anchors.fill: parent
                 focus: true
                 Keys.onPressed: event => { event.accepted = true; saver.dismiss(); }
-                ScreensaverScene {
+                Loader {
                     anchors.fill: parent
-                    colors: saver.theme.colors
-                    running: lifecycle.active
+                    active: lifecycle.active
+                    sourceComponent: saver.effect === "terminal" ? terminalScene
+                        : saver.effect === "igor" || saver.effect === "questline" ? asciiScene : matrixScene
+                    Component {
+                        id: asciiScene
+                        ScreensaverAscii { colors: saver.theme.colors; effect: saver.effect; running: lifecycle.active }
+                    }
+                    Component {
+                        id: matrixScene
+                        ScreensaverScene { colors: saver.theme.colors; running: lifecycle.active }
+                    }
+                    Component {
+                        id: terminalScene
+                        ScreensaverTerminal { colors: saver.theme.colors; running: lifecycle.active }
+                    }
                 }
                 MouseArea {
                     anchors.fill: parent

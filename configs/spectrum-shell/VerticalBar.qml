@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
+import "ShellPalette.js" as ShellPalette
 
 PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
@@ -173,7 +174,7 @@ PanelWindow {
                     anchors.centerIn: parent
                     text: bar.theme.workspaceGlyph(parent.modelData, parent.selected ? qsTranslate("Spectrum", "active") : parent.occupied ? qsTranslate("Spectrum", "occupied") : qsTranslate("Spectrum", "empty"))
                     color: parent.selected ? bar.theme.colors.background : parent.occupied ? bar.theme.colors.foreground : bar.theme.colors.muted
-                    font { family: bar.theme.fontFamily; pixelSize: bar.theme.fontSize; bold: parent.selected }
+                    font { family: bar.theme.fontFamily; pixelSize: bar.theme.fontSize; bold: parent.selected || bar.theme.workspaceOccupied(parent.modelData) }
                 }
                 KeyboardAction {
                     id: workspaceMouse
@@ -199,7 +200,8 @@ PanelWindow {
                 windowIdentity: bar.activeWindowIdentity
                 fontFamily: bar.theme.fontFamily
                 fontPixelSize: Math.max(9, bar.theme.fontSize - 2)
-                textColor: bar.theme.colors.muted
+                bold: true
+                textColor: bar.theme.colors.foreground
             }
         }
 
@@ -244,7 +246,7 @@ PanelWindow {
                         title: bar.media.available ? [bar.media.artist, bar.media.title].filter(Boolean).join(" - ") : qsTranslate("Spectrum", "No media")
                         fontFamily: bar.theme.fontFamily
                         fontPixelSize: Math.max(9, bar.theme.fontSize - 2)
-                        textColor: bar.theme.colors.foreground
+                        textColor: ShellPalette.accent(bar.theme.colors, "media")
                     }
                     KeyboardAction { anchors.fill: parent; onActivated: bar.dashboardRequested() }
                 }
@@ -309,8 +311,8 @@ PanelWindow {
                     text: bar.overview.load
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
-                    color: bar.theme.colors.foreground
-                    font { family: bar.theme.fontFamily; pixelSize: Math.max(9, bar.theme.fontSize - 3) }
+                    color: bar.theme.colors.accent
+                    font { family: bar.theme.fontFamily; pixelSize: Math.max(9, bar.theme.fontSize - 3); bold: true }
                 }
                 Text {
                     Layout.alignment: Qt.AlignHCenter
@@ -324,8 +326,8 @@ PanelWindow {
                     text: bar.overview.memory
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
-                    color: bar.theme.colors.foreground
-                    font { family: bar.theme.fontFamily; pixelSize: Math.max(9, bar.theme.fontSize - 3) }
+                    color: bar.theme.colors.accent
+                    font { family: bar.theme.fontFamily; pixelSize: Math.max(9, bar.theme.fontSize - 3); bold: true }
                 }
                 Text {
                     Layout.alignment: Qt.AlignHCenter
@@ -334,8 +336,8 @@ PanelWindow {
                     text: String(bar.overview.gpu).trim().split(/\s{2,}/)[0]
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
-                    color: bar.theme.colors.muted
-                    font { family: bar.theme.fontFamily; pixelSize: Math.max(8, bar.theme.fontSize - 4) }
+                    color: bar.theme.colors.accent
+                    font { family: bar.theme.fontFamily; pixelSize: Math.max(8, bar.theme.fontSize - 4); bold: true }
                 }
                 Text {
                     Layout.alignment: Qt.AlignHCenter
@@ -354,8 +356,8 @@ PanelWindow {
                     text: bar.overview.fan || ""
                     wrapMode: Text.Wrap
                     horizontalAlignment: Text.AlignHCenter
-                    color: bar.theme.colors.muted
-                    font { family: bar.theme.fontFamily; pixelSize: Math.max(8, bar.theme.fontSize - 4) }
+                    color: bar.theme.colors.accent
+                    font { family: bar.theme.fontFamily; pixelSize: Math.max(8, bar.theme.fontSize - 4); bold: true }
                 }
                 Repeater {
                     model: bar.overview.disks || []
@@ -409,7 +411,7 @@ PanelWindow {
                     Layout.alignment: Qt.AlignHCenter
                     visible: bar.barProfile !== "standard" && bar.theme.performance.available && (bar.barProfile !== "minimal" || minimalStatusHover.hovered)
                     text: bar.theme.performance.mode === "performance" ? "󰓅" : bar.theme.performance.mode === "power-saver" ? "󰌪" : ""
-                    color: bar.theme.performance.mode === "performance" ? bar.theme.colors.accent : bar.theme.colors.foreground
+                    color: ShellPalette.accent(bar.theme.colors, bar.theme.performance.mode === "performance" ? "warning" : "battery")
                     font { family: bar.theme.fontFamily; pixelSize: bar.theme.fontSize + (bar.theme.barStyle === "islands" ? 3 : 5) }
                     KeyboardAction { anchors.fill: parent; onActivated: bar.performanceRequested() }
                 }
@@ -417,7 +419,7 @@ PanelWindow {
                     Layout.alignment: Qt.AlignHCenter
                     visible: bar.barProfile !== "minimal" || minimalStatusHover.hovered
                     text: bar.theme.idle.active ? "󰅶" : "󰾪"
-                    color: bar.theme.idle.active ? bar.theme.colors.accent : bar.theme.colors.foreground
+                    color: bar.theme.idle.active ? ShellPalette.accent(bar.theme.colors, "keep-awake") : bar.theme.colors.muted
                     font { family: bar.theme.fontFamily; pixelSize: bar.theme.fontSize + (bar.theme.barStyle === "islands" ? 3 : 5) }
                     KeyboardAction { anchors.fill: parent; onActivated: bar.idleRequested() }
                 }
@@ -429,7 +431,7 @@ PanelWindow {
                     Text {
                         anchors { top: parent.top; horizontalCenter: parent.horizontalCenter }
                         text: bar.weather.icon || "󰖕"
-                        color: bar.theme.colors.foreground
+                        color: ShellPalette.accent(bar.theme.colors, "weather")
                         font { family: bar.theme.fontFamily; pixelSize: bar.theme.fontSize + (bar.theme.barStyle === "islands" ? 3 : 5) }
                     }
                     Text {
@@ -449,7 +451,7 @@ PanelWindow {
                     Layout.alignment: Qt.AlignHCenter
                     visible: bar.barProfile !== "detailed" && (bar.barProfile !== "minimal" || minimalStatusHover.hovered)
                     text: bar.network.connection_type === "ethernet" ? "󰈀" : bar.network.connection_type === "wifi" ? "󰖩" : "󰖪"
-                    color: bar.theme.colors.foreground
+                    color: ShellPalette.accent(bar.theme.colors, "wifi")
                     font { family: bar.theme.fontFamily; pixelSize: bar.theme.fontSize + (bar.theme.barStyle === "islands" ? 3 : 5) }
                     KeyboardAction { anchors.fill: parent; onActivated: bar.wifiRequested() }
                 }
@@ -457,7 +459,7 @@ PanelWindow {
                     Layout.alignment: Qt.AlignHCenter
                     visible: bar.barProfile !== "detailed" && (bar.barProfile !== "minimal" || minimalStatusHover.hovered)
                     text: "󰂯"
-                    color: bar.theme.colors.foreground
+                    color: ShellPalette.accent(bar.theme.colors, "bluetooth")
                     font { family: bar.theme.fontFamily; pixelSize: bar.theme.fontSize + (bar.theme.barStyle === "islands" ? 3 : 5) }
                     KeyboardAction { anchors.fill: parent; onActivated: bar.bluetoothRequested() }
                 }
@@ -465,7 +467,7 @@ PanelWindow {
                     Layout.alignment: Qt.AlignHCenter
                     visible: !["standard", "detailed"].includes(bar.barProfile) && (bar.barProfile !== "minimal" || minimalStatusHover.hovered)
                     text: "󰍹"
-                    color: bar.theme.colors.foreground
+                    color: ShellPalette.accent(bar.theme.colors, "displays")
                     font { family: bar.theme.fontFamily; pixelSize: bar.theme.fontSize + (bar.theme.barStyle === "islands" ? 3 : 5) }
                     KeyboardAction { anchors.fill: parent; onActivated: bar.displaysRequested() }
                 }
@@ -473,7 +475,7 @@ PanelWindow {
                     Layout.alignment: Qt.AlignHCenter
                     visible: !["standard", "detailed"].includes(bar.barProfile) && (bar.barProfile !== "minimal" || minimalStatusHover.hovered)
                     text: "󰍽"
-                    color: bar.theme.colors.foreground
+                    color: ShellPalette.accent(bar.theme.colors, "mouse")
                     font { family: bar.theme.fontFamily; pixelSize: bar.theme.fontSize + (bar.theme.barStyle === "islands" ? 3 : 5) }
                     KeyboardAction { anchors.fill: parent; onActivated: bar.mouseRequested() }
                 }
@@ -481,7 +483,7 @@ PanelWindow {
                     Layout.alignment: Qt.AlignHCenter
                     visible: !["standard", "detailed"].includes(bar.barProfile) && (bar.barProfile !== "minimal" || minimalStatusHover.hovered)
                     text: qsTranslate("Spectrum", "Aa")
-                    color: bar.theme.colors.foreground
+                    color: ShellPalette.accent(bar.theme.colors, "typography")
                     font { family: bar.theme.fontFamily; pixelSize: bar.theme.fontSize + (bar.theme.barStyle === "islands" ? 3 : 5); bold: true }
                     KeyboardAction { anchors.fill: parent; onActivated: bar.typographyRequested() }
                 }
@@ -516,8 +518,8 @@ PanelWindow {
                             width: parent.width
                             text: Math.round(UPower.displayDevice.percentage * 100) + "%"
                             horizontalAlignment: Text.AlignHCenter
-                            color: bar.theme.colors.foreground
-                            font { family: bar.theme.fontFamily; pixelSize: bar.theme.fontSize - 1 }
+                            color: ShellPalette.accent(bar.theme.colors, "battery")
+                            font { family: bar.theme.fontFamily; pixelSize: bar.theme.fontSize - 1; bold: true }
                             fontSizeMode: Text.Fit
                             minimumPixelSize: 8
                         }
@@ -528,7 +530,7 @@ PanelWindow {
                     Layout.alignment: Qt.AlignHCenter
                     visible: bar.barProfile !== "detailed" && (bar.barProfile !== "minimal" || minimalStatusHover.hovered)
                     text: "󰂚"
-                    color: bar.theme.colors.foreground
+                    color: ShellPalette.accent(bar.theme.colors, "notifications")
                     font { family: bar.theme.fontFamily; pixelSize: bar.theme.fontSize + (bar.theme.barStyle === "islands" ? 3 : 5) }
                     KeyboardAction { anchors.fill: parent; onActivated: bar.notificationsRequested() }
                 }
@@ -536,7 +538,7 @@ PanelWindow {
                     Layout.alignment: Qt.AlignHCenter
                     visible: ["standard", "detailed", "multimedia"].includes(bar.barProfile)
                     text: "󰇘"
-                    color: bar.theme.colors.foreground
+                    color: ShellPalette.accent(bar.theme.colors, "extras")
                     font { family: bar.theme.fontFamily; pixelSize: bar.theme.fontSize + 5 }
                     Accessible.name: qsTranslate("Spectrum", "More bar controls")
                     KeyboardAction { anchors.fill: parent; onActivated: bar.extrasRequested() }
@@ -545,7 +547,7 @@ PanelWindow {
                     Layout.alignment: Qt.AlignHCenter
                     visible: !["standard", "detailed", "minimal"].includes(bar.barProfile)
                     text: "󰒡"
-                    color: bar.theme.colors.foreground
+                    color: ShellPalette.accent(bar.theme.colors, "spectrumdrop")
                     font { family: bar.theme.fontFamily; pixelSize: bar.theme.fontSize + 3 }
                     Accessible.name: "SpectrumDrop"
                     KeyboardAction { anchors.fill: parent; onActivated: bar.spectrumDropRequested() }
@@ -619,9 +621,10 @@ PanelWindow {
             id: clockText
             visible: !["detailed", "multimedia"].includes(bar.barProfile)
             Layout.alignment: Qt.AlignHCenter
-            text: bar.currentTime
-            color: bar.theme.colors.muted
-            font { family: bar.theme.fontFamily; pixelSize: Math.max(9, bar.theme.fontSize - 3); bold: true }
+            text: bar.currentTime.replace(":", "\n")
+            horizontalAlignment: Text.AlignHCenter
+            color: bar.theme.colors.accent
+            font { family: bar.theme.fontFamily; pixelSize: bar.theme.fontSize + 6; bold: true }
             KeyboardAction { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onActivated: bar.timeRegionRequested() }
         }
         RemoteControlIndicator {

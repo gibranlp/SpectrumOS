@@ -4,6 +4,7 @@ import QtQuick.Controls as Controls
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
+import "ShellPalette.js" as ShellPalette
 
 PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
@@ -11,6 +12,7 @@ PanelWindow {
     id: panel
     required property var targetScreen
     required property var theme
+    readonly property color featureAccent: ShellPalette.accent(panel.theme.colors, "updates")
     readonly property rect panelGeometry: Qt.rect(card.x, card.y, card.width, card.height)
     required property string backendDir
     property int topInset: 8
@@ -20,6 +22,10 @@ PanelWindow {
     property bool planReady: false
     property string planText: ""
     property string planError: ""
+    readonly property var stableStatus: theme.stableUpdates
+    readonly property int stableUpdateCount: !theme.checkingStableUpdates && stableStatus
+        && !stableStatus.error && stableStatus.checked_at && stableStatus.eligible
+        ? (stableStatus.packages || []).length : 0
 
     function refresh(): void {
         if (theme.checkStableUpdates) theme.checkStableUpdates();
@@ -138,31 +144,43 @@ PanelWindow {
             }
             Text {
                 Layout.fillWidth: true
-                text: qsTranslate("Spectrum", "Update Arch and SpectrumOS packages together. Update everything also includes AUR packages when Paru is installed, plus system and user Flatpak apps.")
-                wrapMode: Text.Wrap
-                color: panel.theme.colors.muted
-                font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize }
-            }
-            Text {
-                Layout.fillWidth: true
+                visible: panel.stableUpdateCount === 0
                 text: panel.theme.checkingStableUpdates ? qsTranslate("Spectrum", "Checking Stable…")
-                    : panel.theme.stableUpdates && panel.theme.stableUpdates.error ? qsTranslate("Spectrum", "Stable check unavailable. Try Check again.")
-                    : !panel.theme.stableUpdates || !panel.theme.stableUpdates.checked_at ? qsTranslate("Spectrum", "Stable check runs shortly.")
-                    : !panel.theme.stableUpdates.eligible ? qsTranslate("Spectrum", "Stable notifications require the SpectrumOS Stable repository.")
-                    : panel.theme.stableUpdates.packages.length ? panel.theme.stableUpdates.packages.length + qsTranslate("Spectrum", " SpectrumOS package update(s) ready on Stable.")
+                    : panel.stableStatus && panel.stableStatus.error ? qsTranslate("Spectrum", "Stable check unavailable. Try Check again.")
+                    : !panel.stableStatus || !panel.stableStatus.checked_at ? qsTranslate("Spectrum", "Stable check runs shortly.")
+                    : !panel.stableStatus.eligible ? qsTranslate("Spectrum", "Stable notifications require the SpectrumOS Stable repository.")
                     : qsTranslate("Spectrum", "SpectrumOS packages are up to date on Stable.")
                 wrapMode: Text.Wrap
                 color: panel.theme.colors.muted
                 font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize }
             }
+            RowLayout {
+                Layout.fillWidth: true
+                visible: panel.stableUpdateCount > 0
+                Text {
+                    Layout.alignment: Qt.AlignBaseline
+                    text: panel.stableUpdateCount
+                    color: panel.featureAccent
+                    font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize + 4; bold: true }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignBaseline
+                    text: qsTranslate("Spectrum", " SpectrumOS package update(s) ready on Stable.").trim()
+                    wrapMode: Text.Wrap
+                    color: panel.theme.colors.muted
+                    font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize }
+                }
+            }
             Text {
                 Layout.fillWidth: true
                 text: planProcess.running ? qsTranslate("Spectrum", "Checking update safety…") : panel.ready ? qsTranslate("Spectrum", "Safety checks passed") : qsTranslate("Spectrum", "Resolve the blockers below, then check again.")
                 wrapMode: Text.Wrap
-                color: panel.theme.colors.accent
+                color: panel.featureAccent
                 font { family: panel.theme.fontFamily; pixelSize: panel.theme.fontSize; bold: true }
             }
-            Controls.ScrollView {
+            ThinScrollView {
+                thumbColor: panel.theme.colors.muted
                 id: updateScroll
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -219,7 +237,7 @@ PanelWindow {
                     label: modelData.label
                     fontFamily: panel.theme.fontFamily
                     fontSize: panel.theme.fontSize
-                    backgroundColor: modelData.mode === "all" ? panel.theme.colors.accent : panel.theme.colors.surface_alt
+                    backgroundColor: modelData.mode === "all" ? panel.featureAccent : panel.theme.colors.surface_alt
                     foregroundColor: modelData.mode === "all" ? panel.theme.colors.background : panel.theme.colors.foreground
                     objectName: "update-action-" + modelData.mode
                     onClicked: panel.update(modelData.mode)

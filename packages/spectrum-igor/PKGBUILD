@@ -1,6 +1,6 @@
 pkgname=spectrum-igor
 pkgver=0.3.7
-pkgrel=1
+pkgrel=5
 pkgdesc="Free Igor desktop companion runtime for SpectrumOS"
 arch=(any)
 url="https://spectrum.gibranlp.dev"
@@ -10,9 +10,22 @@ makedepends=(qt6-tools)
 options=(!strip !debug)
 _runtime_version=0.3.7
 _runtime_revision=909b8fd107bb0e1b
-source=("igor-runtime-$_runtime_version-$_runtime_revision.tar.zst::https://spectrum.gibranlp.dev/sources/igor-runtime-$_runtime_version-$_runtime_revision.tar.zst" 'RuntimeTests.qml')
+source=("igor-runtime-$_runtime_version-$_runtime_revision.tar.zst::https://spectrum.gibranlp.dev/sources/igor-runtime-$_runtime_version-$_runtime_revision.tar.zst"
+        'gaming-animation.patch' 'toast-week.patch'
+        'toast-base.png' 'toast-bread.png' 'toast-crumbs.png' 'RuntimeTests.qml')
 sha256sums=('480d80b09bac3c1941fe08ca167f1259867c4a5a0efafda2c02e00ebca654216'
-            'c46ab4c9dff121f5446746bd8addd03aa3af10e7b26647e15997a8b74cd73b2b')
+            'ef1e9c7577fbaefe45c266194b76f4371cf2068e03627d1d342fb3965f4138e3'
+            '969ed514a42c4ddd77a0ac4088dc944e5e25f2e3b97081573009987f4a53e9d7'
+            '14d0cd5543c3da2d7b3e6e8f7286896e289706c06cc3a3df1c7b51ccc166fe70'
+            'd7e00dd214d5bd1dc3dd083212a9171beaa83022e5443cfd453e803830d6eb79'
+            'b7dc6cbd2e5289541f62cfeb8ec8ebcfd6f6b0c9a0b445ef102d387089d862ec'
+            '0580a206e5f61db86f9f77290554889ab0c6679d0e64136fa4a68d12818ae722')
+
+prepare() {
+    patch -d "$srcdir" -Np1 -i "$srcdir/gaming-animation.patch"
+    patch -d "$srcdir" -Np1 -i "$srcdir/toast-week.patch"
+    install -m 0644 "$srcdir"/toast-{base,bread,crumbs}.png "$srcdir/Spectrum/Igor/igor/"
+}
 
 check() {
     QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QML_IMPORT_PATH="$srcdir" \

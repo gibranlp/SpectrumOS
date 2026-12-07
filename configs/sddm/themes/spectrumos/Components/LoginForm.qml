@@ -4,7 +4,7 @@ import SddmComponents 2.0 as SDDM
 
 ColumnLayout {
     id: formContainer
-    spacing: root.font.pointSize
+    spacing: 8
 
     SDDM.TextConstants { id: textConstants }
 
@@ -12,11 +12,12 @@ ColumnLayout {
     property alias clockVisibility: systemButtons.visible
     property bool virtualKeyboardActive: false
     property alias username: input.username
+    readonly property real usernameHeight: input.usernameHeight
 
     Input {
         id: input
         Layout.fillWidth: true
-        Layout.preferredHeight: Math.max(root.font.pointSize * 21, input.implicitHeight)
+        Layout.preferredHeight: input.implicitHeight
     }
 
     SystemButtons {

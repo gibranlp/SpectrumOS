@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import "ShellPalette.js" as ShellPalette
 
 PanelWindow {
     id: notch
@@ -39,9 +40,9 @@ PanelWindow {
             anchors.topMargin: notch.horizontal ? 9 : 19
             anchors.bottomMargin: notch.horizontal ? 7 : 19
             property var values: notch.samples
-            property color first: notch.theme.colors.accent
-            property color second: notch.theme.colors.accent_alt || notch.theme.colors.accent
-            property color third: notch.theme.colors.accent
+            property color first: ShellPalette.accent(notch.theme.colors, "media")
+            property color second: ShellPalette.accent(notch.theme.colors, "network")
+            property color third: ShellPalette.accent(notch.theme.colors, "displays")
             onValuesChanged: if (visible) requestPaint()
             onFirstChanged: requestPaint()
             onSecondChanged: requestPaint()

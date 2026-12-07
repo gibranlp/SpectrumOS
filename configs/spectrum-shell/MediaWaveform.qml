@@ -5,6 +5,8 @@ Item {
     required property var theme
     property var samples: []
     property bool horizontal: true
+    property color edgeColor: theme.colors.accent
+    property color centerColor: theme.colors.accent_alt || theme.colors.accent
         Canvas {
             anchors.fill: parent
             anchors.leftMargin: wave.horizontal ? 19 : 9
@@ -12,13 +14,11 @@ Item {
             anchors.topMargin: wave.horizontal ? 9 : 19
             anchors.bottomMargin: wave.horizontal ? 7 : 19
             property var values: wave.samples
-            property color first: wave.theme.colors.accent
-            property color second: wave.theme.colors.accent_alt || wave.theme.colors.accent
-            property color third: wave.theme.colors.accent
+            property color first: wave.edgeColor
+            property color second: wave.centerColor
             onValuesChanged: if (visible) requestPaint()
             onFirstChanged: requestPaint()
             onSecondChanged: requestPaint()
-            onThirdChanged: requestPaint()
             onWidthChanged: requestPaint()
             onHeightChanged: requestPaint()
             onPaint: {
@@ -32,7 +32,7 @@ Item {
                 const gradient = painter.createLinearGradient(0, 0, wave.horizontal ? width : 0, wave.horizontal ? 0 : height);
                 gradient.addColorStop(0, first);
                 gradient.addColorStop(0.5, second);
-                gradient.addColorStop(1, third);
+                gradient.addColorStop(1, first);
                 painter.strokeStyle = gradient;
                 painter.lineWidth = 1.6;
                 painter.beginPath();

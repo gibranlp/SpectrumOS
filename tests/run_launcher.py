@@ -28,11 +28,14 @@ if sys.argv[1]=='activate':
  print(json.dumps(dict(ok=True)));sys.exit()
 if sys.argv[1]=='browsers':
  print(json.dumps(dict(ok=True,defaultBrowser='firefox.desktop',browsers=[dict(id='firefox.desktop',name='Firefox',icon='firefox'),dict(id='chromium.desktop',name='Chromium',icon='chromium')])));sys.exit()
+if sys.argv[1]=='preview':
+ print(json.dumps(dict(ok=True,preview=dict(kind='text',name='Preview fixture',text='Preview body'))));sys.exit()
 query=request['query']
 if query in ('old','telegram'):time.sleep(.3)
 results=[dict(kind='tool',id='night-color',name=query+' result',genericName='Desktop tool',icon='system-search')]
 if query=='telegram':results=[dict(kind='file',id='/tmp/telegram',name='Telegram',genericName='File'),dict(kind='favorite',id='favorite',name='Telegram',genericName='Favorite')]
 if query=='browser-fixture':results=[dict(kind='favorite',id='browser-bookmark',name='Browser fixture',genericName='Favorite')]
+if query=='file-fixture':results=[dict(kind='file',id='/tmp/file fixture.txt',name='File fixture',genericName='File')]
 print(json.dumps(dict(ok=True,query=query,scope=request['scope'],warnings=[],results=results)))
 """)
     unified.chmod(0o755)
@@ -55,5 +58,6 @@ print(json.dumps(dict(ok=True,query=query,scope=request['scope'],warnings=[],res
         raise SystemExit(1)
     import json
     requests=[json.loads(line) for line in (directory/'activation.jsonl').read_text().splitlines()]
-    assert [(item['id'],item.get('browser')) for item in requests]==[('browser-bookmark','chromium.desktop'),('browser-bookmark','firefox.desktop')],requests
+    assert [(item['id'],item.get('browser')) for item in requests if item.get('kind')=='favorite']==[('browser-bookmark','chromium.desktop'),('browser-bookmark','firefox.desktop')],requests
+    assert [item['action'] for item in requests if item.get('kind')=='file']==['copy-path','open'],requests
     print('Favorite Enter and icon click forwarded the selected browsers.')
