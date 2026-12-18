@@ -1,6 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Clipboard history
-Exec=/usr/lib/spectrumos/spectrum-shell-open clipboard
-Icon=edit-paste
-Categories=Utility;

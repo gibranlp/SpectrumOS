@@ -1,6 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Night Color
-Exec=/usr/lib/spectrumos/spectrum-shell-open night-color
-Icon=weather-clear-night
-Categories=Utility;

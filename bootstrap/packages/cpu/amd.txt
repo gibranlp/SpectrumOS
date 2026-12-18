@@ -1,2 +1,0 @@
-# Microcódigo para procesadores AMD.
-amd-ucode

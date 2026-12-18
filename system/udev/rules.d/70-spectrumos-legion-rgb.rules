@@ -1,1 +1,0 @@
-ACTION=="add|change", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="048d", ATTRS{idProduct}=="c197", TAG+="uaccess"

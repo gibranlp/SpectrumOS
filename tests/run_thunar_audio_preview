@@ -1,9 +1,0 @@
-#!/bin/sh
-set -eu
-project=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
-output=$(mktemp -d /tmp/spectrum-audio-tests.XXXXXX)
-trap 'rm -rf "$output"' EXIT
-${CC:-cc} -std=c11 -O2 -Wall -Wextra -Werror \
-    "$project/tests/test_thunar_audio_preview.c" \
-    $(pkg-config --cflags --libs thunarx-3 exo-2) -o "$output/test"
-"$output/test"

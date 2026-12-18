@@ -1,8 +1,0 @@
-#!/bin/sh
-set -eu
-project=${1:?Usage: build-plugin PROJECT OUTPUT}
-output=${2:?Usage: build-plugin PROJECT OUTPUT}
-mkdir -p "$(dirname "$output")"
-${CC:-cc} -std=c11 -O2 -Wall -Wextra -Werror -fPIC -shared \
-    "$project/integrations/thunar-audio-preview/preview.c" \
-    $(pkg-config --cflags --libs thunarx-3 exo-2) -o "$output"

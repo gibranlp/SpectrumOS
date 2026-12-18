@@ -1,3 +1,0 @@
-enable bluetooth.service
-enable sddm.service
-enable plocate-updatedb.timer

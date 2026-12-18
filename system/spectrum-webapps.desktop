@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Web Apps
-Comment=Turn websites into dedicated apps with separate sign-in sessions
-Exec=/usr/lib/spectrumos/spectrum-shell-open webapps
-Icon=applications-internet
-Terminal=false
-Categories=Network;
-Keywords=Web;Apps;Website;PWA;
